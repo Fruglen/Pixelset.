@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { extractImageUrls, filenameFor } from "@/lib/picflow";
+import { filterPublicUrls, parseExternalUrl, safeFetch } from "@/lib/safe-fetch";
 
 export const runtime = "nodejs";
 
@@ -31,8 +32,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     }
     sourceUrl = set.externalSource;
   } else {
-    if (!/^https?:\/\//.test(sourceUrl)) {
-      return NextResponse.json({ error: "Paste a full gallery URL (https://…)" }, { status: 400 });
+    if (!parseExternalUrl(sourceUrl)) {
+      return NextResponse.json({ error: "Paste a full public gallery URL (https://…)" }, { status: 400 });
     }
     if (setId && !set) return NextResponse.json({ error: "Set not found" }, { status: 404 });
   }
@@ -41,13 +42,13 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   // empty extractions are reported exactly.
   let html: string;
   try {
-    const res = await fetch(sourceUrl, {
+    const res = await safeFetch(sourceUrl, {
       headers: {
         "User-Agent": "Mozilla/5.0 (compatible; Pixora gallery link)",
         Accept: "text/html,application/xhtml+xml",
       },
-      redirect: "follow",
-      signal: AbortSignal.timeout(20000),
+      timeoutMs: 20000,
+      maxBytes: 10 * 1024 * 1024,
     });
     if (!res.ok) {
       return NextResponse.json(
@@ -55,7 +56,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         { status: 502 }
       );
     }
-    html = await res.text();
+    html = res.bytes.toString("utf8");
   } catch (e) {
     return NextResponse.json(
       { error: `The gallery page could not be fetched: ${e instanceof Error ? e.message : String(e)}` },
@@ -63,7 +64,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     );
   }
 
-  const urls = extractImageUrls(html, sourceUrl).slice(0, 500);
+  const urls = await filterPublicUrls(extractImageUrls(html, sourceUrl).slice(0, 500));
   if (urls.length === 0) {
     return NextResponse.json(
       { error: "No image URLs were found on that page. Make sure the gallery is public and the link is the gallery page itself." },

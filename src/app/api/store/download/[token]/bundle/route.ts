@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { safeFetchBytes } from "@/lib/safe-fetch";
 import { isStoredUrl, readStoredBytes } from "@/lib/storage";
 
 export const runtime = "nodejs";
@@ -14,13 +15,7 @@ async function loadBytes(url: string): Promise<Buffer | null> {
   if (isStoredUrl(url)) {
     return readStoredBytes(url);
   }
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    return Buffer.from(await res.arrayBuffer());
-  } catch {
-    return null;
-  }
+  return safeFetchBytes(url);
 }
 
 async function loadOrder(token: string) {

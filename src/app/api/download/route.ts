@@ -11,6 +11,7 @@ import { contentTypeFor } from "@/lib/media";
 import { watermarkFromUser } from "@/lib/watermark";
 import { buildZip, renderDownload, runDownloadJob, splitParts, type DownloadPhoto, type RenderOpts } from "@/lib/zip";
 import { GALLERY_LIMITS, parsePlan } from "@/lib/plans";
+import { checkDownloadPin } from "@/lib/gallery-secrets";
 import { clearFailures, rateLimitKey, recordFailure, retryAfterSeconds, tooManyAttempts } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -118,9 +119,13 @@ export async function GET(req: NextRequest) {
     // PIN and must not burn an attempt. No await between check and record.
     if (!pin) return err("Incorrect download PIN", 401);
     const pinKey = rateLimitKey("download-pin", req.headers, collection.id);
+    // GLE-123: checked before the slow hash, then again with no await before the record.
+    const lockedFor = retryAfterSeconds(pinKey);
+    if (lockedFor > 0) return tooManyAttempts(lockedFor);
+    const pinOk = await checkDownloadPin(collection, pin);
     const retryAfter = retryAfterSeconds(pinKey);
     if (retryAfter > 0) return tooManyAttempts(retryAfter);
-    if (pin !== collection.downloadPin) {
+    if (!pinOk) {
       recordFailure(pinKey);
       return err("Incorrect download PIN", 401);
     }

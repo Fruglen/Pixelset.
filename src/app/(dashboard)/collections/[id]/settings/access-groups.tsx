@@ -7,7 +7,8 @@ import { useEffect, useState } from "react";
 // downloads only what the group allows. Enforced by the gallery page and the
 // download route; the viewer enters the code on the gallery.
 
-type Group = { id: string; name: string; code: string; canDownload: boolean; downloadSizes: string; setIds: string };
+// `code` is empty unless just created or being replaced: stored codes are hashed.
+type Group = { id: string; name: string; code: string; hasCode: boolean; canDownload: boolean; downloadSizes: string; setIds: string };
 
 const SIZES = [
   { id: "original", label: "Original" },
@@ -61,7 +62,7 @@ export default function AccessGroupsSection({
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: g.name,
-        code: g.code,
+        ...(g.code.trim() ? { code: g.code } : {}),
         canDownload: g.canDownload,
         downloadSizes: g.downloadSizes.split(",").filter(Boolean),
         setIds: g.setIds.split(",").filter(Boolean),
@@ -69,6 +70,7 @@ export default function AccessGroupsSection({
     });
     const d = await res.json().catch(() => ({}));
     if (!res.ok) return setError(d.error || "Could not save the group");
+    patch(g.id, { code: "", hasCode: true });
     setSaved(`${g.name} saved`);
   }
 
@@ -105,7 +107,15 @@ export default function AccessGroupsSection({
               </div>
               <div>
                 <label className="label">Access code</label>
-                <input className="input font-mono" value={g.code} onChange={(e) => patch(g.id, { code: e.target.value })} />
+                <input
+                  className="input font-mono"
+                  value={g.code}
+                  placeholder={g.hasCode ? "Code set. Type a new one to replace it" : "Enter a code"}
+                  onChange={(e) => patch(g.id, { code: e.target.value })}
+                />
+                {g.code && g.hasCode && (
+                  <p className="text-xs text-neutral-500 mt-1">Copy this code now. It cannot be shown again after you leave or save.</p>
+                )}
               </div>
             </div>
             <div>

@@ -1,5 +1,5 @@
-import { cookies, headers } from "next/headers";
-import { getCurrentUser } from "@/lib/auth";
+import { headers } from "next/headers";
+import { getCurrentSession, getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { planFor } from "@/lib/plans";
 import { clientIp } from "@/lib/ip-guard";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function SecuritySettingsPage() {
   const user = (await getCurrentUser())!;
   const plan = await planFor(user.id);
-  const token = cookies().get("pxl_session")?.value;
+  const currentSession = await getCurrentSession();
   const sessions = await db.session.findMany({
     where: { userId: user.id, expiresAt: { gt: new Date() } },
     orderBy: { createdAt: "desc" },
@@ -34,7 +34,7 @@ export default async function SecuritySettingsPage() {
           id: s.id,
           createdAt: s.createdAt.toISOString(),
           expiresAt: s.expiresAt.toISOString(),
-          current: s.token === token,
+          current: s.id === currentSession?.id,
         }))}
       />
     </div>

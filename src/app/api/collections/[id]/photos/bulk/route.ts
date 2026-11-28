@@ -5,9 +5,10 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
 import { copyStored, deleteStored, isStoredUrl } from "@/lib/storage";
+import { isFilmTypeValue } from "@/lib/film-types";
 
 // Phase 5B: one action applied to many selected photos.
-// actions: move | copy | delete | rename | watermark | private | star
+// actions: move | copy | delete | rename | watermark | private | star | filmType
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
@@ -66,6 +67,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
           fileSize: p.fileSize,
           starred: p.starred,
           watermarkMode: p.watermarkMode,
+          filmType: p.filmType,
           order: order++,
         },
       });
@@ -121,6 +123,15 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (action === "private") {
     await db.photo.updateMany({ where: { id: { in: photos.map((p) => p.id) } }, data: { isPrivate: !!body.value } });
     return NextResponse.json({ ok: true, count: photos.length });
+  }
+
+  // GLE-143: label every selected video with one film type ("" clears it).
+  if (action === "filmType") {
+    if (!isFilmTypeValue(body.value)) return NextResponse.json({ error: "Unknown film type" }, { status: 400 });
+    const videos = photos.filter((p) => p.mediaType === "VIDEO");
+    if (videos.length === 0) return NextResponse.json({ error: "Film types apply to videos only, select at least one video" }, { status: 400 });
+    await db.photo.updateMany({ where: { id: { in: videos.map((p) => p.id) } }, data: { filmType: body.value } });
+    return NextResponse.json({ ok: true, count: videos.length });
   }
 
   if (action === "star") {

@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { UPLOAD_LIMITS_TEXT, clientLimitError, runPool, uploadOne, type QueueItem } from "@/lib/upload-client";
+import { FILM_TYPES, FILM_TYPE_LABELS, filmTypeLabel } from "@/lib/film-types";
+import { formatTimecode } from "@/lib/utils";
 
 type PhotoItem = {
   id: string;
@@ -17,6 +19,9 @@ type PhotoItem = {
   fileSize: number | null;
   starred: boolean;
   watermarkMode: string;
+  filmType: string; // GLE-143, videos only
+  // GLE-146: client notes left on a video in the gallery (timecodeSec null = plain comment)
+  notes: { id: string; authorName: string; authorEmail: string; body: string; timecodeSec: number | null; createdAt: string }[];
 };
 type SetItem = {
   id: string;
@@ -142,6 +147,10 @@ export default function PhotosClient({
       .catch(() => {});
   }, []);
   const [starredOnly, setStarredOnly] = useState(false);
+  // GLE-143/146: the video whose details panel is open
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const detailRef = useRef<HTMLVideoElement>(null);
+  const detail = detailId ? sets.flatMap((s) => s.photos).find((p) => p.id === detailId) ?? null : null;
   const allPhotoIds = sets.flatMap((s) => s.photos.map((p) => p.id));
 
   useEffect(() => {
@@ -328,6 +337,7 @@ export default function PhotosClient({
         delete: "deleted",
         rename: "renamed",
         watermark: "updated",
+        filmType: "labelled",
         private: "updated",
         star: "updated",
       };
@@ -716,6 +726,22 @@ export default function PhotosClient({
             <option value="off">Never watermark</option>
             <option value="inherit">Follow collection setting</option>
           </select>
+          {/* GLE-143: film type for the selected videos (other items are skipped) */}
+          <select
+            className="input !w-auto !py-1 text-xs"
+            value=""
+            disabled={bulkBusy}
+            onChange={(e) => e.target.value && bulk("filmType", { value: e.target.value === "none" ? "" : e.target.value })}
+            title="Label the selected videos"
+          >
+            <option value="">Film type…</option>
+            {FILM_TYPES.map((ft) => (
+              <option key={ft} value={ft}>
+                {FILM_TYPE_LABELS[ft]}
+              </option>
+            ))}
+            <option value="none">No label</option>
+          </select>
           <button className="btn-secondary !py-1 !px-2 text-xs" disabled={bulkBusy} onClick={() => bulk("star", { value: true })}>
             ★ Star
           </button>
@@ -927,6 +953,18 @@ export default function PhotosClient({
                         {p.watermarkMode === "on" ? "WM on" : "WM off"}
                       </span>
                     )}
+                    {p.mediaType === "VIDEO" && filmTypeLabel(p.filmType) && (
+                      <span className="text-[9px] bg-white/90 text-neutral-900 px-1.5 py-0.5 rounded">{filmTypeLabel(p.filmType)}</span>
+                    )}
+                    {p.mediaType === "VIDEO" && p.notes.length > 0 && (
+                      <button
+                        className="text-[9px] bg-brand-600 text-white px-1.5 py-0.5 rounded"
+                        onClick={() => setDetailId(p.id)}
+                        title="Client notes on this video"
+                      >
+                        {p.notes.length} note{p.notes.length === 1 ? "" : "s"}
+                      </button>
+                    )}
                   </div>
                   {collection.coverPhotoId === p.id && (
                     <span className="absolute top-2 right-2 text-[10px] bg-neutral-900 text-white px-1.5 py-0.5 rounded">
@@ -977,6 +1015,14 @@ export default function PhotosClient({
                       ))}
                     </select>
                     <span className="text-white/40 text-[10px]">·</span>
+                    {p.mediaType === "VIDEO" && (
+                      <>
+                        <button className="text-[10px] text-white hover:underline" onClick={() => setDetailId(p.id)} title="Film type and client notes">
+                          Details
+                        </button>
+                        <span className="text-white/40 text-[10px]">·</span>
+                      </>
+                    )}
                     <button className="text-[10px] text-red-300 hover:underline" onClick={() => deletePhoto(p.id)}>
                       Delete
                     </button>
@@ -1156,6 +1202,101 @@ export default function PhotosClient({
                 </ul>
               )}
             </section>
+          </div>
+        </div>
+      )}
+
+      {/* GLE-143/146: video details, film type + client timecode notes */}
+      {detail && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setDetailId(null)}>
+          <div
+            className="bg-white rounded-lg w-full max-w-lg max-h-[90vh] overflow-y-auto p-5 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+            data-testid="video-details"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-medium text-sm truncate" title={detail.filename}>
+                  {detail.filename}
+                </p>
+                <p className="text-xs text-neutral-500">
+                  Video{detail.durationSec ? ` · ${fmtDuration(detail.durationSec)}` : ""}
+                  {detail.fileSize ? ` · ${fmtBytes(detail.fileSize)}` : ""}
+                </p>
+              </div>
+              <button className="text-neutral-400 hover:text-neutral-900 text-lg leading-none" onClick={() => setDetailId(null)} aria-label="Close">
+                ✕
+              </button>
+            </div>
+            {detail.url && (
+              <video
+                key={detail.id}
+                ref={detailRef}
+                src={detail.url}
+                poster={detail.posterUrl || undefined}
+                controls
+                preload="metadata"
+                playsInline
+                className="w-full max-h-64 bg-black rounded"
+              />
+            )}
+            <div>
+              <label className="label">Film type</label>
+              <select
+                className="input"
+                value={detail.filmType}
+                onChange={(e) => patchPhoto(detail.id, { filmType: e.target.value })}
+                data-testid="film-type-select"
+              >
+                <option value="">None</option>
+                {FILM_TYPES.map((ft) => (
+                  <option key={ft} value={ft}>
+                    {FILM_TYPE_LABELS[ft]}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-neutral-500 mt-1">Shown as a label on the video in the client gallery.</p>
+            </div>
+            <div>
+              <p className="label">Client notes ({detail.notes.length})</p>
+              {detail.notes.length === 0 ? (
+                <p className="text-xs text-neutral-400">No notes yet. Clients can pin a note to a moment while watching this video in the gallery.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {[...detail.notes]
+                    .sort(
+                      (a, b) =>
+                        (a.timecodeSec ?? Number.POSITIVE_INFINITY) - (b.timecodeSec ?? Number.POSITIVE_INFINITY) ||
+                        a.createdAt.localeCompare(b.createdAt)
+                    )
+                    .map((n) => (
+                      <li key={n.id} className="text-sm border-b border-neutral-100 pb-2" data-testid="video-note">
+                        <p className="text-xs text-neutral-500 flex items-center gap-2">
+                          {typeof n.timecodeSec === "number" ? (
+                            <button
+                              className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-neutral-900 text-white hover:bg-neutral-700"
+                              onClick={() => {
+                                const v = detailRef.current;
+                                if (!v || n.timecodeSec === null) return;
+                                v.currentTime = n.timecodeSec;
+                                v.play().catch(() => {});
+                              }}
+                              title="Play from this moment"
+                            >
+                              {formatTimecode(n.timecodeSec)}
+                            </button>
+                          ) : (
+                            <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-neutral-100">no time</span>
+                          )}
+                          <span className="font-medium text-neutral-800">{n.authorName || n.authorEmail}</span>
+                          {n.authorName && n.authorEmail ? <span className="truncate">{n.authorEmail}</span> : null}
+                        </p>
+                        <p className="text-neutral-700 mt-1 whitespace-pre-wrap">{n.body}</p>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </div>
           </div>
         </div>
       )}

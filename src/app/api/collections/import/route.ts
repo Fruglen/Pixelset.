@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
 import { slugify } from "@/lib/utils";
 import { parsePresetSettings, presetSettingsData } from "@/lib/preset-apply";
+import { sealGeneratedSecrets } from "@/lib/gallery-secrets";
 
 // Volume photography workflow: a CSV upload creates one collection per row.
 // Header row (case-insensitive, any order): name, eventDate, folder,
@@ -91,7 +92,7 @@ export async function POST(req: NextRequest) {
   const folderByName = new Map(folders.map((f) => [f.name.toLowerCase(), f.id]));
   const presetByName = new Map(presets.map((p) => [p.name.toLowerCase(), p]));
 
-  const created: { row: number; name: string; slug: string; client?: { email: string; created: boolean } }[] = [];
+  const created: { row: number; name: string; slug: string; client?: { email: string; created: boolean }; generated?: { password?: string; pin?: string } }[] = [];
   const errors: { row: number; message: string }[] = [];
 
   for (let r = 1; r < rows.length; r++) {
@@ -169,6 +170,13 @@ export async function POST(req: NextRequest) {
           client = { id: contact.id, email: clientEmail, created: true };
         }
       }
+      // GLE-123: hashed at rest. Values the CSV did not supply came from a preset
+      // and are reported once, since nobody else knows them.
+      const sealed = await sealGeneratedSecrets(data);
+      const generated = {
+        ...(sealed.password && !password ? { password: sealed.password } : {}),
+        ...(sealed.pin && !pin ? { pin: sealed.pin } : {}),
+      };
       const collection = await db.collection.create({
         data: {
           userId: user.id,
@@ -181,7 +189,13 @@ export async function POST(req: NextRequest) {
           sets: { create: [{ name: "Highlights", order: 0 }] },
         },
       });
-      created.push({ row: rowNum, name: collection.name, slug: collection.slug, ...(client ? { client: { email: client.email, created: client.created } } : {}) });
+      created.push({
+        row: rowNum,
+        name: collection.name,
+        slug: collection.slug,
+        ...(client ? { client: { email: client.email, created: client.created } } : {}),
+        ...(generated.password || generated.pin ? { generated } : {}),
+      });
     } catch (e) {
       errors.push({ row: rowNum, message: e instanceof Error ? e.message : "Could not create this collection" });
     }

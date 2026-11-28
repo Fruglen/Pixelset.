@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
 import { parsePresetSettings, presetSettingsData } from "@/lib/preset-apply";
+import { sealGeneratedSecrets } from "@/lib/gallery-secrets";
 
 // Multi-gallery bulk edit: apply a preset (design / privacy / download /
 // store settings) and/or move folder and/or set status across many
@@ -56,6 +57,10 @@ export async function POST(req: NextRequest) {
     const applied = presetParsed ? presetSettingsData(presetParsed) : { data: {}, changes: [] as string[] };
     const data: Record<string, unknown> = { ...applied.data };
     const changes = [...applied.changes];
+    // GLE-123: stored hashed. The summary is the one time these can be read.
+    const generated = await sealGeneratedSecrets(data);
+    if (generated.password) changes.push(`gallery password: ${generated.password} (copy now, shown once)`);
+    if (generated.pin) changes.push(`download PIN: ${generated.pin} (copy now, shown once)`);
     if (folderChange !== null) {
       data.folderId = body.folderId;
       changes.push(folderChange);

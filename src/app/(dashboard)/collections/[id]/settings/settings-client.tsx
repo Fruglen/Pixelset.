@@ -2,7 +2,7 @@
 
 import { GALLERY_LANGUAGES } from "@/lib/gallery-i18n";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   COVER_STYLES,
@@ -31,12 +31,14 @@ type CollectionSettings = {
   gridStyle: string;
   thumbSize: string;
   gridSpacing: string;
-  password: string;
+  password: string; // a new password being typed, never the stored one
+  hasPassword: boolean;
   emailRegistration: boolean;
   watermark: boolean;
   downloadEnabled: boolean;
   pinEnabled: boolean;
-  downloadPin: string;
+  downloadPin: string; // only a just-generated PIN, shown once
+  hasDownloadPin: boolean;
   pinUseLimit: number | null;
   pinUseCount: number;
   freeDownloadCap: number | null;
@@ -68,6 +70,7 @@ type CollectionSettings = {
   socialSharing: boolean;
   galleryAssist: boolean;
   language: string;
+  tvCode: string; // GLE-145: Watch on TV pairing code ("" = off)
 };
 
 export default function SettingsClient({
@@ -87,6 +90,8 @@ export default function SettingsClient({
 }) {
   const router = useRouter();
   const [c, setC] = useState(collection);
+  const [clearPassword, setClearPassword] = useState(false);
+  const [regeneratePin, setRegeneratePin] = useState(false);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState("");
   const [error, setError] = useState("");
@@ -94,6 +99,34 @@ export default function SettingsClient({
   const [coverMsg, setCoverMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [reminderBusy, setReminderBusy] = useState(false);
   const [reminderMsg, setReminderMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  // GLE-145: Watch on TV pairing code, saved on its own through the collection API.
+  const [tvBusy, setTvBusy] = useState(false);
+  const [tvMsg, setTvMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [tvHost, setTvHost] = useState("");
+  useEffect(() => setTvHost(window.location.host), []);
+
+  async function updateTvCode(action: "regenerateTvCode" | "clearTvCode") {
+    if (action === "clearTvCode" && !confirm("Turn off Watch on TV? TVs already paired with the current code will stop playing.")) return;
+    setTvBusy(true);
+    setTvMsg(null);
+    const res = await fetch(`/api/collections/${c.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ [action]: true }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setTvBusy(false);
+    if (!res.ok) {
+      setTvMsg({ ok: false, text: data.error || "Could not update the TV code" });
+      return;
+    }
+    set("tvCode", typeof data.tvCode === "string" ? data.tvCode : "");
+    setTvMsg({
+      ok: true,
+      text: action === "clearTvCode" ? "Watch on TV is off." : c.tvCode ? "New code saved. The old code no longer works." : "Code saved. It is shown inside the gallery.",
+    });
+    router.refresh();
+  }
 
   // Phase 5B: a cover image uploaded on its own, never added to the photo grid.
   async function uploadCover(file: File | undefined) {
@@ -174,7 +207,8 @@ export default function SettingsClient({
         gridStyle: c.gridStyle,
         thumbSize: c.thumbSize,
         gridSpacing: c.gridSpacing,
-        password: c.password,
+        ...(clearPassword ? { clearPassword: true } : c.password ? { password: c.password } : {}),
+        ...(regeneratePin ? { regeneratePin: true } : {}),
         emailRegistration: c.emailRegistration,
         watermark: c.watermark,
         downloadEnabled: c.downloadEnabled,
@@ -210,7 +244,16 @@ export default function SettingsClient({
     setSaving(false);
     if (res.ok) {
       const data = await res.json();
-      if (data.downloadPin) set("downloadPin", data.downloadPin);
+      setC((prev) => ({
+        ...prev,
+        password: "",
+        hasPassword: !!data.hasPassword,
+        hasDownloadPin: !!data.hasDownloadPin,
+        downloadPin: data.downloadPin || prev.downloadPin,
+        pinUseCount: data.downloadPin ? 0 : prev.pinUseCount,
+      }));
+      setClearPassword(false);
+      setRegeneratePin(false);
       setSavedAt(new Date().toLocaleTimeString());
       router.refresh();
     } else {
@@ -507,9 +550,23 @@ export default function SettingsClient({
             <input
               className="input max-w-xs"
               value={c.password}
+              disabled={clearPassword}
               onChange={(e) => set("password", e.target.value)}
-              placeholder="No password"
+              placeholder={clearPassword ? "Will be removed when you save" : c.hasPassword ? "Password set. Type a new one to replace it" : "No password"}
             />
+            {c.hasPassword && (
+              <button
+                type="button"
+                className="block text-xs underline text-neutral-500 mt-1"
+                onClick={() => {
+                  set("password", "");
+                  setClearPassword(!clearPassword);
+                }}
+              >
+                {clearPassword ? "Keep the current password" : "Remove password"}
+              </button>
+            )}
+            <p className="text-xs text-neutral-500 mt-1">Passwords are stored securely and cannot be shown again, so keep a copy when you set one.</p>
           </div>
           <Toggle
             label="Email registration"
@@ -552,12 +609,19 @@ export default function SettingsClient({
                   label="Require 4-digit download PIN"
                   desc={
                     c.pinEnabled && c.downloadPin
-                      ? `Current PIN: ${c.downloadPin} (used ${c.pinUseCount}×). A PIN is generated when you save.`
-                      : "A PIN is auto-generated when you save with this enabled."
+                      ? `New PIN: ${c.downloadPin}. Copy it now, it cannot be shown again.`
+                      : c.pinEnabled && c.hasDownloadPin
+                        ? `A PIN is set (used ${c.pinUseCount}×). It cannot be shown again.`
+                        : "A PIN is auto-generated when you save with this enabled."
                   }
                   checked={c.pinEnabled}
                   onChange={(v) => set("pinEnabled", v)}
                 />
+                {c.pinEnabled && c.hasDownloadPin && (
+                  <button type="button" className="text-xs underline text-neutral-500" onClick={() => setRegeneratePin(!regeneratePin)}>
+                    {regeneratePin ? "Keep the current PIN" : "Replace PIN when I save"}
+                  </button>
+                )}
                 {c.pinEnabled && (
                   <div>
                     <label className="label">PIN use limit (blank = unlimited)</label>
@@ -813,6 +877,36 @@ export default function SettingsClient({
             checked={c.slideshowEnabled}
             onChange={(v) => set("slideshowEnabled", v)}
           />
+        </div>
+      </Section>
+
+      {/* GLE-145: Watch on TV (TV browser experience) */}
+      <Section title="Watch on TV">
+        <div className="space-y-4">
+          <p className="text-sm text-neutral-600">
+            Clients can play this collection’s films on a TV browser: they open <span className="font-mono">{tvHost || "your-site"}/tv</span> on the TV and
+            enter a 6-character code. The code is shown inside the published gallery, after any password or email gate. Collections with a password ask
+            for it on the TV as well.
+          </p>
+          {c.tvCode ? (
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="font-mono text-3xl tracking-[0.35em] bg-neutral-100 rounded-lg px-4 py-2 select-all" data-testid="tv-code">
+                {c.tvCode}
+              </span>
+              <button type="button" className="btn-secondary" onClick={() => updateTvCode("regenerateTvCode")} disabled={tvBusy}>
+                {tvBusy ? "Saving…" : "Regenerate"}
+              </button>
+              <button type="button" className="text-xs underline text-neutral-500" onClick={() => updateTvCode("clearTvCode")} disabled={tvBusy}>
+                Turn off
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="btn-secondary" onClick={() => updateTvCode("regenerateTvCode")} disabled={tvBusy} data-testid="tv-generate">
+              {tvBusy ? "Saving…" : "Generate code"}
+            </button>
+          )}
+          {tvMsg && <p className={`text-xs ${tvMsg.ok ? "text-emerald-600" : "text-red-600"}`}>{tvMsg.text}</p>}
+          <p className="text-xs text-neutral-500">Regenerating saves a fresh code right away and invalidates the old one. Only films (videos) play on the TV.</p>
         </div>
       </Section>
 

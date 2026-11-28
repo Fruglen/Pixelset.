@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { safeFetchBytes } from "@/lib/safe-fetch";
 import { isStoredUrl, readStoredBytes } from "@/lib/storage";
 
 export const runtime = "nodejs";
@@ -27,10 +28,7 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
     if (!cover.isExternal && isStoredUrl(cover.url)) {
       source = await readStoredBytes(cover.url);
     } else {
-      try {
-        const res = await fetch(cover.url);
-        if (res.ok) source = Buffer.from(await res.arrayBuffer());
-      } catch {}
+      source = await safeFetchBytes(cover.url);
     }
   }
 

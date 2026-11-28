@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { createHmac } from "crypto";
+import { SESSION_SECRET, safeEqual } from "./session-secret";
 
 // Night build (Website): password gates for the whole site and for single
 // pages. Unlock state rides in one HMAC signed cookie per site, following
@@ -11,10 +12,8 @@ export interface SiteGateState {
   pages: string[]; // unlocked page ids
 }
 
-const SECRET = process.env.SESSION_SECRET || "pixelset-dev-secret";
-
 function sign(payload: string): string {
-  return createHmac("sha256", SECRET).update(payload).digest("hex");
+  return createHmac("sha256", SESSION_SECRET).update(payload).digest("hex");
 }
 
 export function gateCookieName(websiteId: string) {
@@ -27,7 +26,7 @@ export function readSiteGate(websiteId: string): SiteGateState {
   if (!raw) return empty;
   try {
     const [payload, sig] = raw.split(".");
-    if (!payload || !sig || sign(payload) !== sig) return empty;
+    if (!payload || !sig || !safeEqual(sign(payload), sig)) return empty;
     const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
     return {
       site: !!data.site,

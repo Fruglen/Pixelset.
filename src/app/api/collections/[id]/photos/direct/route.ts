@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { finalizeDirectUpload, precheckUpload, safeName } from "@/lib/uploads";
+import { mediaTypeFor, uploadLimitBytes } from "@/lib/media";
+import { maybeSweepAbandonedUploads } from "@/lib/upload-sweep";
 import {
   abortMultipart,
   b2Enabled,
@@ -39,6 +41,15 @@ function keyBelongsTo(key: string, collectionId: string): boolean {
   return key.startsWith(`uploads/${collectionId}/direct-`) && !key.includes("..");
 }
 
+// GLE-124: most parts a file of this type can need at its upload limit. The
+// key keeps the file extension; "image/*" makes non-RAW, non-video names IMAGE.
+function maxPartsFor(key: string): number {
+  const mediaType = mediaTypeFor(key, "image/*") ?? "VIDEO";
+  return Math.ceil(uploadLimitBytes(key, mediaType) / PART_SIZE);
+}
+
+const validSize = (n: number) => Number.isSafeInteger(n) && n >= 0;
+
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const ctx = await owned(params.id);
   if (!ctx) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -58,12 +69,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     const type = String(body.type || "");
     const size = Number(body.size || 0);
     const setId = String(body.setId || "");
+    if (!validSize(size)) return NextResponse.json({ error: "Bad file size", fatal: true }, { status: 400 });
     const key = keyFor(collectionId, String(body.uploadId || ""), name);
     if (!key) return NextResponse.json({ error: "Bad upload id" }, { status: 400 });
     const set = await db.photoSet.findFirst({ where: { id: setId, collectionId } });
     if (!set) return NextResponse.json({ error: "Set not found" }, { status: 404 });
     const pre = await precheckUpload(ctx.user.id, name, type, size);
     if (pre) return NextResponse.json({ error: pre, fatal: true }, { status: 422 });
+    maybeSweepAbandonedUploads();
     try {
       let s3UploadId = await findMultipart(key);
       if (!s3UploadId) s3UploadId = await createMultipart(key, type);
@@ -83,7 +96,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   if (body.action === "sign") {
     const partNumber = Number(body.partNumber);
-    if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > 10000) {
+    if (!Number.isInteger(partNumber) || partNumber < 1 || partNumber > maxPartsFor(key)) {
       return NextResponse.json({ error: "Bad part number" }, { status: 400 });
     }
     try {
@@ -116,6 +129,37 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
           .map((p: { partNumber: number; etag: string }) => ({ partNumber: p.partNumber, etag: p.etag }))
       : [];
     if (parts.length === 0) return NextResponse.json({ error: "No parts to complete" }, { status: 400 });
+    const name = String(body.name || "upload");
+    const type = String(body.type || "");
+    const size = Number(body.size || 0);
+    if (!validSize(size)) return NextResponse.json({ error: "Bad file size", fatal: true }, { status: 400 });
+    // GLE-124: check what is really in the bucket before it becomes an object.
+    // If the check itself fails, keep the parts so the upload can resume.
+    const pre = await precheckUpload(ctx.user.id, name, type, size);
+    if (pre) {
+      await abortMultipart(key, s3UploadId);
+      return NextResponse.json({ error: pre, fatal: true }, { status: 422 });
+    }
+    let listed: { partNumber: number; size: number }[];
+    try {
+      listed = await listParts(key, s3UploadId);
+    } catch {
+      return NextResponse.json(
+        { error: `${name}: storage could not confirm this upload right now. Drop the file again to resume.`, pendingVerification: true },
+        { status: 503 }
+      );
+    }
+    const sizes = new Map(listed.map((p) => [p.partNumber, p.size]));
+    const numbers: number[] = parts.map((p: { partNumber: number }) => p.partNumber);
+    const stored = numbers.map((n) => sizes.get(n));
+    const intact =
+      new Set(numbers).size === numbers.length &&
+      stored.every((n) => n !== undefined && n <= PART_SIZE) &&
+      stored.reduce<number>((sum, n) => sum + (n ?? 0), 0) === size;
+    if (!intact) {
+      await abortMultipart(key, s3UploadId);
+      return NextResponse.json({ error: `${name}: the uploaded parts do not match the file size, please upload it again`, fatal: true }, { status: 422 });
+    }
     try {
       await completeMultipart(key, s3UploadId, parts);
     } catch {
@@ -126,10 +170,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       collectionId,
       setId: set.id,
       key,
-      originalName: String(body.name || "upload"),
-      mime: String(body.type || ""),
-      size: Number(body.size || 0),
+      originalName: name,
+      mime: type,
+      size,
     });
+    if (out.pendingVerification) return NextResponse.json({ error: out.error, pendingVerification: true }, { status: 503 });
     if (!out.ok) return NextResponse.json({ error: out.error, fatal: true }, { status: 422 });
     return NextResponse.json({ ok: true, done: true, photoId: out.photoId });
   }

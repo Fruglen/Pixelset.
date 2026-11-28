@@ -1,6 +1,7 @@
 import { readFile, mkdir, writeFile, stat } from "fs/promises";
 import path from "path";
 import { createHash } from "crypto";
+import { safeFetchBytes } from "./safe-fetch";
 import { isStoredUrl, readStoredBytes } from "./storage";
 
 // Phase 5B: server-side watermarking.
@@ -140,13 +141,7 @@ export async function loadPhotoBytes(url: string, isExternal: boolean): Promise<
   if (!isExternal && isStoredUrl(url)) {
     return readStoredBytes(url);
   }
-  try {
-    const res = await fetch(url);
-    if (!res.ok) return null;
-    return Buffer.from(await res.arrayBuffer());
-  } catch {
-    return null;
-  }
+  return safeFetchBytes(url);
 }
 
 /** Cached watermarked preview for a photo at a given width. */

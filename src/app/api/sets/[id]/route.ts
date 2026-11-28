@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { hashSecret } from "@/lib/gallery-secrets";
 import { permissionError } from "@/lib/team";
 
 async function ownedSet(id: string) {
@@ -20,7 +21,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (typeof body.order === "number") data.order = body.order;
   if (typeof body.clientExclusive === "boolean") data.clientExclusive = body.clientExclusive;
   if (typeof body.clientEmail === "string") data.clientEmail = body.clientEmail.toLowerCase().trim();
-  if (typeof body.clientPassword === "string") data.clientPassword = body.clientPassword;
+  if (typeof body.clientPassword === "string") {
+    data.clientPassword = body.clientPassword ? await hashSecret(body.clientPassword) : "";
+  }
   await db.photoSet.update({ where: { id: set.id }, data });
   return NextResponse.json({ ok: true });
 }

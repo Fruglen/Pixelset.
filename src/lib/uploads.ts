@@ -14,7 +14,7 @@ import {
   fileExt,
 } from "./media";
 import { GALLERY_LIMITS, effectiveGalleryLimits, planFor, videoHoursUsed } from "./plans";
-import { b2Enabled, deleteKey, getBytes, getBytesRange, getToFile, headSize, presignGet, putFile, storedUrlFor } from "./storage";
+import { b2Enabled, deleteKey, getBytes, getBytesRange, getToFile, headObject, presignGet, putFile, storedUrlFor } from "./storage";
 
 // Phase 5B: one upload pipeline for every entry point (dashboard multipart,
 // chunked/resumable background uploads, the Lightroom plugin API, the mobile
@@ -33,6 +33,8 @@ export interface UploadOutcome {
   ok: boolean;
   photoId?: string;
   error?: string;
+  /** GLE-124: storage could not confirm the file; it was not recorded as stored. */
+  pendingVerification?: boolean;
 }
 
 /**
@@ -154,19 +156,27 @@ export async function ingestFile(opts: {
   let url = `/uploads/${collectionId}/${stored}`;
   if (b2Enabled()) {
     const key = `uploads/${collectionId}/${stored}`;
+    const sideKey = `uploads/${collectionId}/${sidecar}`;
     try {
       await putFile(key, storedPath);
       if (sidecar) {
-        const sideKey = `uploads/${collectionId}/${sidecar}`;
         await putFile(sideKey, path.join(dir, sidecar));
         posterUrl = storedUrlFor(sideKey);
         await rm(path.join(dir, sidecar), { force: true });
       }
       url = storedUrlFor(key);
       await rm(storedPath, { force: true });
-    } catch {
-      // Bucket write failed: keep the local file and the legacy URL so the
-      // upload still succeeds (it will serve after the next restart).
+    } catch (e) {
+      // GLE-124: a local copy on the ephemeral disk is not "stored". Report
+      // the failure and leave nothing behind instead of a URL that will 404.
+      console.error(`[uploads] storage write failed for ${key}: ${(e as Error)?.name ?? "Error"}`);
+      await deleteKey(key);
+      await rm(storedPath, { force: true });
+      if (sidecar) {
+        await deleteKey(sideKey);
+        await rm(path.join(dir, sidecar), { force: true });
+      }
+      return { ok: false, error: `${originalName}: could not be saved to storage, please try again` };
     }
   }
 
@@ -231,9 +241,19 @@ export async function finalizeDirectUpload(opts: {
   if (!mediaType) return fail(`${originalName}: unsupported file type`);
   const pre = await precheckUpload(userId, originalName, mime, size);
   if (pre) return fail(pre);
-  const actual = await headSize(key);
-  if (actual === null) return { ok: false, error: `${originalName}: the upload did not reach storage, please try again` };
-  if (size > 0 && actual !== size) return fail(`${originalName}: the stored file does not match its size, please upload it again`);
+  // GLE-124: a failed check is not a missing file. Never delete the object on
+  // "unverified" (it may be fine) and never create a Photo row for it either.
+  const head = await headObject(key);
+  if (head.state === "missing") return { ok: false, error: `${originalName}: the upload did not reach storage, please try again` };
+  if (head.state === "unverified") {
+    return {
+      ok: false,
+      pendingVerification: true,
+      error: `${originalName}: storage could not confirm this upload right now, so it was not added. Drop the file again in a few minutes.`,
+    };
+  }
+  const actual = head.size;
+  if (actual !== size) return fail(`${originalName}: the stored file does not match its size, please upload it again`);
 
   const base = safeName(originalName || "photo.jpg");
   let finalKey = key;

@@ -81,6 +81,21 @@ export function isStoredUrl(url: string): boolean {
   return url.startsWith("/media/") || url.startsWith("/uploads/");
 }
 
+function storageStatus(e: unknown): number | undefined {
+  return (e as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode;
+}
+
+function isNotFound(e: unknown): boolean {
+  const name = (e as { name?: string })?.name;
+  return storageStatus(e) === 404 || name === "NotFound" || name === "NoSuchKey";
+}
+
+/** GLE-124: keep the real status in the logs; a plain 404 is an expected answer. */
+function logStorageError(op: string, key: string, e: unknown) {
+  if (isNotFound(e)) return;
+  console.error(`[storage] ${op} failed for ${key}: status=${storageStatus(e) ?? "none"} ${(e as Error)?.name ?? "Error"}`);
+}
+
 export async function putBuffer(key: string, body: Buffer, contentType?: string): Promise<void> {
   await s3().send(
     new PutObjectCommand({
@@ -109,7 +124,8 @@ export async function getBytes(key: string): Promise<Buffer | null> {
     const res = await s3().send(new GetObjectCommand({ Bucket: b2Bucket(), Key: key }));
     if (!res.Body) return null;
     return Buffer.from(await res.Body.transformToByteArray());
-  } catch {
+  } catch (e) {
+    logStorageError("get", key, e);
     return null;
   }
 }
@@ -122,7 +138,8 @@ export async function getBytesRange(key: string, maxBytes: number): Promise<Buff
     );
     if (!res.Body) return null;
     return Buffer.from(await res.Body.transformToByteArray());
-  } catch {
+  } catch (e) {
+    logStorageError("get-range", key, e);
     return null;
   }
 }
@@ -136,24 +153,47 @@ export async function getToFile(key: string, filePath: string): Promise<boolean>
     const { pipeline } = await import("stream/promises");
     await pipeline(res.Body as NodeJS.ReadableStream, createWriteStream(filePath));
     return true;
-  } catch {
+  } catch (e) {
+    logStorageError("get-to-file", key, e);
     return false;
   }
 }
 
-export async function headSize(key: string): Promise<number | null> {
+export type HeadResult =
+  | { state: "found"; size: number }
+  | { state: "missing" }
+  | { state: "unverified"; status?: number };
+
+/**
+ * GLE-124: what storage actually said about an object. "missing" is a real
+ * 404. "unverified" means the check itself failed (403 download cap, 5xx,
+ * network), so the object may or may not be there.
+ */
+export async function headObject(key: string): Promise<HeadResult> {
   try {
     const res = await s3().send(new HeadObjectCommand({ Bucket: b2Bucket(), Key: key }));
-    return typeof res.ContentLength === "number" ? res.ContentLength : null;
-  } catch {
-    return null;
+    if (typeof res.ContentLength === "number") return { state: "found", size: res.ContentLength };
+    console.error(`[storage] head returned no size for ${key}`);
+    return { state: "unverified" };
+  } catch (e) {
+    if (isNotFound(e)) return { state: "missing" };
+    logStorageError("head", key, e);
+    return { state: "unverified", status: storageStatus(e) };
   }
+}
+
+/** Size when storage confirms the object, otherwise null (missing or unverifiable). */
+export async function headSize(key: string): Promise<number | null> {
+  const head = await headObject(key);
+  return head.state === "found" ? head.size : null;
 }
 
 export async function deleteKey(key: string): Promise<void> {
   try {
     await s3().send(new DeleteObjectCommand({ Bucket: b2Bucket(), Key: key }));
-  } catch {}
+  } catch (e) {
+    logStorageError("delete", key, e);
+  }
 }
 
 export async function presignGet(key: string, expiresInSec = 3600): Promise<string> {
@@ -237,10 +277,39 @@ export async function completeMultipart(
   );
 }
 
-export async function abortMultipart(key: string, uploadId: string): Promise<void> {
+export async function abortMultipart(key: string, uploadId: string): Promise<boolean> {
   try {
     await s3().send(new AbortMultipartUploadCommand({ Bucket: b2Bucket(), Key: key, UploadId: uploadId }));
-  } catch {}
+    return true;
+  } catch (e) {
+    logStorageError("abort-multipart", key, e);
+    return false;
+  }
+}
+
+/** GLE-124: abort direct uploads started before `cutoff` and never completed. */
+export async function abortStaleMultiparts(cutoff: Date): Promise<number> {
+  let aborted = 0;
+  let keyMarker: string | undefined;
+  let uploadIdMarker: string | undefined;
+  for (let page = 0; page < 20; page++) {
+    const res = await s3().send(
+      new ListMultipartUploadsCommand({
+        Bucket: b2Bucket(),
+        Prefix: "uploads/",
+        KeyMarker: keyMarker,
+        UploadIdMarker: uploadIdMarker,
+      })
+    );
+    for (const u of res.Uploads ?? []) {
+      if (!u.Key || !u.UploadId || !u.Initiated || !u.Key.includes("/direct-")) continue;
+      if (u.Initiated < cutoff && (await abortMultipart(u.Key, u.UploadId))) aborted++;
+    }
+    if (!res.IsTruncated || !res.NextKeyMarker) break;
+    keyMarker = res.NextKeyMarker;
+    uploadIdMarker = res.NextUploadIdMarker;
+  }
+  return aborted;
 }
 
 // ---------- stored-file helpers shared by the small-write routes ----------

@@ -4,9 +4,11 @@ import { rm } from "fs/promises";
 import path from "path";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { hashSecret } from "@/lib/gallery-secrets";
 import { slugify, generatePin, endOfDay } from "@/lib/utils";
 import { permissionError } from "@/lib/team";
 import { deletePrefix } from "@/lib/storage";
+import { generateTvCode } from "@/lib/tv-code";
 
 async function ownedCollection(id: string) {
   const user = await getCurrentUser();
@@ -58,7 +60,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (typeof body.focalY === "number") data.focalY = Math.min(1, Math.max(0, body.focalY));
 
   // Privacy
-  if (typeof body.password === "string") data.password = body.password;
+  // GLE-123: the dashboard never receives the stored value, so a blank field
+  // means "unchanged". Removing the password is an explicit action.
+  if (body.clearPassword === true) data.password = "";
+  else if (typeof body.password === "string" && body.password) data.password = await hashSecret(body.password);
   for (const key of ["emailRegistration", "watermark", "downloadEnabled", "pinEnabled", "allowSingle", "allowZip", "videoDownloadEnabled", "expiryReminder"]) {
     if (typeof body[key] === "boolean") data[key] = body[key];
   }
@@ -70,8 +75,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   // Auto-generate PIN when enabling and none exists
   const pinTurningOn = data.pinEnabled === true || (collection.pinEnabled && data.pinEnabled !== false);
-  if (pinTurningOn && !collection.downloadPin) {
-    data.downloadPin = generatePin();
+  // GLE-123: a stored PIN cannot be read back, so a lost one is replaced. The
+  // new PIN is returned once, and its use count starts over.
+  let newPin = "";
+  if (pinTurningOn && (!collection.downloadPin || body.regeneratePin === true)) {
+    newPin = generatePin();
+    data.downloadPin = await hashSecret(newPin);
+    if (collection.downloadPin) data.pinUseCount = 0;
   }
 
   // Expiry, hides at 11:59pm local on the chosen date
@@ -100,8 +110,30 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     }
   }
 
+  // GLE-145: Watch on TV pairing code. Only this owner-authenticated route can
+  // set it; the value itself is never accepted from the client, only the two
+  // actions. A regenerated code replaces the old one, which stops working.
+  if (body.clearTvCode === true) {
+    data.tvCode = "";
+  } else if (body.regenerateTvCode === true) {
+    let code = generateTvCode();
+    for (let i = 0; i < 5; i++) {
+      const clash = await db.collection.findFirst({ where: { tvCode: code }, select: { id: true } });
+      if (!clash || clash.id === collection.id) break;
+      code = generateTvCode();
+    }
+    data.tvCode = code;
+  }
+
   const updated = await db.collection.update({ where: { id: collection.id }, data });
-  return NextResponse.json({ ok: true, slug: updated.slug, downloadPin: updated.downloadPin });
+  return NextResponse.json({
+    ok: true,
+    slug: updated.slug,
+    downloadPin: newPin,
+    hasPassword: !!updated.password,
+    hasDownloadPin: !!updated.downloadPin,
+    tvCode: updated.tvCode,
+  });
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {

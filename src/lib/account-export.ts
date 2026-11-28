@@ -11,7 +11,7 @@ import { b2Enabled, headSize, isStoredUrl, keyFromStoredUrl, readStoredBytes } f
 // files themselves so a photographer can migrate away with everything.
 
 // Fields that are credentials, never exported.
-const SECRET_FIELDS = new Set(["passwordHash", "apiToken", "instagramToken", "clientPassword", "password"]);
+const SECRET_FIELDS = new Set(["passwordHash", "apiToken", "instagramToken", "clientPassword", "password", "downloadPin"]);
 // Models that only hold login state.
 const SKIP_MODELS = new Set(["Session"]);
 
@@ -54,7 +54,11 @@ function nest(chain: string[], leaf: Record<string, unknown>): Record<string, un
 }
 
 function scalarFields(m: DModel) {
-  return m.fields.filter((f) => f.kind === "scalar" || f.kind === "enum").map((f) => f.name).filter((n) => !SECRET_FIELDS.has(n));
+  return m.fields
+    .filter((f) => f.kind === "scalar" || f.kind === "enum")
+    .map((f) => f.name)
+    // `code` is a credential only on AccessGroup; coupon and gift card codes are data.
+    .filter((n) => !SECRET_FIELDS.has(n) && !(m.name === "AccessGroup" && n === "code"));
 }
 
 function csvCell(v: unknown): string {

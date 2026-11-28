@@ -8,6 +8,7 @@ import {
   withEmailVerified,
   writeGalleryAccess,
 } from "@/lib/gallery-auth";
+import { checkCollectionPassword, findAccessGroupByCode, matchExclusiveSets } from "@/lib/gallery-secrets";
 import { needsEmailVerification } from "@/lib/gallery-verify";
 import { sendMail } from "@/lib/mailer";
 import { logActivity } from "@/lib/activity";
@@ -33,10 +34,16 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   const attemptKey = rateLimitKey("gallery-unlock", req.headers, collection.id);
 
   if (mode === "password") {
-    const passwordOk = typeof body.password === "string" && body.password === collection.password;
+    // GLE-123: hashing is deliberately slow, so a locked-out caller stops here.
+    const lockedFor = retryAfterSeconds(attemptKey);
+    if (lockedFor > 0) return tooManyAttempts(lockedFor);
+    const presented = typeof body.password === "string" ? body.password : null;
+    const passwordOk =
+      presented !== null &&
+      (collection.password ? await checkCollectionPassword(collection, presented) : presented === "");
     // Phase 5B platform: an access group code also opens a protected gallery.
-    const code = !passwordOk && typeof body.password === "string" ? body.password.trim() : "";
-    const group = code ? await db.accessGroup.findFirst({ where: { collectionId: collection.id, code } }) : null;
+    const code = !passwordOk && presented !== null ? presented.trim() : "";
+    const group = code ? await findAccessGroupByCode(collection.id, code) : null;
     const retryAfter = retryAfterSeconds(attemptKey);
     if (retryAfter > 0) return tooManyAttempts(retryAfter);
     if (!passwordOk) {
@@ -141,11 +148,12 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   if (mode === "exclusive") {
     const email = typeof body.email === "string" ? body.email.toLowerCase().trim() : "";
     const password = typeof body.password === "string" ? body.password : "";
+    const lockedFor = retryAfterSeconds(attemptKey);
+    if (lockedFor > 0) return tooManyAttempts(lockedFor);
+    const matching = await matchExclusiveSets(collection.sets, email, password);
+    // Re-checked after the hashing await, with no await before the record below.
     const retryAfter = retryAfterSeconds(attemptKey);
     if (retryAfter > 0) return tooManyAttempts(retryAfter);
-    const matching = collection.sets.filter(
-      (s) => s.clientExclusive && s.clientEmail === email && s.clientPassword === password
-    );
     if (matching.length === 0) {
       recordFailure(attemptKey);
       return NextResponse.json({ error: "No exclusive sets match that email and password" }, { status: 401 });
@@ -158,9 +166,9 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   if (mode === "group") {
     // Phase 5B: per viewer access groups (vendors, second shooters, family)
     const code = typeof body.code === "string" ? body.code.trim() : "";
-    const group = code
-      ? await db.accessGroup.findFirst({ where: { collectionId: collection.id, code } })
-      : null;
+    const lockedFor = retryAfterSeconds(attemptKey);
+    if (lockedFor > 0) return tooManyAttempts(lockedFor);
+    const group = code ? await findAccessGroupByCode(collection.id, code) : null;
     const retryAfter = retryAfterSeconds(attemptKey);
     if (retryAfter > 0) return tooManyAttempts(retryAfter);
     if (!group) {

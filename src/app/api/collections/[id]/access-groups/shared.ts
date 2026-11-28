@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { checkCollectionPassword, findAccessGroupByCode } from "@/lib/gallery-secrets";
 
 // Phase 5B platform: per viewer access groups (vendors, second shooters,
 // family). Each group has its own access code, the sets it may see, and its
@@ -37,8 +38,7 @@ export function cleanGroup(
 }
 
 export async function codeTaken(collectionId: string, code: string, exceptId?: string) {
-  const clash = await db.accessGroup.findFirst({ where: { collectionId, code, NOT: exceptId ? { id: exceptId } : undefined } });
-  if (clash) return true;
-  const c = await db.collection.findUnique({ where: { id: collectionId }, select: { password: true } });
-  return !!c?.password && c.password === code;
+  if (await findAccessGroupByCode(collectionId, code, exceptId)) return true;
+  const c = await db.collection.findUnique({ where: { id: collectionId }, select: { id: true, password: true } });
+  return !!c?.password && (await checkCollectionPassword(c, code));
 }

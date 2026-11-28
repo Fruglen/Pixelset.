@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatTimecode } from "@/lib/utils";
 import { galleryDateLocale, galleryT } from "@/lib/gallery-i18n";
+import { FILM_TYPE_KEYS, isFilmType } from "@/lib/film-types";
 import { useRouter } from "next/navigation";
 import { useGalleryStore, type StoreData } from "./store-client";
 import Slideshow from "./slideshow";
@@ -19,6 +20,7 @@ export type GalleryPhoto = {
   posterUrl: string;
   fileSize: number | null;
   starred?: boolean;
+  filmType?: string; // GLE-143: video film-type label ("" = none)
   wm?: boolean; // Phase 5B: preview carries the watermark, rendered server side
   pv?: string; // Phase 5B platform: preview rendition version (size-quality)
   maxW?: number; // Phase 5B platform: longest preview edge chosen by the photographer
@@ -110,6 +112,7 @@ export type GalleryData = {
   slideshowEnabled: boolean;
   slideshowMusicUrl: string;
   hasExclusiveSets: boolean;
+  tvCode?: string; // GLE-145: Watch on TV pairing code ("" = off)
   accessGroup?: { name: string; canDownload: boolean } | null; // Phase 5B platform
   hasAccessGroups?: boolean;
   viewerEmail: string;
@@ -132,6 +135,14 @@ function sizeLabel(t: ReturnType<typeof galleryT>["t"], s: string): string {
   const m = s.match(/^web(\d+)$/);
   return m ? t("sizeWeb", { px: m[1] }) : s;
 }
+
+/** GLE-143: translated film-type label for a video, "" when it has none. */
+function filmLabel(t: ReturnType<typeof galleryT>["t"], p: GalleryPhoto): string {
+  return p.mediaType === "VIDEO" && isFilmType(p.filmType) ? t(FILM_TYPE_KEYS[p.filmType]) : "";
+}
+
+// GLE-144: how long the title card shows between Play All items.
+const TITLE_CARD_MS = 1600;
 
 function videoEmbedUrl(url: string): string {
   const yt = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([\w-]{6,})/);
@@ -179,7 +190,14 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   // Fix batch 2026-11-20: video timecode comments
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [videoTime, setVideoTime] = useState(0);
-  const [pinToTime, setPinToTime] = useState(true);
+  // GLE-146: playback time captured by "Add note at…" (null = a plain comment)
+  const [noteTime, setNoteTime] = useState<number | null>(null);
+  const commentRef = useRef<HTMLTextAreaElement | null>(null);
+  // GLE-144: Play All playlist mode inside the lightbox
+  const [playAll, setPlayAll] = useState(false);
+  // Index whose title card has finished; the card shows until this matches lightboxIdx.
+  const [cardDoneIdx, setCardDoneIdx] = useState<number | null>(null);
+  const titleCard = playAll && lightboxIdx !== null && cardDoneIdx !== lightboxIdx;
   const [noteDraftFor, setNoteDraftFor] = useState<string | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [slideshowOpen, setSlideshowOpen] = useState(false);
@@ -207,6 +225,9 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     }
   }, [data.id]);
   const iconsOnly = data.navStyle === "icons";
+  // GLE-145: the host the TV should type, read in the browser so SSR never guesses it.
+  const [tvHost, setTvHost] = useState("");
+  useEffect(() => setTvHost(window.location.host), []);
   function dismissAssist() {
     setAssistOff(true);
     try {
@@ -431,6 +452,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
           },
         ]);
         setCommentDraft("");
+        setNoteTime(null);
       }
     });
   }
@@ -588,17 +610,70 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     }
   }
 
+  // GLE-144: Play All runs through every video the visitor can play, in gallery
+  // order (set order, then photo order), regardless of the set tab in view.
+  const playlist = useMemo(
+    () => data.sets.flatMap((s) => s.photos).filter((p) => p.mediaType === "VIDEO" && !!p.url),
+    [data.sets]
+  );
+  // The lightbox shows either the grid's items or the Play All playlist.
+  const lbItems = playAll ? playlist : photos;
+
+  function startPlayAll() {
+    if (playlist.length < 2) return;
+    setCardDoneIdx(null);
+    setPlayAll(true);
+    setLightboxIdx(0);
+  }
+
+  /** Leave Play All. Back to the normal lightbox on the same video when it is in the grid, else the grid. */
+  function exitPlayAll(toGrid = false) {
+    const playing = playAll && lightboxIdx !== null ? playlist[lightboxIdx] : null;
+    setPlayAll(false);
+    setCardDoneIdx(null);
+    const idx = playing && !toGrid ? photos.findIndex((p) => p.id === playing.id) : -1;
+    setLightboxIdx(idx >= 0 ? idx : null);
+  }
+
+  function closeLightbox() {
+    if (playAll) exitPlayAll(true);
+    else setLightboxIdx(null);
+  }
+
+  // GLE-144: a short title card before each Play All item.
+  useEffect(() => {
+    if (!playAll || lightboxIdx === null) return;
+    const idx = lightboxIdx;
+    const timer = setTimeout(() => setCardDoneIdx(idx), TITLE_CARD_MS);
+    return () => clearTimeout(timer);
+  }, [playAll, lightboxIdx]);
+
+  function onVideoEnded() {
+    if (!playAll || lightboxIdx === null) return;
+    if (lightboxIdx < playlist.length - 1) setLightboxIdx(lightboxIdx + 1);
+    else exitPlayAll(true);
+  }
+
   // Keyboard navigation in lightbox
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (lightboxIdx === null) return;
-      if (e.key === "Escape") setLightboxIdx(null);
-      if (e.key === "ArrowRight") setLightboxIdx((i) => (i === null ? null : Math.min(photos.length - 1, i + 1)));
+      // Typing a comment must not flip the lightbox.
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.key === "Escape") {
+        if (playAll) {
+          setPlayAll(false);
+          setCardDoneIdx(null);
+        }
+        setLightboxIdx(null);
+      }
+      if (e.key === "ArrowRight") setLightboxIdx((i) => (i === null ? null : Math.min(lbItems.length - 1, i + 1)));
       if (e.key === "ArrowLeft") setLightboxIdx((i) => (i === null ? null : Math.max(0, i - 1)));
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [lightboxIdx, photos.length]);
+  }, [lightboxIdx, lbItems.length, playAll]);
 
   const gapClass = data.gridSpacing === "large" ? "gap-6" : "gap-2";
   const colClass =
@@ -608,7 +683,8 @@ export default function GalleryView({ data }: { data: GalleryData }) {
         : "columns-2 md:columns-4"
       : "";
   const embedUrl = data.coverVideoUrl ? videoEmbedUrl(data.coverVideoUrl) : "";
-  const current = lightboxIdx !== null ? photos[lightboxIdx] : null;
+  const current = lightboxIdx !== null ? lbItems[lightboxIdx] ?? null : null;
+  const currentFilm = current ? filmLabel(t, current) : "";
   const currentComments = current
     ? comments
         .filter((cm) => cm.photoId === current.id)
@@ -621,6 +697,16 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     if (!v) return;
     v.currentTime = sec;
     v.play().catch(() => {});
+  }
+  // GLE-146: a captured note time belongs to one video.
+  const currentId = current?.id ?? null;
+  useEffect(() => setNoteTime(null), [currentId]);
+  function captureNoteTime() {
+    const v = videoRef.current;
+    const at = Math.round((v ? v.currentTime : videoTime) * 10) / 10;
+    v?.pause();
+    setNoteTime(at);
+    commentRef.current?.focus();
   }
   const currentFav = current ? favoritedIds.has(current.id) : false;
   const currentNote = current ? activeList?.favorites.find((f) => f.photoId === current.id)?.note ?? "" : "";
@@ -680,6 +766,11 @@ export default function GalleryView({ data }: { data: GalleryData }) {
           {data.slideshowEnabled && photos.length > 0 && (
             <button onClick={() => setSlideshowOpen(true)} className="text-sm shrink-0 opacity-70 hover:opacity-100">
               ▶{iconsOnly ? "" : ` ${t("slideshow")}`}
+            </button>
+          )}
+          {playlist.length >= 2 && (
+            <button onClick={startPlayAll} className="text-sm shrink-0 opacity-70 hover:opacity-100" title={t("playAll")} data-testid="play-all">
+              ⏵⏵{iconsOnly ? "" : ` ${t("playAll")}`}
             </button>
           )}
           {storeApi.enabled && (
@@ -819,6 +910,13 @@ export default function GalleryView({ data }: { data: GalleryData }) {
         )}
       </div>
 
+      {/* GLE-145: Watch on TV hint, only when the collection has films to play */}
+      {data.tvCode && playlist.length > 0 && (
+        <p className="text-center text-xs opacity-60 px-4 pb-4" data-testid="tv-hint">
+          <span className="uppercase tracking-widest text-[10px] mr-2">{t("watchOnTv")}</span>
+          {t("watchOnTvHint", { url: `${tvHost || ""}/tv`, code: data.tvCode })}
+        </p>
+      )}
       <footer className="text-center text-xs opacity-50 pb-10">
         {data.brand}
         {!data.hideBranding && ` · ${t("poweredBy")}`}
@@ -836,6 +934,13 @@ export default function GalleryView({ data }: { data: GalleryData }) {
               ) : (
                 <span className="inline-block text-xs tracking-widest uppercase border border-white/50 text-white/80 px-3 py-1 rounded">{t("video")}</span>
               )
+            ) : playAll && titleCard ? (
+              // GLE-144: title card between Play All items
+              <div className="text-center text-white space-y-3 px-6" data-testid="play-all-title-card">
+                <p className="text-xs tracking-[0.3em] uppercase text-white/60">{currentFilm || t("video")}</p>
+                <p className="gallery-display text-2xl md:text-4xl break-all">{current.filename.replace(/\.[^.]+$/, "")}</p>
+                <p className="text-xs text-white/40">{t("playAllOf", { n: (lightboxIdx ?? 0) + 1, total: playlist.length })}</p>
+              </div>
             ) : current.mediaType === "VIDEO" ? (
               <video
                 key={current.id}
@@ -847,6 +952,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                 playsInline
                 onTimeUpdate={(e) => setVideoTime(e.currentTarget.currentTime)}
                 onLoadedMetadata={() => setVideoTime(0)}
+                onEnded={onVideoEnded}
                 className="max-h-full max-w-full object-contain"
                 data-testid="lightbox-video"
               />
@@ -931,7 +1037,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
             )}
             <button
               className="absolute top-4 right-4 text-white/70 hover:text-white text-2xl"
-              onClick={() => setLightboxIdx(null)}
+              onClick={closeLightbox}
             >
               ✕
             </button>
@@ -939,19 +1045,31 @@ export default function GalleryView({ data }: { data: GalleryData }) {
               <button
                 className="absolute left-4 top-1/2 -translate-y-1/2 text-white/60 hover:text-white text-3xl"
                 onClick={() => setLightboxIdx(lightboxIdx - 1)}
+                data-testid="lightbox-prev"
               >
                 ‹
               </button>
             )}
-            {lightboxIdx !== null && lightboxIdx < photos.length - 1 && (
+            {lightboxIdx !== null && lightboxIdx < lbItems.length - 1 && (
               <button
                 className="absolute right-4 top-1/2 -translate-y-1/2 text-white/60 hover:text-white text-3xl"
                 onClick={() => setLightboxIdx(lightboxIdx + 1)}
+                data-testid="lightbox-next"
               >
                 ›
               </button>
             )}
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-4 text-white/80 text-sm">
+            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-4 text-white/80 text-sm whitespace-nowrap">
+              {playAll && (
+                <button onClick={() => exitPlayAll()} className="border border-white/30 rounded px-2 py-0.5 text-xs hover:bg-white/10" data-testid="exit-play-all">
+                  {t("exitPlayAll")}
+                </button>
+              )}
+              {currentFilm && (
+                <span className="text-[10px] tracking-wide uppercase border border-white/40 text-white/90 px-1.5 py-0.5 rounded" data-testid="lightbox-film-type">
+                  {currentFilm}
+                </span>
+              )}
               {!data.isQuickShare && data.favoritesEnabled && (
                 <button onClick={() => toggleFavorite(current.id)} className="hover:text-white">
                   {currentFav ? `♥ ${t("favorited")}` : `♡ ${t("favorite")}`}
@@ -970,7 +1088,9 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                   </button>
                 )}
               <span className="text-white/40">
-                {(lightboxIdx ?? 0) + 1} / {photos.length}
+                {playAll
+                  ? t("playAllOf", { n: (lightboxIdx ?? 0) + 1, total: lbItems.length })
+                  : `${(lightboxIdx ?? 0) + 1} / ${lbItems.length}`}
               </span>
             </div>
           </div>
@@ -980,6 +1100,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
             <aside className="w-80 bg-white flex flex-col max-h-screen">
               <div className="p-4 border-b border-neutral-200">
                 <p className="text-sm font-medium truncate">{current.filename}</p>
+                {currentFilm && <p className="text-[11px] uppercase tracking-wide text-neutral-500 mt-0.5">{currentFilm}</p>}
                 {currentFav && activeList && (
                   <div className="mt-2">
                     <p className="label">{t("noteFor", { list: activeList.name })}</p>
@@ -1041,21 +1162,36 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                 )}
               </div>
               <div className="p-4 border-t border-neutral-200">
+                {/* GLE-146: pin a note to the current playback time */}
+                {currentIsVideo && !titleCard ? (
+                  noteTime === null ? (
+                    <button
+                      type="button"
+                      className="mb-2 text-xs font-mono px-2 py-1 rounded border border-neutral-300 text-neutral-700 hover:bg-neutral-100"
+                      onClick={captureNoteTime}
+                      data-testid="add-note-at"
+                    >
+                      ⏱ {t("addNoteAt", { time: formatTimecode(videoTime) })}
+                    </button>
+                  ) : (
+                    <div className="mb-2 flex items-center gap-2 text-xs" data-testid="note-time">
+                      <span className="font-mono px-1.5 py-0.5 rounded bg-neutral-900 text-white">{t("noteAt", { time: formatTimecode(noteTime) })}</span>
+                      <button type="button" className="text-neutral-500 underline" onClick={() => setNoteTime(null)}>
+                        {t("removeTime")}
+                      </button>
+                    </div>
+                  )
+                ) : null}
                 <textarea
+                  ref={commentRef}
                   className="input h-16 text-sm"
                   placeholder={t("commentPlaceholder")}
                   value={commentDraft}
                   onChange={(e) => setCommentDraft(e.target.value)}
                 />
-                {currentIsVideo ? (
-                  <label className="flex items-center gap-2 text-xs text-neutral-600 mt-2">
-                    <input type="checkbox" className="accent-neutral-900" checked={pinToTime} onChange={(e) => setPinToTime(e.target.checked)} data-testid="pin-timecode" />
-                    <span>{t("pinTo", { time: formatTimecode(videoTime) })}</span>
-                  </label>
-                ) : null}
                 <button
                   className="btn-primary w-full mt-2 !py-1.5"
-                  onClick={() => postComment(current.id, currentIsVideo && pinToTime ? Math.round(videoTime * 10) / 10 : null)}
+                  onClick={() => postComment(current.id, currentIsVideo ? noteTime : null)}
                 >
                   {t("postComment")}
                 </button>
@@ -1541,8 +1677,15 @@ function GridItem({
           ) : (
             <div className="w-full h-full min-h-32" style={{ background: "var(--g-muted)" }} />
           )}
-          <span className="absolute top-2 left-2 text-[10px] tracking-wide uppercase bg-black/60 text-white px-1.5 py-0.5 rounded pointer-events-none">
-            {t("video")}{photo.durationSec ? ` · ${formatDuration(photo.durationSec)}` : ""}
+          <span className="absolute top-2 left-2 flex flex-col items-start gap-1 pointer-events-none">
+            <span className="text-[10px] tracking-wide uppercase bg-black/60 text-white px-1.5 py-0.5 rounded">
+              {t("video")}{photo.durationSec ? ` · ${formatDuration(photo.durationSec)}` : ""}
+            </span>
+            {filmLabel(t, photo) && (
+              <span className="text-[10px] tracking-wide uppercase bg-white/90 text-neutral-900 px-1.5 py-0.5 rounded" data-testid="film-type-badge">
+                {filmLabel(t, photo)}
+              </span>
+            )}
           </span>
         </div>
       ) : photo.mediaType === "RAW" && !photo.posterUrl ? (

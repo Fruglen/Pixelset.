@@ -209,6 +209,7 @@ export default async function GalleryPage({
             : visitorPoster(p),
           fileSize: p.fileSize,
           starred: p.starred,
+          filmType: p.mediaType === "VIDEO" ? p.filmType : "", // GLE-143
           // Phase 5B: watermark rendered into the preview image server side
           wm,
           pv,
@@ -377,6 +378,8 @@ export default async function GalleryPage({
     slideshowEnabled: collection.slideshowEnabled && !quickPhotoIds,
     slideshowMusicUrl: collection.slideshowMusicUrl,
     hasExclusiveSets,
+    // GLE-145: the TV pairing code is shown only to viewers who passed the gates above.
+    tvCode: quickPhotoIds ? "" : collection.tvCode,
     viewerEmail: access.email,
     needsVerification,
     viewerName: access.name,

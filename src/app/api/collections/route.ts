@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { slugify, generatePassword, generatePin } from "@/lib/utils";
 import { PRESET_FIELDS } from "@/lib/design";
+import { sealGeneratedSecrets } from "@/lib/gallery-secrets";
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
@@ -44,6 +45,9 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // GLE-123: generated secrets are stored hashed and returned this one time.
+  const generated = await sealGeneratedSecrets(presetData);
+
   const collection = await db.collection.create({
     data: {
       userId: user.id,
@@ -57,5 +61,5 @@ export async function POST(req: NextRequest) {
     include: { sets: { select: { id: true } } },
   });
 
-  return NextResponse.json({ id: collection.id, slug: collection.slug, setId: collection.sets[0]?.id ?? "" });
+  return NextResponse.json({ id: collection.id, slug: collection.slug, setId: collection.sets[0]?.id ?? "", generated });
 }

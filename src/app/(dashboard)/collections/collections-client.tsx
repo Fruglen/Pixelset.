@@ -80,7 +80,7 @@ export default function CollectionsClient({
   const [showImport, setShowImport] = useState(false);
   const [csvText, setCsvText] = useState("");
   const [importBusy, setImportBusy] = useState(false);
-  const [importResult, setImportResult] = useState<{ created: { name: string; slug: string; client?: { email: string; created: boolean } }[]; errors: { row: number; message: string }[]; contactsCreated?: number } | null>(null);
+  const [importResult, setImportResult] = useState<{ created: { name: string; slug: string; client?: { email: string; created: boolean }; generated?: { password?: string; pin?: string } }[]; errors: { row: number; message: string }[]; contactsCreated?: number } | null>(null);
   const [shareBusy, setShareBusy] = useState(false);
   const [shareNote, setShareNote] = useState("");
 
@@ -168,6 +168,12 @@ export default function CollectionsClient({
     });
     if (res.ok) {
       const data = await res.json();
+      // GLE-123: generated secrets are hashed, so this is the only time they show.
+      const secrets = [
+        data.generated?.password ? `Gallery password: ${data.generated.password}` : "",
+        data.generated?.pin ? `Download PIN: ${data.generated.pin}` : "",
+      ].filter(Boolean);
+      if (secrets.length) alert(`${secrets.join("\n")}\n\nCopy these now. They cannot be shown again.`);
       // Optional Picflow link right on the create screen: the photos stay on
       // Picflow and become external references in a new set. Failures are
       // reported but never block the collection itself.
@@ -559,6 +565,19 @@ export default function CollectionsClient({
                 {importResult.created.length > 0 && (
                   <p className="text-emerald-700">
                     Created {importResult.created.length}: {importResult.created.map((c) => c.name).join(", ")}
+                  </p>
+                )}
+                {importResult.created.some((c) => c.generated) && (
+                  <p className="text-amber-700" data-testid="import-generated-secrets">
+                    Copy these now, they cannot be shown again:{" "}
+                    {importResult.created
+                      .filter((c) => c.generated)
+                      .map((c) =>
+                        [c.name, c.generated!.password ? `password ${c.generated!.password}` : "", c.generated!.pin ? `PIN ${c.generated!.pin}` : ""]
+                          .filter(Boolean)
+                          .join(" ")
+                      )
+                      .join("; ")}
                   </p>
                 )}
                 {importResult.created.some((c) => c.client) && (

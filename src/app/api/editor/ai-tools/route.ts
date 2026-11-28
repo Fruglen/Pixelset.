@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
 import { AI_TOOLS, aiToolsConfigured, aiToolsEndpoint, type AiToolId } from "@/lib/ai-tools";
+import { safeFetchBytes } from "@/lib/safe-fetch";
 import { isStoredUrl, readStoredBytes, saveStoredBuffer } from "@/lib/storage";
 
 export const runtime = "nodejs";
@@ -54,13 +55,9 @@ export async function POST(req: NextRequest) {
     if (!stored) return NextResponse.json({ error: "File unavailable" }, { status: 404 });
     source = stored;
   } else {
-    try {
-      const res = await fetch(srcUrl);
-      if (!res.ok) throw new Error();
-      source = Buffer.from(await res.arrayBuffer());
-    } catch {
-      return NextResponse.json({ error: "Could not fetch the photo" }, { status: 502 });
-    }
+    const fetched = await safeFetchBytes(srcUrl);
+    if (!fetched) return NextResponse.json({ error: "Could not fetch the photo" }, { status: 502 });
+    source = fetched;
   }
 
   // Call the endpoint. The contract accepts an optional mask (used by

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { runStudioReminders } from "@/lib/studio-flow";
 import { runAutomations } from "@/lib/automations";
+import { sweepAbandonedUploads } from "@/lib/upload-sweep";
 
 // Phase 5B: scheduler entry point for Studio Manager time based sends (session
 // reminders, invoice reminder schedules, reminder automations) across every
@@ -20,7 +21,9 @@ export async function GET(req: NextRequest) {
     const automations = await runAutomations(u.userId).catch(() => []);
     results.push({ userId: u.userId, ...reminders, automationsFired: automations.reduce((n, a) => n + a.fired, 0) });
   }
-  return NextResponse.json({ ok: true, ran: results.length, results });
+  // GLE-124: expire abandoned chunked and multipart uploads on the same schedule.
+  const uploads = await sweepAbandonedUploads().catch(() => null);
+  return NextResponse.json({ ok: true, ran: results.length, results, uploads });
 }
 
 export const POST = GET;

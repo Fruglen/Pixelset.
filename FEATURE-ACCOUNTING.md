@@ -430,3 +430,12 @@ These are the not built and partial items a paying photographer would actually n
 4. The dashboard translates into Spanish and Portuguese only for its chrome and primary screens; deeper dashboard screens are still English. Client galleries translate fully into all eight languages.
 5. Partner labs beyond the Prodigi adapter are not integrated. WHCC, ProDPI, Miller's and Mpix, Fujifilm Canada, Loxley Colour, and Atkins Pro are not selectable as working labs.
 6. The Photo Editor add on and live charge refunds stay partial while billing is parked: the add on wall and activation are real but simulated, RAW editing works on the embedded JPEG preview rather than raw sensor data, and refunds of live charges arrive only with a live processor.
+
+## Vidflow additions (Glen order, 28 Nov 2026 — built + `npm run build` verified, not yet pushed)
+
+| Feature | Status | Notes |
+|---|---|---|
+| Video film-type labels (Trailer / Wedding Film / Ceremony / Highlights / Vertical Trailer) | BUILT | GLE-143: Photo.filmType, settable per video in the photo manager Details panel and via bulk action; badge on public gallery video cards and in the lightbox. |
+| Play All continuous playback | BUILT | GLE-144: Play All button on the public gallery (2+ videos) plays all films back-to-back in gallery order in the lightbox, auto-advancing with a 1.6s title card (film type + name) between items; prev/next and Exit Play All included. |
+| TV viewing experience (/tv) | BUILT | GLE-145 (Fable 5): per-collection 6-character pairing code generated in Collection Settings, shown as a "Watch on TV" hint on the public gallery; /tv in a TV browser opens a 10-foot player — big type, arrow-key/remote navigation with visible focus, Play All default, password-gated collections verified server-side before any media URL is served. Web experience only; no native tvOS/Roku apps. |
+| Timecode comments on videos | BUILT | GLE-146: "Add note at 0:42" in the lightbox video player pins a note to the exact playback time; notes list under the player (click seeks), and the photographer sees them per video in the manager Details panel. Gallery comments API hardened to use the same gate as the gallery page. |

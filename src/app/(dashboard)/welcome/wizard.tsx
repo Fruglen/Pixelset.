@@ -63,6 +63,12 @@ export default function WelcomeWizard({
       return;
     }
     setBusy(false);
+    // GLE-123: a default preset may generate secrets, shown only this once.
+    const secrets = [
+      d.generated?.password ? `Gallery password: ${d.generated.password}` : "",
+      d.generated?.pin ? `Download PIN: ${d.generated.pin}` : "",
+    ].filter(Boolean);
+    if (secrets.length) alert(`${secrets.join("\n")}\n\nCopy these now. They cannot be shown again.`);
     setCreated({ id: d.id, slug: d.slug, setId: d.setId ?? "" });
     setStep(3);
   }

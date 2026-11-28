@@ -1,9 +1,33 @@
 import { cookies } from "next/headers";
-import { randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { db } from "./db";
+// GLE-123 (M1): loaded here so any signed-in route fails loudly in production
+// when SESSION_SECRET is missing, not only the routes that sign cookies.
+import "./session-secret";
 
 export const SESSION_COOKIE = "pxl_session";
 const SESSION_DAYS = 30;
+
+// GLE-123 (M8): session rows hold a hash of the cookie token, so a database
+// read yields no usable sessions. The prefix keeps a stored hash from ever
+// matching the legacy raw-token lookup below if it is presented as a cookie.
+const LEGACY_TOKEN = /^[0-9a-f]{64}$/;
+
+export function hashSessionToken(token: string): string {
+  return `sha256:${createHash("sha256").update(token).digest("hex")}`;
+}
+
+/** The session row for a cookie token. Legacy raw-token rows are upgraded on use. */
+async function findSessionByToken(token: string) {
+  const hashed = hashSessionToken(token);
+  const session = await db.session.findUnique({ where: { token: hashed }, include: { user: true } });
+  if (session || !LEGACY_TOKEN.test(token)) return session;
+  const legacy = await db.session.findUnique({ where: { token }, include: { user: true } });
+  if (legacy) {
+    await db.session.updateMany({ where: { id: legacy.id, token }, data: { token: hashed } }).catch(() => undefined);
+  }
+  return legacy;
+}
 
 export function hashPassword(password: string): string {
   const salt = randomBytes(16).toString("hex");
@@ -22,7 +46,7 @@ export function verifyPassword(password: string, stored: string): boolean {
 export async function createSession(userId: string, role: string = "OWNER") {
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
-  await db.session.create({ data: { token, userId, role, expiresAt } });
+  await db.session.create({ data: { token: hashSessionToken(token), userId, role, expiresAt } });
   cookies().set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
@@ -34,7 +58,8 @@ export async function createSession(userId: string, role: string = "OWNER") {
 export async function destroySession() {
   const token = cookies().get(SESSION_COOKIE)?.value;
   if (token) {
-    await db.session.deleteMany({ where: { token } });
+    const stored = LEGACY_TOKEN.test(token) ? [hashSessionToken(token), token] : [hashSessionToken(token)];
+    await db.session.deleteMany({ where: { token: { in: stored } } });
   }
   cookies().delete(SESSION_COOKIE);
 }
@@ -42,10 +67,7 @@ export async function destroySession() {
 export async function getCurrentUser() {
   const token = cookies().get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  const session = await db.session.findUnique({
-    where: { token },
-    include: { user: true },
-  });
+  const session = await findSessionByToken(token);
   if (!session || session.expiresAt < new Date()) return null;
   // Team member logins resolve to the account owner, so every account-scoped
   // query (user.id) sees the studio's data. The member's own role travels on
@@ -61,8 +83,9 @@ export async function getCurrentUser() {
 export async function getCurrentSession() {
   const token = cookies().get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  const session = await db.session.findUnique({ where: { token } });
-  if (!session || session.expiresAt < new Date()) return null;
+  const found = await findSessionByToken(token);
+  if (!found || found.expiresAt < new Date()) return null;
+  const { user: _user, ...session } = found;
   return session;
 }
 

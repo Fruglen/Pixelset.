@@ -6,7 +6,8 @@ import { NextRequest, NextResponse } from "next/server";
 //     domains are rewritten to /site/<slug>/... with clean URLs.
 // Edge middleware cannot run Prisma, so it asks /api/site/route (cached briefly).
 
-const SHARED_PATHS = /^\/(_next|api|uploads|g|book|pay|sign|quote|d|app|login|signup|favicon\.ico|robots\.txt)(\/|$)/;
+// GLE-145: /tv (the TV browser experience) is reachable on every host, like /g.
+const SHARED_PATHS = /^\/(_next|api|uploads|g|tv|book|pay|sign|quote|d|app|login|signup|favicon\.ico|robots\.txt)(\/|$)/;
 const cache = new Map<string, { exp: number; data: RouteAnswer }>();
 type RouteAnswer = { action: "none" | "redirect" | "rewrite"; location?: string; path?: string; status?: number };
 

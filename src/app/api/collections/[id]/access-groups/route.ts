@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
+import { hashSecret, publicGroup } from "@/lib/gallery-secrets";
 import { cleanGroup, codeTaken, ownedCollection } from "./shared";
 
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const c = await ownedCollection(params.id);
   if (!c) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const groups = await db.accessGroup.findMany({ where: { collectionId: c.id }, orderBy: { createdAt: "asc" } });
-  return NextResponse.json({ groups });
+  return NextResponse.json({ groups: groups.map((g) => publicGroup(g)) });
 }
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
@@ -22,11 +23,12 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     data: {
       collectionId: c.id,
       name: data.name,
-      code: data.code!,
+      code: await hashSecret(data.code!),
       canDownload: data.canDownload ?? true,
       downloadSizes: data.downloadSizes ?? "web2048",
       setIds: data.setIds ?? "",
     },
   });
-  return NextResponse.json({ group });
+  // GLE-123: the only time the code is readable, so the owner can copy it.
+  return NextResponse.json({ group: publicGroup(group, data.code!) });
 }

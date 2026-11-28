@@ -190,6 +190,9 @@ model Collection {
   campaignOptIn      Boolean @default(false) // show marketing opt in inside the gallery
   galleryAssist      Boolean @default(true)
   publishedAt        DateTime?
+  // GLE-145: TV pairing code ("" = Watch on TV off). 6 chars, A-Z 2-9 without
+  // 0/O/1/I. Only the owner's dashboard API writes it; regenerating replaces it.
+  tvCode             String  @default("")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -247,6 +250,8 @@ model Photo {
   // Phase 5B
   starred      Boolean    @default(false)
   watermarkMode String    @default("inherit") // inherit | on | off (bulk watermark action)
+  // GLE-143: video film-type label. "" | TRAILER | WEDDING_FILM | CEREMONY | HIGHLIGHTS | VERTICAL_TRAILER
+  filmType     String     @default("")
   createdAt    DateTime   @default(now())
   favorites    Favorite[]
   comments     Comment[]

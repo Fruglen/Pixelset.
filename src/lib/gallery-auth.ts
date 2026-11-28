@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "crypto";
 import { isExpired } from "./utils";
+import { SESSION_SECRET, safeEqual } from "./session-secret";
 
 // Client-side gallery access state, stored as an HMAC-signed cookie per collection.
 export type GalleryAccess = {
@@ -12,9 +13,13 @@ export type GalleryAccess = {
   // GLE-122 (H7): `email` above is only a typed label. These two carry ownership.
   lists: string[]; // favorite lists created in this browser under `email`
   verified: string; // proof the viewer confirmed `email` for this collection ("" if not)
+  // GLE-145: this browser paired through /tv with the collection's TV code. The
+  // code is only shown inside an opened gallery, so the TV skips email
+  // registration; the collection password is still asked for on the TV.
+  tv?: boolean;
 };
 
-const SECRET = process.env.SESSION_SECRET || "pixelset-dev-secret";
+const SECRET = SESSION_SECRET;
 
 function sign(payload: string): string {
   return createHmac("sha256", SECRET).update(payload).digest("hex");
@@ -30,7 +35,7 @@ export function readGalleryAccess(collectionId: string): GalleryAccess {
   if (!raw) return empty;
   try {
     const [payload, sig] = raw.split(".");
-    if (!payload || !sig || sign(payload) !== sig) return empty;
+    if (!payload || !sig || !safeEqual(sign(payload), sig)) return empty;
     const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
     return {
       pw: !!data.pw,
@@ -40,6 +45,7 @@ export function readGalleryAccess(collectionId: string): GalleryAccess {
       group: typeof data.group === "string" ? data.group : undefined,
       lists: Array.isArray(data.lists) ? data.lists.filter((l: unknown) => typeof l === "string") : [],
       verified: typeof data.verified === "string" ? data.verified : "",
+      tv: data.tv === true ? true : undefined,
     };
   } catch {
     return empty;
@@ -185,7 +191,7 @@ export function galleryGate(
   if (isExpired(collection.expiresAt)) return "expired";
   if (collection.status === "PRERELEASE") return "prerelease";
   if (collection.password && !access.pw) return "password";
-  if (collection.emailRegistration && !access.email) return "email";
+  if (collection.emailRegistration && !access.email && !access.tv) return "email";
   return null;
 }
 

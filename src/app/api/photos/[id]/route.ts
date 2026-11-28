@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
 import { deleteStored, isStoredUrl } from "@/lib/storage";
+import { isFilmTypeValue } from "@/lib/film-types";
 
 async function ownedPhoto(id: string) {
   const user = await getCurrentUser();
@@ -20,6 +21,14 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   // Phase 5B quick actions
   if (typeof body.starred === "boolean") data.starred = body.starred;
   if (typeof body.watermarkMode === "string" && ["on", "off", "inherit"].includes(body.watermarkMode)) data.watermarkMode = body.watermarkMode;
+  // GLE-143: film-type label, videos only
+  if (body.filmType !== undefined) {
+    if (!isFilmTypeValue(body.filmType)) return NextResponse.json({ error: "Unknown film type" }, { status: 400 });
+    if (body.filmType && photo.mediaType !== "VIDEO") {
+      return NextResponse.json({ error: "Film types apply to videos only" }, { status: 400 });
+    }
+    data.filmType = body.filmType;
+  }
   if (typeof body.filename === "string" && body.filename.trim()) {
     const ext = photo.filename.match(/\.[a-z0-9]+$/i)?.[0] ?? "";
     let next = body.filename.trim().replace(/[^a-zA-Z0-9._ -]+/g, "_").slice(0, 120);

@@ -2,7 +2,7 @@ import { stat } from "fs/promises";
 import path from "path";
 import { db } from "./db";
 import { parseBlocks } from "./blocks";
-import { b2Enabled, headSize, keyFromStoredUrl } from "./storage";
+import { b2Enabled, headObject, keyFromStoredUrl } from "./storage";
 
 // Phase 5B platform: broken link checker for the website (SEO tab). Walks every
 // block of every page and the body of every blog post, collects links and
@@ -103,7 +103,11 @@ export async function checkWebsiteLinks(websiteId: string, origin = ""): Promise
         await stat(path.join(process.cwd(), "public", key ?? decodeURIComponent(p)));
         return { ok: true, status: "file" };
       } catch {}
-      if (key && b2Enabled() && (await headSize(key)) !== null) return { ok: true, status: "file" };
+      if (key && b2Enabled()) {
+        const head = await headObject(key);
+        if (head.state === "found") return { ok: true, status: "file" };
+        if (head.state === "unverified") return { ok: false, status: "storage check failed" };
+      }
       return { ok: false, status: "missing file" };
     }
     const g = lower.match(/^\/g\/([^/]+)/);

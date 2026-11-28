@@ -28,6 +28,14 @@ export default async function PhotosTab({ params }: { params: { id: string } }) 
     select: { id: true, name: true, sets: { orderBy: { order: "asc" }, select: { id: true, name: true } } },
   });
   targets.sort((a, b) => (a.id === collection.id ? -1 : b.id === collection.id ? 1 : 0));
+  // GLE-146: client notes on videos, shown in the video details panel.
+  const videoNotes = await db.comment.findMany({
+    where: { collectionId: collection.id, photo: { mediaType: "VIDEO" } },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, photoId: true, authorName: true, authorEmail: true, body: true, timecodeSec: true, createdAt: true },
+  });
+  const notesByPhoto = new Map<string, typeof videoNotes>();
+  for (const n of videoNotes) notesByPhoto.set(n.photoId, [...(notesByPhoto.get(n.photoId) ?? []), n]);
 
   return (
     <PhotosClient
@@ -56,6 +64,15 @@ export default async function PhotosTab({ params }: { params: { id: string } }) 
           fileSize: p.fileSize,
           starred: p.starred,
           watermarkMode: p.watermarkMode,
+          filmType: p.filmType,
+          notes: (notesByPhoto.get(p.id) ?? []).map((n) => ({
+            id: n.id,
+            authorName: n.authorName,
+            authorEmail: n.authorEmail,
+            body: n.body,
+            timecodeSec: n.timecodeSec,
+            createdAt: n.createdAt.toISOString(),
+          })),
         })),
       }))}
       quickShares={collection.quickShares.map((q) => ({

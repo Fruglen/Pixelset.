@@ -1,3 +1,4 @@
+import { safeFetchBytes } from "./safe-fetch";
 import { isStoredUrl, readStoredBytes } from "./storage";
 
 // Night build (Photo Editor): on device image analysis used by the culling
@@ -20,13 +21,7 @@ export async function loadPhotoBytes(photo: PhotoLike): Promise<Buffer | null> {
   if (!photo.isExternal && isStoredUrl(src)) {
     return readStoredBytes(src);
   }
-  try {
-    const res = await fetch(src);
-    if (!res.ok) return null;
-    return Buffer.from(await res.arrayBuffer());
-  } catch {
-    return null;
-  }
+  return safeFetchBytes(src);
 }
 
 export interface PhotoStats {

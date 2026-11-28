@@ -42,12 +42,15 @@ export default async function SettingsTab({ params }: { params: { id: string } }
         gridStyle: collection.gridStyle,
         thumbSize: collection.thumbSize,
         gridSpacing: collection.gridSpacing,
-        password: collection.password,
+        // GLE-123: stored secrets never reach the browser.
+        password: "",
+        hasPassword: !!collection.password,
         emailRegistration: collection.emailRegistration,
         watermark: collection.watermark,
         downloadEnabled: collection.downloadEnabled,
         pinEnabled: collection.pinEnabled,
-        downloadPin: collection.downloadPin,
+        downloadPin: "",
+        hasDownloadPin: !!collection.downloadPin,
         pinUseLimit: collection.pinUseLimit,
         pinUseCount: collection.pinUseCount,
         freeDownloadCap: collection.freeDownloadCap,
@@ -79,6 +82,7 @@ export default async function SettingsTab({ params }: { params: { id: string } }
         socialSharing: collection.socialSharing,
         galleryAssist: collection.galleryAssist,
         language: collection.language,
+        tvCode: collection.tvCode, // GLE-145
       }}
       photos={collection.photos}
       priceSheets={priceSheets}

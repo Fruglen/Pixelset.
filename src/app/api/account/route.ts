@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getCurrentUser, hashPassword, verifyPassword } from "@/lib/auth";
+import { getCurrentSession, getCurrentUser, hashPassword, verifyPassword } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
 
 export async function PATCH(req: NextRequest) {
@@ -73,6 +73,14 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "New password must be at least 8 characters" }, { status: 400 });
     }
     data.passwordHash = hashPassword(body.newPassword);
+    // GLE-123 (M8): a new password ends every other session on this login, in
+    // the same transaction, so a stolen session cannot outlive the change.
+    const current = await getCurrentSession();
+    await db.$transaction([
+      db.user.update({ where: { id: user.id }, data }),
+      db.session.deleteMany({ where: { userId: user.id, NOT: current ? { id: current.id } : undefined } }),
+    ]);
+    return NextResponse.json({ ok: true });
   }
 
   await db.user.update({ where: { id: user.id }, data });

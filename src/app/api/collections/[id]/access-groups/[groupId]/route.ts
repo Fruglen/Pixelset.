@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { hashSecret, publicGroup } from "@/lib/gallery-secrets";
 import { cleanGroup, codeTaken, ownedCollection } from "../shared";
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string; groupId: string } }) {
@@ -12,8 +13,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (data.code && (await codeTaken(c.id, data.code, existing.id))) {
     return NextResponse.json({ error: "That code is already used in this gallery" }, { status: 409 });
   }
-  const group = await db.accessGroup.update({ where: { id: existing.id }, data });
-  return NextResponse.json({ group });
+  const group = await db.accessGroup.update({
+    where: { id: existing.id },
+    data: { ...data, ...(data.code ? { code: await hashSecret(data.code) } : {}) },
+  });
+  return NextResponse.json({ group: publicGroup(group) });
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: { id: string; groupId: string } }) {

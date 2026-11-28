@@ -53,8 +53,9 @@ export function renderInviteText(
     "{gallery_name}": c.name,
     "{gallery_link}": absoluteUrl(`/g/${c.slug}`),
     "{business_name}": businessName,
-    "{gallery_password}": c.password || "(no password needed)",
-    "{download_pin}": c.pinEnabled ? c.downloadPin : "(no PIN needed)",
+    // GLE-123: stored secrets are hashed and must never be emailed.
+    "{gallery_password}": c.password ? "(your photographer will share the password)" : "(no password needed)",
+    "{download_pin}": c.pinEnabled ? "(your photographer will share the PIN)" : "(no PIN needed)",
     "{expiry_date}": c.expiresAt ? c.expiresAt.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" }) : "(no expiry)",
   };
   return Object.entries(values).reduce((s, [k, v]) => s.split(k).join(v), tpl);

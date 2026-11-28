@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { fileToTemp, ingestFile, precheckUpload, safeName } from "@/lib/uploads";
+import { filterPublicUrls } from "@/lib/safe-fetch";
 
 export const runtime = "nodejs";
 
@@ -20,12 +21,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (contentType.includes("application/json")) {
     const body = await req.json();
     const setId = typeof body.setId === "string" ? body.setId : "";
-    const urls: string[] = Array.isArray(body.urls)
-      ? body.urls.filter((u: unknown) => typeof u === "string" && /^https?:\/\//.test(u as string))
+    const submitted: string[] = Array.isArray(body.urls)
+      ? body.urls.filter((u: unknown): u is string => typeof u === "string")
       : [];
     const set = await db.photoSet.findFirst({ where: { id: setId, collectionId: collection.id } });
     if (!set) return NextResponse.json({ error: "Set not found" }, { status: 404 });
-    if (urls.length === 0) return NextResponse.json({ error: "No valid URLs" }, { status: 400 });
+    // GLE-124: https on a public host only.
+    const urls = await filterPublicUrls(submitted);
+    if (urls.length === 0) return NextResponse.json({ error: "No valid URLs. Links must be public https addresses." }, { status: 400 });
 
     const maxOrder = await db.photo.aggregate({
       where: { setId: set.id },
@@ -48,7 +51,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         })
       );
     }
-    return NextResponse.json({ added: created.length });
+    return NextResponse.json({ added: created.length, rejected: submitted.length - urls.length });
   }
 
   // --- File upload (multipart), through the shared Phase 5B pipeline ---

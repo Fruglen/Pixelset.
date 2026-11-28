@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { contentTypeFor } from "@/lib/media";
+import { safeFetchBytes } from "@/lib/safe-fetch";
 import { isStoredUrl, readStoredBytes } from "@/lib/storage";
 
 export const runtime = "nodejs";
@@ -35,15 +36,11 @@ export async function GET(_req: NextRequest, { params }: { params: { token: stri
     if (!stored) return NextResponse.json({ error: "File unavailable" }, { status: 404 });
     buffer = stored;
   } else {
-    try {
-      const res = await fetch(url);
-      if (!res.ok) throw new Error();
-      buffer = Buffer.from(await res.arrayBuffer());
-    } catch {
-      // External reference (e.g. a Picflow-hosted photo) that can't be proxied
-      // right now: deliver the external URL directly instead of failing.
-      return NextResponse.redirect(url);
-    }
+    const fetched = await safeFetchBytes(url);
+    // External reference (e.g. a Picflow-hosted photo) that can't be proxied
+    // right now: deliver the external URL directly instead of failing.
+    if (!fetched) return NextResponse.redirect(url);
+    buffer = fetched;
   }
 
   const name = item.photoName || "photo.jpg";
