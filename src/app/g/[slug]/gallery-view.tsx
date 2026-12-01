@@ -676,12 +676,9 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   }, [lightboxIdx, lbItems.length, playAll]);
 
   const gapClass = data.gridSpacing === "large" ? "gap-6" : "gap-2";
-  const colClass =
-    data.gridStyle === "vertical"
-      ? data.thumbSize === "large"
-        ? "columns-2 md:columns-3"
-        : "columns-2 md:columns-4"
-      : "";
+  // GLE-149: both grid styles use column masonry so every tile keeps the
+  // photo's original aspect ratio (portrait stays portrait, landscape stays landscape).
+  const colClass = data.thumbSize === "large" ? "columns-2 md:columns-3" : "columns-2 md:columns-4";
   const embedUrl = data.coverVideoUrl ? videoEmbedUrl(data.coverVideoUrl) : "";
   const current = lightboxIdx !== null ? lbItems[lightboxIdx] ?? null : null;
   const currentFilm = current ? filmLabel(t, current) : "";
@@ -869,29 +866,8 @@ export default function GalleryView({ data }: { data: GalleryData }) {
         )}
         {photos.length === 0 ? (
           <p className="text-center text-sm opacity-60 py-20">{t("noPhotos")}</p>
-        ) : data.gridStyle === "vertical" ? (
-          <div className={`${colClass} ${gapClass} [column-fill:_balance]`}>
-            {photos.map((p, i) => (
-              <GridItem
-                key={p.id}
-                photo={p}
-                data={data}
-                favorited={favoritedIds.has(p.id)}
-                onOpen={() => setLightboxIdx(i)}
-                onFavorite={() => toggleFavorite(p.id)}
-                onDownload={() => setDownload({ photoId: p.id, all: false })}
-                onBuy={storeApi.enabled ? () => storeApi.buy({ ...p, url: displaySrc(p) || p.url }) : null}
-                vertical
-                spacing={data.gridSpacing}
-              />
-            ))}
-          </div>
         ) : (
-          <div
-            className={`grid ${gapClass} ${
-              data.thumbSize === "large" ? "grid-cols-1 md:grid-cols-2" : "grid-cols-2 md:grid-cols-3"
-            }`}
-          >
+          <div className={`${colClass} ${gapClass} [column-fill:_balance]`} data-grid-style={data.gridStyle}>
             {photos.map((p, i) => (
               <GridItem
                 key={p.id}
@@ -902,7 +878,6 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                 onFavorite={() => toggleFavorite(p.id)}
                 onDownload={() => setDownload({ photoId: p.id, all: false })}
                 onBuy={storeApi.enabled ? () => storeApi.buy({ ...p, url: displaySrc(p) || p.url }) : null}
-                vertical={false}
                 spacing={data.gridSpacing}
               />
             ))}
@@ -1637,7 +1612,6 @@ function GridItem({
   onFavorite,
   onDownload,
   onBuy,
-  vertical,
   spacing,
 }: {
   photo: GalleryPhoto;
@@ -1647,19 +1621,24 @@ function GridItem({
   onFavorite: () => void;
   onDownload: () => void;
   onBuy: (() => void) | null;
-  vertical: boolean;
   spacing: string;
 }) {
   const { t } = galleryT(data.language);
+  // GLE-149: tiles take the media's own stored shape. object-cover is only used
+  // inside that true ratio, so it crops nothing. Unknown size: natural intrinsic ratio.
+  const ratio =
+    photo.width && photo.height && photo.width > 0 && photo.height > 0 ? photo.width / photo.height : null;
+  const ratioStyle = ratio ? { aspectRatio: ratio } : undefined;
+  const fillClass = ratio ? "h-full object-cover" : "";
   return (
     <div
-      className={`relative group cursor-pointer overflow-hidden ${vertical ? "break-inside-avoid" : ""} ${
+      className={`relative group cursor-pointer overflow-hidden break-inside-avoid ${
         spacing === "large" ? "mb-6" : "mb-2"
       }`}
       onClick={onOpen}
     >
       {photo.mediaType === "VIDEO" ? (
-        <div className={vertical ? "" : "aspect-[3/2]"}>
+        <div className="w-full" style={ratioStyle}>
           {photo.url ? (
             <video
               src={photo.url}
@@ -1667,13 +1646,13 @@ function GridItem({
               controls
               preload="metadata"
               playsInline
-              className={`w-full ${vertical ? "" : "h-full object-cover"}`}
+              className={`w-full block ${fillClass}`}
               onClick={(e) => e.stopPropagation()}
             />
           ) : photo.posterUrl ? (
             // GLE-115: visitors get the poster, the original video URL is owner only.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo.posterUrl} alt={photo.filename} loading="lazy" className={`w-full ${vertical ? "" : "h-full object-cover"}`} />
+            <img src={photo.posterUrl} alt={photo.filename} loading="lazy" className={`w-full block ${fillClass}`} />
           ) : (
             <div className="w-full h-full min-h-32" style={{ background: "var(--g-muted)" }} />
           )}
@@ -1690,8 +1669,8 @@ function GridItem({
         </div>
       ) : photo.mediaType === "RAW" && !photo.posterUrl ? (
         <div
-          className={`w-full ${vertical ? "aspect-[3/2]" : "aspect-[3/2]"} flex flex-col items-center justify-center gap-1 text-center px-3`}
-          style={{ background: "var(--g-muted)" }}
+          className={`w-full ${ratio ? "" : "aspect-[3/2]"} flex flex-col items-center justify-center gap-1 text-center px-3`}
+          style={{ background: "var(--g-muted)", ...ratioStyle }}
         >
           <span className="text-[10px] tracking-widest uppercase border px-2 py-0.5 rounded" style={{ borderColor: "var(--g-text)" }}>
             RAW
@@ -1706,7 +1685,8 @@ function GridItem({
             src={displaySrc(photo, data.thumbSize === "large" ? 1024 : 640)}
             alt={photo.filename}
             loading="lazy"
-            className={`w-full ${vertical ? "" : "aspect-[3/2] object-cover"} transition-transform duration-500 group-hover:scale-[1.02]`}
+            className={`w-full block ${ratio ? "object-cover" : ""} transition-transform duration-500 group-hover:scale-[1.02]`}
+            style={ratioStyle}
           />
           {photo.mediaType === "RAW" && (
             <span className="absolute top-2 left-2 text-[10px] tracking-wide uppercase bg-black/60 text-white px-1.5 py-0.5 rounded pointer-events-none">
