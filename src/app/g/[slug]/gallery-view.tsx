@@ -847,13 +847,13 @@ export default function GalleryView({ data }: { data: GalleryData }) {
               </div>
               {data.favoritesEnabled && (
                 <div className="rounded border p-4" style={{ borderColor: "var(--g-muted)" }}>
-                  <p className="gallery-display text-base mb-1">♥ {t("assistFavTitle")}</p>
+                  <p className="gallery-display text-base mb-1"><HeartIcon className="inline-block h-4 w-4 align-[-0.125em]" /> {t("assistFavTitle")}</p>
                   <p className="text-sm opacity-70">{t("assistFavBody", { brand: data.brand })}</p>
                 </div>
               )}
               {data.downloadEnabled && (
                 <div className="rounded border p-4" style={{ borderColor: "var(--g-muted)" }}>
-                  <p className="gallery-display text-base mb-1">⬇ {t("assistDlTitle")}</p>
+                  <p className="gallery-display text-base mb-1"><DownloadIcon className="inline-block h-4 w-4 align-[-0.125em]" /> {t("assistDlTitle")}</p>
                   <p className="text-sm opacity-70">{data.allowZip ? t("assistDlZip") : t("assistDlSingle")}</p>
                 </div>
               )}
@@ -1048,19 +1048,27 @@ export default function GalleryView({ data }: { data: GalleryData }) {
               )}
               {!data.isQuickShare && data.favoritesEnabled && (
                 <button onClick={() => toggleFavorite(current.id)} className="hover:text-white">
-                  {currentFav ? `♥ ${t("favorited")}` : `♡ ${t("favorite")}`}
+                  {currentFav ? (
+                    <>
+                      <HeartIcon className="inline-block h-4 w-4 align-[-0.125em] fill-current" /> {t("favorited")}
+                    </>
+                  ) : (
+                    <>
+                      <HeartIcon className="inline-block h-4 w-4 align-[-0.125em]" /> {t("favorite")}
+                    </>
+                  )}
                 </button>
               )}
               {storeApi.enabled && (
                 <button onClick={() => storeApi.buy({ ...current, url: displaySrc(current) || current.url })} className="hover:text-white">
-                  ⬡ {t("buy")}
+                  <CreditCardIcon className="inline-block h-4 w-4 align-[-0.125em]" /> {t("buy")}
                 </button>
               )}
               {data.downloadEnabled &&
                 data.allowSingle &&
                 (current.mediaType !== "VIDEO" || data.videoDownloadEnabled) && (
                   <button onClick={() => setDownload({ photoId: current.id, all: false })} className="hover:text-white">
-                    ⬇ {t("download")}
+                    <DownloadIcon className="inline-block h-4 w-4 align-[-0.125em]" /> {t("download")}
                   </button>
                 )}
               <span className="text-white/40">
@@ -1915,7 +1923,7 @@ function FavoritesDrawer({
             ) : null}
             {active.favorites.length > 0 && (
               <button className="btn-secondary w-full !py-1.5 text-xs mb-3" onClick={() => onDownloadList(active.id)}>
-                ⬇ {t("downloadList", { n: active.favorites.length })}
+                <DownloadIcon className="inline-block h-4 w-4 align-[-0.125em]" /> {t("downloadList", { n: active.favorites.length })}
               </button>
             )}
             {active.selectionLimit && (

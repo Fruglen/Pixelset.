@@ -447,7 +447,7 @@ These are the not built and partial items a paying photographer would actually n
 | Change | Status | Notes |
 |---|---|---|
 | Tile hover zoom removed | BUILT | Tile images no longer scale 1.02 on hover (unslop motion sign: no hover:scale on cards); the hover action bar fade stays. |
-| Glyph icons replaced | BUILT | Favorite/buy/download tile actions used Unicode glyphs (♥ ♡ ⬡ ⬇) with hover:scale-110; they now use the project icon set (HeartIcon, CreditCardIcon, new DownloadIcon in src/components/icons.tsx) at one size with an opacity hover. Favorited corner badge uses the filled HeartIcon. |
+| Glyph icons replaced | BUILT | Favorite/buy/download actions used Unicode glyphs (♥ ♡ ⬡ ⬇) with hover:scale-110; tile actions, the lightbox action row, the favorites-drawer download button and the assist-card titles now use the project icon set (HeartIcon, CreditCardIcon, new DownloadIcon in src/components/icons.tsx) at one size with an opacity hover. Favorited corner badge uses the filled HeartIcon. The gallery header toolbar keeps its labeled text-glyph buttons (▶ ⏵⏵ ✦ ⚿ ↗) — flagged in the audit as a follow-up design decision, not changed. |
 
 | Feature | Status | Notes |
 |---|---|---|
