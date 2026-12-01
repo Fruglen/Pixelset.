@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatTimecode } from "@/lib/utils";
 import { galleryDateLocale, galleryT } from "@/lib/gallery-i18n";
 import { FILM_TYPE_KEYS, isFilmType } from "@/lib/film-types";
+import { CreditCardIcon, DownloadIcon, HeartIcon } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useGalleryStore, type StoreData } from "./store-client";
 import Slideshow from "./slideshow";
@@ -1685,7 +1686,7 @@ function GridItem({
             src={displaySrc(photo, data.thumbSize === "large" ? 1024 : 640)}
             alt={photo.filename}
             loading="lazy"
-            className={`w-full block ${ratio ? "object-cover" : ""} transition-transform duration-500 group-hover:scale-[1.02]`}
+            className={`w-full block ${ratio ? "object-cover" : ""}`}
             style={ratioStyle}
           />
           {photo.mediaType === "RAW" && (
@@ -1714,9 +1715,9 @@ function GridItem({
               onFavorite();
             }}
             title={t("favorite")}
-            className="hover:scale-110 transition-transform"
+            className="transition-opacity hover:opacity-70"
           >
-            {favorited ? "♥" : "♡"}
+            {favorited ? <HeartIcon className="h-5 w-5 fill-current" /> : <HeartIcon className="h-5 w-5" />}
           </button>
         )}
         {onBuy && (
@@ -1726,9 +1727,9 @@ function GridItem({
               onBuy();
             }}
             title={t("buyPhoto")}
-            className="hover:scale-110 transition-transform"
+            className="transition-opacity hover:opacity-70"
           >
-            ⬡
+            <CreditCardIcon className="h-5 w-5" />
           </button>
         )}
         {data.downloadEnabled &&
@@ -1740,13 +1741,17 @@ function GridItem({
                 onDownload();
               }}
               title={t("download")}
-              className="hover:scale-110 transition-transform"
+              className="transition-opacity hover:opacity-70"
             >
-              ⬇
+              <DownloadIcon className="h-5 w-5" />
             </button>
           )}
       </div>
-      {favorited && <span className="absolute top-2 right-2 text-white drop-shadow">♥</span>}
+      {favorited && (
+        <span className="absolute top-2 right-2 text-white drop-shadow">
+          <HeartIcon className="h-4 w-4 fill-current" />
+        </span>
+      )}
     </div>
   );
 }

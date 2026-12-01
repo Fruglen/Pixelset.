@@ -440,7 +440,14 @@ These are the not built and partial items a paying photographer would actually n
 | TV viewing experience (/tv) | BUILT | GLE-145 (Fable 5): per-collection 6-character pairing code generated in Collection Settings, shown as a "Watch on TV" hint on the public gallery; /tv in a TV browser opens a 10-foot player — big type, arrow-key/remote navigation with visible focus, Play All default, password-gated collections verified server-side before any media URL is served. Web experience only; no native tvOS/Roku apps. |
 | Timecode comments on videos | BUILT | GLE-146: "Add note at 0:42" in the lightbox video player pins a note to the exact playback time; notes list under the player (click seeks), and the photographer sees them per video in the manager Details panel. Gallery comments API hardened to use the same gate as the gallery page. |
 
-## GLE-149: client gallery keeps original photo shape (30 Nov 2026, built and verified; `npm run build` BUILD_EXIT:0; push to GitHub PENDING — egress approval card timed out unanswered on the first attempt, re-run the push when approved)
+## GLE-149: client gallery keeps original photo shape (30 Nov 2026, built and verified; `npm run build` BUILD_EXIT:0; PUSHED to GitHub main 1 Dec 2026, commit 7ccd401f80c587b1002976591b16e9e1d8a163c8, after the earlier egress approval cards timed out; live verification 1 Dec 2026 — see VERIFICATION-2026-12-01.md in pixelset-replica)
+
+## Unslop gallery polish (1 Dec 2026, heydamir/unslop audit of the client gallery screen, skill pinned at commit 620163e in .claude/skills/unslop)
+
+| Change | Status | Notes |
+|---|---|---|
+| Tile hover zoom removed | BUILT | Tile images no longer scale 1.02 on hover (unslop motion sign: no hover:scale on cards); the hover action bar fade stays. |
+| Glyph icons replaced | BUILT | Favorite/buy/download tile actions used Unicode glyphs (♥ ♡ ⬡ ⬇) with hover:scale-110; they now use the project icon set (HeartIcon, CreditCardIcon, new DownloadIcon in src/components/icons.tsx) at one size with an opacity hover. Favorited corner badge uses the filled HeartIcon. |
 
 | Feature | Status | Notes |
 |---|---|---|
