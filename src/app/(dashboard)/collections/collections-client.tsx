@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatDate } from "@/lib/utils";
@@ -69,6 +69,14 @@ export default function CollectionsClient({
   const [busy, setBusy] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
   const [addingFolder, setAddingFolder] = useState(false);
+
+  // GLE-150: /collections?new=1 (end of the welcome tour) opens the create dialog.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("new") === "1") {
+      setShowCreate(true);
+      router.replace("/collections");
+    }
+  }, [router]);
 
   // Multi-select bulk edit + CSV import + folder sharing
   const [selected, setSelected] = useState<Record<string, boolean>>({});

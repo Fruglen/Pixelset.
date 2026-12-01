@@ -49,6 +49,20 @@ export default function HelpClient({ initialQuery }: { initialQuery: string }) {
         </div>
       ) : (
         <div className="grid gap-4">
+          {product === "All" || product === "Getting started" ? (
+            <article className="card p-5" data-testid="help-tour">
+              <p className="text-xs uppercase tracking-wide text-brand-700">Getting started</p>
+              <h2 className="font-display text-lg mt-0.5">The getting started tour</h2>
+              <p className="text-sm text-neutral-600 mt-1">
+                Six short screens on galleries, client playback, deposits and branding, then your first gallery.
+              </p>
+              <div className="flex flex-wrap gap-3 mt-3">
+                <Link href="/welcome" className="text-sm underline text-brand-700">
+                  Take the getting started tour
+                </Link>
+              </div>
+            </article>
+          ) : null}
           {results.map((g) => (
             <article key={g.id} id={g.id} className="card p-5 scroll-mt-20" data-testid="help-guide">
               <p className="text-xs uppercase tracking-wide text-brand-700">{g.product}</p>
