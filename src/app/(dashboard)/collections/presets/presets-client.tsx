@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PALETTES, FONT_PAIRINGS, COVER_STYLES } from "@/lib/design";
+import { CURATED_PRESETS } from "@/lib/curated-presets";
 import { EmptyState } from "@/components/empty-state";
 import { ImagesIcon } from "@/components/icons";
 
@@ -12,6 +14,7 @@ export default function PresetsClient({
   presets: { id: string; name: string; settings: string }[];
 }) {
   const router = useRouter();
+  const [installing, setInstalling] = useState<string | null>(null);
 
   async function rename(id: string, current: string) {
     const name = prompt("Preset name:", current);
@@ -39,6 +42,23 @@ export default function PresetsClient({
     router.refresh();
   }
 
+  async function installCurated(curatedId: string) {
+    const curated = CURATED_PRESETS.find((c) => c.id === curatedId);
+    if (!curated) return;
+    setInstalling(curatedId);
+    await fetch("/api/presets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: curated.name, settings: curated.settings }),
+    });
+    setInstalling(null);
+    router.refresh();
+  }
+
+  const installedCuratedIds = new Set(
+    CURATED_PRESETS.filter((c) => presets.some((p) => p.name === c.name)).map((c) => c.id)
+  );
+
   return (
     <div className="max-w-2xl">
       <div className="flex items-center justify-between mb-6">
@@ -55,8 +75,47 @@ export default function PresetsClient({
         </div>
       </div>
 
+      {/* GLE-167: Curated Presets */}
+      <div className="mb-10">
+        <h2 className="font-medium text-lg mb-2">Curated Presets</h2>
+        <p className="text-sm text-neutral-500 mb-4">
+          Professional starting points for different photography niches. Install any preset to add it to your library.
+        </p>
+        <div className="grid grid-cols-2 gap-3">
+          {CURATED_PRESETS.map((c) => {
+            const palette = PALETTES.find((x) => x.id === c.settings.palette);
+            const installed = installedCuratedIds.has(c.id);
+            return (
+              <div key={c.id} className="card p-4 flex flex-col">
+                <div className="flex items-center gap-3 mb-2">
+                  {palette && (
+                    <span
+                      className="h-8 w-8 rounded-full border border-neutral-200 shrink-0"
+                      style={{ background: palette.accent }}
+                    />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-sm truncate">{c.name}</p>
+                    <p className="text-xs text-neutral-400">{c.niche}</p>
+                  </div>
+                </div>
+                <p className="text-xs text-neutral-500 flex-1 mb-3">{c.description}</p>
+                <button
+                  className={installed ? "btn-secondary !py-1 opacity-50 cursor-default" : "btn-primary !py-1"}
+                  onClick={() => !installed && installCurated(c.id)}
+                  disabled={installing === c.id || installed}
+                >
+                  {installed ? "Installed" : installing === c.id ? "Installing…" : "Install"}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <h2 className="font-medium text-lg mb-2">Your Presets</h2>
       {presets.length === 0 ? (
-        <EmptyState icon={ImagesIcon} line="No presets yet. Open a collection's settings and press Save as Preset." ctaLabel="Open collections" ctaHref="/collections" />
+        <EmptyState icon={ImagesIcon} line="No custom presets yet. Open a collection's settings and press Save as Preset." ctaLabel="Open collections" ctaHref="/collections" />
       ) : (
         <div className="space-y-3">
           {presets.map((p) => {

@@ -51,7 +51,7 @@ export default function LoginPage() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="demo@pixelset.app"
+              placeholder="you@example.com"
               required
             />
           </div>
@@ -70,9 +70,6 @@ export default function LoginPage() {
           <button className="btn-primary w-full" disabled={busy}>
             {busy ? "Signing in…" : "Sign In"}
           </button>
-          <p className="text-xs text-neutral-500 text-center">
-            Demo account: demo@pixelset.app / demo1234
-          </p>
         </form>
         <p className="text-sm text-center mt-4 text-neutral-600">
           New here?{" "}

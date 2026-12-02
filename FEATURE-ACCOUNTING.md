@@ -452,3 +452,11 @@ These are the not built and partial items a paying photographer would actually n
 | Feature | Status | Notes |
 |---|---|---|
 | Original aspect ratios in the client gallery | BUILT | Portrait photos display portrait and landscape photos display landscape, exactly as edited. Both grid styles now lay tiles out as column masonry (column count still follows the Thumbnail size setting), and each tile takes the photo's own width/height ratio, so nothing is cropped to a uniform 3:2. Videos and RAW placeholders follow their stored ratio too; 3:2 is used only when the size is unknown. The photographer's grid style, thumbnail size, and spacing settings are still stored and accepted. No schema change: Photo.width/height were already stored at upload. Lightbox unchanged. The dashboard's own square admin grid is unchanged. |
+
+## GLE-160 and GLE-167: Design parity build (2 Dec 2026)
+
+| Feature | Status | Notes |
+|---|---|---|
+| Real marketing landing page at / | BUILT | GLE-160: The root route now renders a full marketing landing page instead of a redirect. Hero section with main value proposition, feature cards for Gallery/Website/Studio Manager products, "Built for photographers" section with feature list, dark CTA section, professional header with navigation, footer. Logged-in users are redirected to /dashboard. |
+| Demo credentials removed from login | BUILT | GLE-160: The login page no longer displays "Demo account: demo@pixelset.app / demo1234" helper text. Email placeholder changed from "demo@pixelset.app" to "you@example.com". |
+| Curated presets for photography niches | BUILT | GLE-167: Eight professional preset templates photographers can install with one click: Wedding Classic (ivory, serif, elegant), Portrait Modern (clean, minimal), Newborn Soft (blush, gentle), Event Dark (noir, bold), Nature Sage (earthy outdoor), Boudoir Dusk (moody, private), Corporate Ocean (professional blue), School Volume (high-volume workflow). Each preset includes design settings (cover style, fonts, palette, grid), privacy settings (email registration, watermark), and download settings (sizes, PIN, caps). Installed via the Presets page with tracking of already-installed templates. |
