@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import path from "path";
 import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
+import { trashPhotos } from "@/lib/photo-trash";
 import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
 import { copyStored, deleteStored, isStoredUrl } from "@/lib/storage";
@@ -82,17 +83,9 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (action === "delete") {
     const denied = await permissionError("delete");
     if (denied) return NextResponse.json({ error: denied }, { status: 403 });
-    for (const p of photos) {
-      await db.photo.delete({ where: { id: p.id } });
-      if (!p.isExternal && isStoredUrl(p.url)) {
-        await deleteStored(p.url);
-        if (p.posterUrl && isStoredUrl(p.posterUrl)) await deleteStored(p.posterUrl);
-      }
-    }
-    if (collection.coverPhotoId && ids.includes(collection.coverPhotoId)) {
-      await db.collection.update({ where: { id: collection.id }, data: { coverPhotoId: null } });
-    }
-    return NextResponse.json({ ok: true, count: photos.length });
+    // GLE-213: bulk delete moves the photos to Trash (restorable for 30 days).
+    await trashPhotos(collection.id, photos.map((p) => p.id));
+    return NextResponse.json({ ok: true, count: photos.length, trashed: true });
   }
 
   if (action === "rename") {

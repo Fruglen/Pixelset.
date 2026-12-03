@@ -40,7 +40,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
               { invites: { some: { email } } },
             ],
           },
-          select: { id: true, name: true, slug: true, status: true, _count: { select: { photos: true } } },
+          select: { id: true, name: true, slug: true, status: true, _count: { select: { photos: { where: { deletedAt: null } } } } },
         })
       : Promise.resolve([]),
     email ? studioHistory(user.id, { email, take: 50 }) : Promise.resolve([]),

@@ -14,6 +14,9 @@ export async function PATCH(req: NextRequest) {
   if (typeof body.businessName === "string") data.businessName = body.businessName.trim();
   if (typeof body.watermarkText === "string") data.watermarkText = body.watermarkText.trim();
   if (typeof body.mailFrom === "string") data.mailFrom = body.mailFrom.trim();
+  if (typeof body.marketingWebsite === "string") data.marketingWebsite = body.marketingWebsite.trim().slice(0, 300);
+  if (typeof body.marketingUnsubscribeMsg === "string") data.marketingUnsubscribeMsg = body.marketingUnsubscribeMsg.trim().slice(0, 2000);
+  if (body.removeFavicon === true) data.galleryFaviconUrl = "";
   // Phase 5B account level gallery settings
   if (typeof body.timezone === "string" && body.timezone) {
     try {
@@ -28,6 +31,12 @@ export async function PATCH(req: NextRequest) {
     const ga = body.galleryGaId.trim();
     if (ga && !/^(G|UA)-[A-Z0-9-]{4,}$/i.test(ga)) return NextResponse.json({ error: "Google Analytics ID looks like G-XXXXXXX" }, { status: 400 });
     data.galleryGaId = ga;
+  }
+  // Run 3 wave C: Client Gallery > Integrations > Facebook Pixel
+  if (typeof body.galleryFbPixelId === "string") {
+    const px = body.galleryFbPixelId.trim();
+    if (px && !/^\d{6,20}$/.test(px)) return NextResponse.json({ error: "Facebook Pixel ID is a number, like 123456789012345" }, { status: 400 });
+    data.galleryFbPixelId = px;
   }
   if (body.onboarded === true) data.onboardedAt = new Date(); // Phase 5B: first run wizard finished
   if (typeof body.galleryHomeTitle === "string") data.galleryHomeTitle = body.galleryHomeTitle.trim();

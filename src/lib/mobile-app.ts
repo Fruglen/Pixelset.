@@ -4,7 +4,7 @@ import { db } from "./db";
 // per client install of it (own slug, greeting, manifest).
 export async function resolveMobileApp(slug: string) {
   const include = {
-    collection: { include: { photos: { orderBy: { order: "asc" as const } } } },
+    collection: { include: { photos: { where: { deletedAt: null }, orderBy: { order: "asc" as const } } } },
     user: {
       select: {
         businessName: true,

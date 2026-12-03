@@ -30,7 +30,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   await db.favoriteList.update({ where: { id: list.id }, data: { submittedAt: new Date() } });
   const c = list.collection;
   const who = list.clientName || list.clientEmail;
-  const href = `/collections/${c.id}/activities?filter=favorites`;
+  const href = `/collections/${c.id}/activities?view=favorite`;
   const filenames = list.favorites.map((f) => f.photo.filename).join(", ");
   await logActivity(c.id, "LIST_SUBMITTED", `“${list.name}” sent to the photographer (${list.favorites.length} photos)${note ? `: ${note}` : ""}`, list.clientEmail);
   await notify(c.userId, "LIST_SUBMITTED", `${who} finished “${list.name}”`, `${list.favorites.length} photos in ${c.name}`, href);

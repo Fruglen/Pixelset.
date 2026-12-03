@@ -5,7 +5,7 @@ import { QuestionnairesClient } from "./questionnaires-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function QuestionnairesPage() {
+export default async function QuestionnairesPage({ searchParams }: { searchParams: { new?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
@@ -17,6 +17,7 @@ export default async function QuestionnairesPage() {
 
   return (
     <QuestionnairesClient
+      openNew={searchParams.new === "1"}
       questionnaires={questionnaires.map((q) => ({
         id: q.id,
         name: q.name,

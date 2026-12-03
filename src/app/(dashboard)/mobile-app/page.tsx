@@ -5,14 +5,14 @@ import MobileAppsClient from "./mobile-apps-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function MobileAppPage() {
+export default async function MobileAppPage({ searchParams }: { searchParams?: { new?: string } }) {
   const user = (await getCurrentUser())!;
   const plan = await planFor(user.id);
   const appLimit = GALLERY_LIMITS[plan.gallery].mobileApps;
   const [apps, collections, clients, contacts] = await Promise.all([
     db.mobileApp.findMany({
       where: { userId: user.id },
-      include: { collection: { include: { photos: { take: 1, orderBy: { order: "asc" } } } } },
+      include: { collection: { include: { photos: { where: { deletedAt: null }, take: 1, orderBy: { order: "asc" } } } } },
       orderBy: { createdAt: "desc" },
     }),
     db.collection.findMany({
@@ -50,6 +50,7 @@ export default async function MobileAppPage() {
       contacts={contacts}
       collections={collections}
       defaultEmail={user.email}
+      openCreate={searchParams?.new === "1"}
       planInfo={{
         label: tierLabel("gallery", plan.gallery),
         limit: Number.isFinite(appLimit) ? appLimit : null,

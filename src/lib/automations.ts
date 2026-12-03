@@ -130,7 +130,7 @@ export const TRIGGERS: {
 // Every trigger can send a custom written email (subject and body with smart fields).
 for (const t of TRIGGERS) t.actions.push({ type: "SEND_CUSTOM_EMAIL", label: "Send a custom email" });
 
-/** Phase 5B: ready made multi step marketing sequences. */
+/** Phase 5B: ready made multi step marketing sequences. GLE-194: Use email template keys. */
 export const SEQUENCE_TEMPLATES: {
   name: string;
   trigger: string;
@@ -142,34 +142,10 @@ export const SEQUENCE_TEMPLATES: {
     name: "After delivery: thank you, review request, print offer",
     trigger: "GALLERY_DELIVERED",
     conditions: [{ field: "days_since_published", op: "gte", value: 0 }],
-    actions: [
-      {
-        type: "SEND_CUSTOM_EMAIL",
-        subject: "Your gallery {{gallery_name}} is ready",
-        body: "Hi {{client_name}},\n\nYour photos are ready to view, favorite, and download here: {{gallery_link}}\n\nThank you for choosing {{business_name}}.",
-      },
-    ],
+    actions: [{ type: "SEND_EMAIL", templateKey: "GALLERY_READY" }],
     steps: [
-      {
-        delayDays: 3,
-        actions: [
-          {
-            type: "SEND_CUSTOM_EMAIL",
-            subject: "Would you leave {{business_name}} a review?",
-            body: "Hi {{client_name}},\n\nI hope you are loving your photos from {{gallery_name}}. If you have a minute, a short review means the world to a small studio. Just reply to this email with a few words.\n\n{{business_name}}",
-          },
-        ],
-      },
-      {
-        delayDays: 7,
-        actions: [
-          {
-            type: "SEND_CUSTOM_EMAIL",
-            subject: "Prints and albums from {{gallery_name}}",
-            body: "Hi {{client_name}},\n\nYour favorite images deserve to be printed. You can order prints, canvases, and albums straight from your gallery: {{gallery_link}}\n\n{{business_name}}",
-          },
-        ],
-      },
+      { delayDays: 3, actions: [{ type: "SEND_EMAIL", templateKey: "THANK_YOU" }] },
+      { delayDays: 7, actions: [{ type: "SEND_EMAIL", templateKey: "PRINT_OFFER" }] },
     ],
   },
   {

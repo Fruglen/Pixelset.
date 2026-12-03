@@ -186,7 +186,25 @@ export function quoteShipping(
 
 export const STORE_CURRENCIES = ["USD", "CAD", "EUR", "GBP", "AUD", "NZD"] as const;
 
-export function formatStoreMoney(cents: number, currency = "USD"): string {
+export const STORE_ROUNDINGS = [".00", ".50", ".99"] as const;
+
+/**
+ * Run 3 wave D: Store Settings > ROUNDING. Rounds a price UP to the next
+ * whole-dollar ending (.00), half-dollar (.50) or .99 ending. Unknown or
+ * missing rounding leaves the amount untouched.
+ */
+export function roundPriceCents(cents: number, rounding?: string | null): number {
+  if (!rounding || cents <= 0) return cents;
+  if (rounding === ".00") return Math.ceil(cents / 100) * 100;
+  if (rounding === ".50") return Math.ceil(cents / 50) * 50;
+  if (rounding === ".99") {
+    return Math.ceil((cents + 1) / 100) * 100 - 1;
+  }
+  return cents;
+}
+
+export function formatStoreMoney(cents: number, currency = "USD", rounding?: string | null): string {
+  cents = roundPriceCents(cents, rounding);
   try {
     return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(cents / 100);
   } catch {

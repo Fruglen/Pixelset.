@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { PRESET_FIELDS } from "@/lib/design";
+import { sanitizeGalleryDefaults } from "@/lib/gallery-prefs";
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
@@ -12,13 +14,26 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (typeof body.name === "string" && body.name.trim()) data.name = body.name.trim();
   // Preset option: auto-generate a fresh gallery password for every
   // collection the preset is applied to (stored inside the settings JSON).
-  if (typeof body.autoPassword === "boolean") {
-    let settings: Record<string, unknown> = {};
-    try {
-      settings = JSON.parse(preset.settings) as Record<string, unknown>;
-    } catch {
-      settings = {};
+  let settings: Record<string, unknown> = {};
+  try {
+    settings = JSON.parse(preset.settings) as Record<string, unknown>;
+  } catch {
+    settings = {};
+  }
+  // GLE-211: Preferences tab edits the default preset's collection defaults.
+  if (body.settings && typeof body.settings === "object") {
+    for (const field of PRESET_FIELDS) {
+      if (field in body.settings) settings[field] = body.settings[field];
     }
+    data.settings = JSON.stringify(settings);
+  }
+  // Run 3 wave C: Preferences > default Status / Collection Sort / Photo Sort.
+  const galleryDefaults = sanitizeGalleryDefaults(body.galleryDefaults);
+  if (Object.keys(galleryDefaults).length > 0) {
+    Object.assign(settings, galleryDefaults);
+    data.settings = JSON.stringify(settings);
+  }
+  if (typeof body.autoPassword === "boolean") {
     if (body.autoPassword) settings.autoPassword = true;
     else delete settings.autoPassword;
     data.settings = JSON.stringify(settings);

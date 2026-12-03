@@ -5,6 +5,8 @@ import path from "path";
 import { createWebsiteForUser } from "../src/lib/site-service";
 import { seed5b } from "./seed-5b";
 import { cleanupQaArtifacts } from "./cleanup-qa";
+import { STARTER_CONTRACT_TEMPLATES, getStarterTemplate } from "../src/lib/contract-templates";
+import { DEFAULT_INVITE_SUBJECT, DEFAULT_INVITE_BODY } from "../src/lib/invites";
 
 const db = new PrismaClient();
 
@@ -631,32 +633,34 @@ One album, three frames. That's it. The gallery stays online for a year — but 
     },
   });
 
-  // Contract template with smart fields
-  const weddingTemplate = await db.contractTemplate.create({
-    data: {
-      userId: user.id,
-      name: "Wedding Photography Agreement",
-      body: `PHOTOGRAPHY SERVICES AGREEMENT
+  // GLE-193: Seed all starter contract templates from the library
+  const contractTemplates: Record<string, string> = {};
+  for (const starter of STARTER_CONTRACT_TEMPLATES) {
+    const tpl = await db.contractTemplate.create({
+      data: { userId: user.id, name: starter.name, body: starter.body },
+    });
+    contractTemplates[starter.id] = tpl.id;
+  }
+  const weddingTemplateId = contractTemplates.wedding;
+  const portraitTemplateId = contractTemplates.portrait;
 
-This agreement is made on {{today}} between {{business_name}} ("Photographer") and {{client_name}} ("Client").
+  // GLE-193: Seed gallery email templates (invite starters)
+  await db.galleryEmailTemplate.createMany({
+    data: [
+      { userId: user.id, name: "Gallery Ready", subject: DEFAULT_INVITE_SUBJECT, body: DEFAULT_INVITE_BODY },
+      {
+        userId: user.id,
+        name: "Download Reminder",
+        subject: "Don't forget to download: {gallery_name}",
+        body: `Hi {client_name},
 
-1. SERVICES
-The Photographer will provide the {{session_type}} session on {{session_date}} at {{session_location}}.
+Just a reminder that your gallery "{gallery_name}" is ready for you. Don't miss out on downloading your favorite images!
 
-2. FEES
-The total fee is {{session_price}}. A retainer of {{retainer}} is due at booking and is non-refundable. The remaining balance is due on or before the session date.
+{gallery_link}
 
-3. CANCELLATION
-If the Client cancels more than 14 days before the session, any payment beyond the retainer will be refunded. Rescheduling is subject to availability.
-
-4. COPYRIGHT & USAGE
-The Photographer retains copyright of all images. The Client receives a personal-use license for delivered photographs.
-
-5. DELIVERY
-Edited photographs will be delivered via an online gallery within 6 weeks of the session date.
-
-Agreed and accepted by the parties below.`,
-    },
+{business_name}`,
+      },
+    ],
   });
 
   // Session types
@@ -675,7 +679,7 @@ Agreed and accepted by the parties below.`,
       cancellationPolicy: "Cancellations more than 14 days out are refunded beyond the retainer.",
       retainerType: "PERCENT",
       retainerValue: 30,
-      contractTemplateId: weddingTemplate.id,
+      contractTemplateId: weddingTemplateId,
       questionnaireId: questionnaire.id,
     },
   });

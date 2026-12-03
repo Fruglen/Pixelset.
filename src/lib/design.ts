@@ -124,4 +124,8 @@ export const PRESET_FIELDS = [
   "allowZip",
   "videoDownloadEnabled",
   "expiryReminder",
+  // GLE-211: Preferences > Collection Defaults
+  "favoritesEnabled",
+  "storeEnabled",
+  "priceSheetId",
 ] as const;

@@ -97,38 +97,31 @@ export async function sendBookingConfirmation(bookingId: string): Promise<string
   const business = await businessNameFor(b.userId);
   const where = b.sessionType ? whereLabel(b.sessionType, b) : "";
   const waitlisted = b.status === "WAITLIST";
-  const requested = b.approvalState === "REQUESTED"; // Phase 5B platform: manual approval
-  const subject = waitlisted
-    ? `You're on the waitlist: ${b.title}`
-    : requested
-      ? `Booking request received: ${b.title} on ${formatDate(b.startsAt)}`
-      : `Booking confirmed: ${b.title} on ${formatDate(b.startsAt)}`;
-  const text = requested
-    ? `Hi ${b.contact.name},
+  const requested = b.approvalState === "REQUESTED";
 
-Thanks for your request for ${b.title} on ${sessionDateLabel(b.startsAt)}. We review every booking personally and will email you as soon as it is approved, with the next steps.
+  const ctx = {
+    client_name: b.contact.name,
+    session_type: b.title,
+    session_date: sessionDateLabel(b.startsAt),
+    session_location: where || "To be confirmed",
+    session_price: fmtMoney(b.totalCents),
+    retainer: b.retainerCents ? (b.paymentStatus === "UNPAID" ? fmtMoney(0) : fmtMoney(b.retainerCents)) : fmtMoney(0),
+    booking_link: absoluteUrl(`/book/manage/${b.clientToken ?? ""}`),
+    business_name: business,
+  };
 
-${business}`
-    : waitlisted
-    ? `Hi ${b.contact.name},
+  const templateKey = requested ? "BOOKING_REQUEST_RECEIVED" : waitlisted ? "BOOKING_WAITLIST" : "BOOKING_CONFIRMATION";
+  const metaLabel = requested ? "Booking request received" : waitlisted ? "Waitlist confirmation" : "Booking confirmation";
 
-You're on the waitlist for ${b.title} on ${sessionDateLabel(b.startsAt)}. We'll contact you as soon as a spot opens up.
+  const t = await renderTemplate(b.userId, templateKey, ctx);
 
-${business}`
-    : `Hi ${b.contact.name},
+  // Append cancellation policy if present (confirmed bookings only)
+  let body = t.body;
+  if (!waitlisted && !requested && b.sessionType?.cancellationPolicy) {
+    body = `${t.body}\n\n${b.sessionType.cancellationPolicy}`;
+  }
 
-Your booking is confirmed.
-
-Session: ${b.title}
-When: ${sessionDateLabel(b.startsAt)}
-${where ? `Where: ${where}\n` : ""}Total: ${fmtMoney(b.totalCents)}${b.retainerCents ? `\nPaid at booking: ${b.paymentStatus === "UNPAID" ? fmtMoney(0) : fmtMoney(b.retainerCents)}` : ""}
-${b.sessionType?.cancellationPolicy ? `\n${b.sessionType.cancellationPolicy}\n` : ""}
-Manage your booking: ${absoluteUrl(`/book/manage/${b.clientToken ?? ""}`)}
-
-We're looking forward to seeing you.
-
-${business}`;
-  return sendStudioEmail(b.userId, { email: b.contact.email, name: b.contact.name }, subject, text, waitlisted ? "Waitlist confirmation" : requested ? "Booking request received" : "Booking confirmation");
+  return sendStudioEmail(b.userId, { email: b.contact.email, name: b.contact.name }, t.subject, body, metaLabel);
 }
 
 /** Email the client a link to finish an Awaiting Client booking. */

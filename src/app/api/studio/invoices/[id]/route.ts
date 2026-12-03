@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { calcTotals, fmtMoney, logStudioMessage, parseItems } from "@/lib/studio";
 import { permissionError } from "@/lib/team";
 import { absoluteUrl, deliveryNote, sendMail } from "@/lib/mailer";
+import { renderTemplate } from "@/lib/emails";
 
 async function own(id: string) {
   const user = await getCurrentUser();
@@ -84,18 +85,25 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     data.sentAt = new Date();
     const businessName = ctx.user.businessName || ctx.user.name;
     const totals = calcTotals(parseItems(invoice.items), invoice.taxRate, invoice.discountType, invoice.discountValue);
+
+    // GLE-195: Use INVOICE_SENT template
+    const t = await renderTemplate(ctx.user.id, "INVOICE_SENT", {
+      client_name: invoice.contact?.name || "there",
+      invoice_number: invoice.number,
+      invoice_title: invoice.title ? ` (${invoice.title})` : "",
+      invoice_amount: fmtMoney(totals.total),
+      payment_link: absoluteUrl(`/pay/${invoice.token}`),
+      due_date: invoice.dueDate
+        ? `\nDue date: ${invoice.dueDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}\n`
+        : "",
+      business_name: businessName,
+    });
+
     const mail = await sendMail({
       userId: ctx.user.id,
       to: invoice.contact?.email ?? "",
-      subject: `Invoice ${invoice.number} from ${businessName}`,
-      text: `Hi ${invoice.contact?.name || "there"},
-
-Invoice ${invoice.number}${invoice.title ? ` (${invoice.title})` : ""} for ${fmtMoney(totals.total)} is ready. You can view and pay it securely here:
-
-${absoluteUrl(`/pay/${invoice.token}`)}
-${invoice.dueDate ? `\nDue date: ${invoice.dueDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}\n` : ""}
-Thank you!
-${businessName}`,
+      subject: t.subject,
+      text: t.body,
     });
     await logStudioMessage(ctx.user.id, {
       kind: "EMAIL",

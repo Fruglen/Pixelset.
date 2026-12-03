@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
-import { deleteStored, isStoredUrl } from "@/lib/storage";
+import { hardDeletePhoto, trashPhotos } from "@/lib/photo-trash";
 import { isFilmTypeValue } from "@/lib/film-types";
 
 async function ownedPhoto(id: string) {
@@ -53,22 +53,20 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
-  const photo = await ownedPhoto(params.id);
+// GLE-213: DELETE moves the photo to Trash; ?forever=1 removes it for good
+// (used by Trash > Photos > Delete forever, also works on trashed photos).
+export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+  const user = await getCurrentUser();
+  if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const photo = await db.photo.findFirst({ where: { id: params.id, collection: { userId: user.id }, deletedAt: undefined } });
   if (!photo) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const denied = await permissionError("delete");
   if (denied) return NextResponse.json({ error: denied }, { status: 403 });
-  await db.photo.delete({ where: { id: photo.id } });
-  if (!photo.isExternal && isStoredUrl(photo.url)) {
-    await deleteStored(photo.url);
+  if (req.nextUrl.searchParams.get("forever") === "1") {
+    await hardDeletePhoto(photo);
+    await db.collection.updateMany({ where: { id: photo.collectionId, coverPhotoId: photo.id }, data: { coverPhotoId: null } });
+    return NextResponse.json({ ok: true });
   }
-  if (photo.posterUrl && isStoredUrl(photo.posterUrl)) {
-    await deleteStored(photo.posterUrl);
-  }
-  // Clear cover reference if this photo was the cover
-  await db.collection.updateMany({
-    where: { id: photo.collectionId, coverPhotoId: photo.id },
-    data: { coverPhotoId: null },
-  });
-  return NextResponse.json({ ok: true });
+  await trashPhotos(photo.collectionId, [photo.id]);
+  return NextResponse.json({ ok: true, trashed: true });
 }

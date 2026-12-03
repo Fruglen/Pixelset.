@@ -73,6 +73,8 @@ type CollectionSettings = {
   tvCode: string; // GLE-145: Watch on TV pairing code ("" = off)
 };
 
+type SettingsView = "general" | "privacy" | "download" | "favorite" | "store";
+
 export default function SettingsClient({
   collection,
   photos,
@@ -90,6 +92,8 @@ export default function SettingsClient({
 }) {
   const router = useRouter();
   const [c, setC] = useState(collection);
+  // GLE-219: Pixieset's left sub-nav, one view per section group.
+  const [view, setView] = useState<SettingsView>("general");
   const [clearPassword, setClearPassword] = useState(false);
   const [regeneratePin, setRegeneratePin] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -294,9 +298,38 @@ export default function SettingsClient({
     : false;
   const selectedPalette = PALETTES.find((p) => p.id === c.palette) ?? PALETTES[0];
 
+  const onOff = (on: boolean) => (on ? "On" : "Off");
+  const views: { id: SettingsView; label: string; state?: string }[] = [
+    { id: "general", label: "General" },
+    { id: "privacy", label: "Privacy" },
+    { id: "download", label: "Download PIN", state: onOff(c.pinEnabled) },
+    { id: "favorite", label: "Favorite", state: onOff(c.favoritesEnabled) },
+    { id: "store", label: "Store", state: onOff(c.storeEnabled) },
+  ];
+
   return (
-    <div className="max-w-3xl space-y-10 pb-24">
+    <div className="flex gap-8 pb-24">
+      <nav className="w-48 shrink-0">
+        <ul className="space-y-0.5 sticky top-4">
+          {views.map((v) => (
+            <li key={v.id}>
+              <button
+                type="button"
+                onClick={() => setView(v.id)}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded text-sm text-left ${
+                  view === v.id ? "bg-neutral-100 text-neutral-900 font-medium" : "text-neutral-600 hover:bg-neutral-50"
+                }`}
+              >
+                <span>{v.label}</span>
+                {v.state ? <span className="text-xs text-neutral-400 font-normal">{v.state}</span> : null}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    <div className="flex-1 min-w-0 max-w-3xl space-y-10">
       {/* General */}
+      {view === "general" && (
       <Section title="General">
         <div className="grid grid-cols-2 gap-4">
           <div>
@@ -321,8 +354,10 @@ export default function SettingsClient({
           </div>
         </div>
       </Section>
+      )}
 
       {/* Status */}
+      {view === "general" && (
       <Section title="Status">
         <div className="grid grid-cols-3 gap-3">
           {COLLECTION_STATUSES.map((s) => (
@@ -339,8 +374,10 @@ export default function SettingsClient({
           ))}
         </div>
       </Section>
+      )}
 
       {/* Design */}
+      {view === "general" && (
       <Section title="Design">
         <p className="label">Cover style</p>
         <div className="grid grid-cols-4 gap-2 mb-5">
@@ -547,8 +584,10 @@ export default function SettingsClient({
           </p>
         </div>
       </Section>
+      )}
 
       {/* Privacy */}
+      {view === "privacy" && (
       <Section title="Privacy">
         <div className="space-y-4">
           <div>
@@ -598,8 +637,10 @@ export default function SettingsClient({
           </p>
         </div>
       </Section>
+      )}
 
       {/* Download */}
+      {view === "download" && (
       <Section title="Download">
         <div className="space-y-4">
           <Toggle
@@ -689,10 +730,25 @@ export default function SettingsClient({
           )}
         </div>
       </Section>
+      )}
 
-      {extraDownload}
+      {view === "download" && extraDownload}
 
       {/* Expiry */}
+      {view === "favorite" && (
+      <Section title="Favorite">
+        <div className="space-y-4">
+          <Toggle
+            label="Favorites"
+            desc="Let clients build favorite lists in this gallery. Off hides every heart, the Favorites button and list downloads."
+            checked={c.favoritesEnabled}
+            onChange={(v) => set("favoritesEnabled", v)}
+          />
+        </div>
+      </Section>
+      )}
+
+      {view === "general" && (
       <Section title="Gallery experience">
         <div className="space-y-4">
           <Toggle
@@ -720,12 +776,6 @@ export default function SettingsClient({
             desc="List this gallery on your public gallery homepage (set the homepage up in Collections, Settings)."
             checked={c.showOnHomepage}
             onChange={(v) => set("showOnHomepage", v)}
-          />
-          <Toggle
-            label="Favorites"
-            desc="Let clients build favorite lists in this gallery. Off hides every heart, the Favorites button and list downloads."
-            checked={c.favoritesEnabled}
-            onChange={(v) => set("favoritesEnabled", v)}
           />
           <Toggle
             label="Social sharing buttons"
@@ -782,7 +832,9 @@ export default function SettingsClient({
           </div>
         </div>
       </Section>
+      )}
 
+      {view === "general" && (
       <Section title="Auto Expiry">
         <div className="grid grid-cols-2 gap-4 items-end">
           <div>
@@ -837,8 +889,10 @@ export default function SettingsClient({
           </p>
         )}
       </Section>
+      )}
 
       {/* Store + Slideshow (Phase 4) */}
+      {view === "store" && (
       <Section title="Store & Slideshow">
         <div className="grid grid-cols-2 gap-4">
           <div>
@@ -885,8 +939,10 @@ export default function SettingsClient({
           />
         </div>
       </Section>
+      )}
 
       {/* GLE-145: Watch on TV (TV browser experience) */}
+      {view === "general" && (
       <Section title="Watch on TV">
         <div className="space-y-4">
           <p className="text-sm text-neutral-600">
@@ -915,6 +971,7 @@ export default function SettingsClient({
           <p className="text-xs text-neutral-500">Regenerating saves a fresh code right away and invalidates the old one. Only films (videos) play on the TV.</p>
         </div>
       </Section>
+      )}
 
       {/* Sticky save bar */}
       <div className="fixed bottom-0 left-60 right-0 bg-white border-t border-neutral-200 px-8 py-3 flex items-center gap-3 z-30">
@@ -930,6 +987,7 @@ export default function SettingsClient({
           Delete Collection
         </button>
       </div>
+    </div>
     </div>
   );
 }

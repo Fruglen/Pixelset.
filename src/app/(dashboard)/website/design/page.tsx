@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { TEMPLATES, TEMPLATE_FAMILIES } from "@/lib/templates";
+import { TEMPLATES, TEMPLATE_FAMILIES, FLAGSHIP_STYLE_IDS } from "@/lib/templates";
 import { SITE_PALETTES, SITE_FONT_THEMES, HEADER_STYLES, SPACING_OPTIONS, BUTTON_SHAPES, ARROW_STYLES } from "@/lib/website";
 import { DesignClient } from "./design-client";
 import { AnimationSettings, FontsSettings } from "./extras-client";
@@ -43,6 +43,7 @@ export default async function WebsiteDesignPage() {
         family: t.family,
         palette: SITE_PALETTES.find((p) => p.id === t.palette) ?? SITE_PALETTES[0],
       }))}
+      flagshipIds={FLAGSHIP_STYLE_IDS}
       palettes={[...SITE_PALETTES]}
       fontThemes={SITE_FONT_THEMES.map((f) => ({ id: f.id, name: f.name, display: f.display, body: f.body }))}
       headerStyles={[...HEADER_STYLES]}

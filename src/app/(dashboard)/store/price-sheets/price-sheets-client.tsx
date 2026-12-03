@@ -17,22 +17,6 @@ type Col = { id: string; name: string; status: string; priceSheetId: string | nu
 export default function PriceSheetsClient({ sheets, collections }: { sheets: Sheet[]; collections: Col[] }) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
-  const [name, setName] = useState("");
-  const [fulfillment, setFulfillment] = useState("SELF");
-  const [error, setError] = useState("");
-
-  async function create(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    const res = await fetch("/api/store/price-sheets", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, fulfillment, lab: fulfillment === "LAB" ? "WHCC" : "" }),
-    });
-    const json = await res.json();
-    if (!res.ok) return setError(json.error || "Could not create");
-    router.push(`/store/price-sheets/${json.id}`);
-  }
 
   async function assign(collectionId: string, priceSheetId: string) {
     const res = await fetch(`/api/collections/${collectionId}`, {
@@ -57,42 +41,7 @@ export default function PriceSheetsClient({ sheets, collections }: { sheets: She
           </button>
         </div>
 
-        {creating && (
-          <form onSubmit={create} className="card p-4 mb-4 space-y-3 max-w-lg">
-            <div>
-              <label className="label">Name</label>
-              <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Wedding Store" required autoFocus />
-            </div>
-            <div>
-              <label className="label">Fulfillment (cannot be changed later, Pixieset-style)</label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setFulfillment("SELF")}
-                  className={`border rounded-md p-3 text-left text-sm ${fulfillment === "SELF" ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-300"}`}
-                >
-                  <span className="font-medium block">Self Fulfillment</span>
-                  <span className="text-xs text-neutral-500">You print & ship; your own shipping rates.</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFulfillment("LAB")}
-                  className={`border rounded-md p-3 text-left text-sm ${fulfillment === "LAB" ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-300"}`}
-                >
-                  <span className="font-medium block">Automatic (WHCC)</span>
-                  <span className="text-xs text-neutral-500">Lab prints & ships white-label (mock).</span>
-                </button>
-              </div>
-            </div>
-            {error && <p className="text-sm text-red-600">{error}</p>}
-            <div className="flex gap-2 justify-end">
-              <button type="button" className="btn-secondary" onClick={() => setCreating(false)}>
-                Cancel
-              </button>
-              <button className="btn-primary">Create</button>
-            </div>
-          </form>
-        )}
+        {creating && <CreatePriceSheetForm onCancel={() => setCreating(false)} />}
 
         {sheets.length === 0 && !creating ? (
           <p className="text-sm text-neutral-400">No price sheets yet, create one, add products, then assign it to a collection below.</p>
@@ -145,5 +94,63 @@ export default function PriceSheetsClient({ sheets, collections }: { sheets: She
         </div>
       </div>
     </div>
+  );
+}
+
+// Shared "+ Add Price Sheet" form (used by Products and Price Sheets pages).
+export function CreatePriceSheetForm({ onCancel }: { onCancel: () => void }) {
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [fulfillment, setFulfillment] = useState("SELF");
+  const [error, setError] = useState("");
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    const res = await fetch("/api/store/price-sheets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, fulfillment, lab: fulfillment === "LAB" ? "WHCC" : "" }),
+    });
+    const json = await res.json();
+    if (!res.ok) return setError(json.error || "Could not create");
+    router.push(`/store/price-sheets/${json.id}`);
+  }
+
+  return (
+          <form onSubmit={create} className="card p-4 mb-4 space-y-3 max-w-lg">
+            <div>
+              <label className="label">Name</label>
+              <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Wedding Store" required autoFocus />
+            </div>
+            <div>
+              <label className="label">Fulfillment (cannot be changed later, Pixieset-style)</label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setFulfillment("SELF")}
+                  className={`border rounded-md p-3 text-left text-sm ${fulfillment === "SELF" ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-300"}`}
+                >
+                  <span className="font-medium block">Self Fulfillment</span>
+                  <span className="text-xs text-neutral-500">You print & ship; your own shipping rates.</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFulfillment("LAB")}
+                  className={`border rounded-md p-3 text-left text-sm ${fulfillment === "LAB" ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-300"}`}
+                >
+                  <span className="font-medium block">Automatic (WHCC)</span>
+                  <span className="text-xs text-neutral-500">Lab prints & ships white-label (mock).</span>
+                </button>
+              </div>
+            </div>
+            {error && <p className="text-sm text-red-600">{error}</p>}
+            <div className="flex gap-2 justify-end">
+              <button type="button" className="btn-secondary" onClick={onCancel}>
+                Cancel
+              </button>
+              <button className="btn-primary">Create</button>
+            </div>
+          </form>
   );
 }

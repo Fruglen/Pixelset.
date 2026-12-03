@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     where: { id: String(body.collectionId ?? ""), userId: user.id },
     include: {
       photos: {
-        where: { OR: [{ mediaType: "IMAGE" }, { mediaType: "RAW", posterUrl: { not: "" } }] },
+        where: { deletedAt: null, OR: [{ mediaType: "IMAGE" }, { mediaType: "RAW", posterUrl: { not: "" } }] },
         orderBy: { order: "asc" },
         select: { id: true, url: true, filename: true, isExternal: true, mediaType: true, posterUrl: true },
       },

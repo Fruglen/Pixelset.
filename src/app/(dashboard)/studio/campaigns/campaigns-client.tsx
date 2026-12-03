@@ -53,6 +53,17 @@ export default function CampaignsClient({
     return { id: "", name: "", kind: k.id, subject: k.subject, body: k.body, audience: "OPT_INS", status: "DRAFT", sentAt: null, sends: [] };
   }
 
+  // GLE-210: Client Gallery > Marketing links here with ?new=1 (Create Campaign)
+  // or ?edit=<id> (open an existing campaign).
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const editId = q.get("edit");
+    if (editId) {
+      const c = campaigns.find((x) => x.id === editId);
+      if (c) setEditing(c);
+    } else if (q.get("new") === "1") setEditing(blank());
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!editing) return;
     let alive = true;

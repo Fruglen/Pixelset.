@@ -1,4 +1,5 @@
 import { processorFeeCents } from "./processors";
+import { roundPriceCents } from "./store-rates";
 
 // Night build follow-up (Store): markup pricing, product packages and the
 // photographer payout maths snapshot written onto every order at checkout.
@@ -11,10 +12,13 @@ import { processorFeeCents } from "./processors";
 
 export function effectiveVariantPriceCents(
   product: { pricingMode: string; markupPct: number },
-  variant: { priceCents: number; labCostCents: number }
+  variant: { priceCents: number; labCostCents: number },
+  rounding?: string | null
 ): number {
   if (product.pricingMode === "MARKUP") {
-    return Math.max(0, Math.round(variant.labCostCents * (1 + (product.markupPct || 0) / 100)));
+    // Store Settings > ROUNDING applies to markup-derived prices, here at the
+    // pricing source so the storefront shows exactly what checkout charges.
+    return roundPriceCents(Math.max(0, Math.round(variant.labCostCents * (1 + (product.markupPct || 0) / 100))), rounding);
   }
   return variant.priceCents;
 }

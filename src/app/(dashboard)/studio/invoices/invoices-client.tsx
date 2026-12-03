@@ -20,11 +20,13 @@ const BADGE: Record<string, string> = {
 
 export function InvoicesClient({
   openNew,
+  openKind = "invoice",
   invoices,
   quotes,
   contacts,
 }: {
   openNew: boolean;
+  openKind?: "invoice" | "quote";
   invoices: {
     id: string;
     number: string;
@@ -50,7 +52,7 @@ export function InvoicesClient({
 }) {
   const router = useRouter();
   const [showNew, setShowNew] = useState(openNew);
-  const [kind, setKind] = useState<"invoice" | "quote">("invoice");
+  const [kind, setKind] = useState<"invoice" | "quote">(openKind);
   const [contactId, setContactId] = useState("");
   const [title, setTitle] = useState("");
   const [busy, setBusy] = useState(false);

@@ -25,6 +25,15 @@ export function formatDateTime(d: Date | string): string {
   });
 }
 
+export function formatCurrency(amount: number, currency = "USD"): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(amount / 100);
+}
+
 export function generatePin(): string {
   return String(Math.floor(1000 + Math.random() * 9000));
 }

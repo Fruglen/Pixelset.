@@ -54,14 +54,20 @@ export async function POST(req: NextRequest) {
   } else {
     try {
       const meta = await sharp(buf).metadata();
-      if (!meta.format || !["png", "jpeg", "webp"].includes(meta.format)) throw new Error("format");
+      if (!meta.format || !["png", "jpeg", "webp", "gif"].includes(meta.format)) throw new Error("format");
       ext = meta.format === "jpeg" ? "jpg" : meta.format;
     } catch {
-      return NextResponse.json({ error: "Logo must be a PNG, JPEG, WEBP or SVG image" }, { status: 400 });
+      return NextResponse.json({ error: "Logo must be a PNG, JPEG, GIF, WEBP or SVG image" }, { status: 400 });
     }
   }
   const name = `${user.id}-${randomBytes(4).toString("hex")}.${ext}`;
   const url = await saveStoredBuffer(`uploads/brand/${name}`, buf, file.type);
-  await db.user.update({ where: { id: user.id }, data: { brandLogoUrl: url } });
+  // GLE-211: the same upload path stores the gallery favicon when kind=favicon.
+  const kind = form?.get("kind");
+  // GLE-217: kind=workspaceLogo only stores the file; the Workspace Profile
+  // saves the returned url into User.businessProfile ("YOUR LOGO").
+  if (kind === "workspaceLogo") return NextResponse.json({ ok: true, url });
+  const isFavicon = kind === "favicon";
+  await db.user.update({ where: { id: user.id }, data: isFavicon ? { galleryFaviconUrl: url } : { brandLogoUrl: url } });
   return NextResponse.json({ ok: true, url });
 }

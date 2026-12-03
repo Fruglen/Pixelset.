@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { slugify, generatePassword, generatePin } from "@/lib/utils";
 import { PRESET_FIELDS } from "@/lib/design";
 import { sealGeneratedSecrets } from "@/lib/gallery-secrets";
+import { readGalleryDefaults } from "@/lib/gallery-prefs";
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
@@ -24,6 +25,8 @@ export async function POST(req: NextRequest) {
 
   // Apply preset defaults if provided
   let presetData: Record<string, unknown> = {};
+  // Run 3 wave C: Preferences > Collection Defaults > Status (stored in the preset).
+  let initialStatus = "DRAFT";
   // Phase 5B platform: the account default preset (Gallery settings) applies when none is chosen;
   // presetId "none" opts out explicitly.
   const presetId =
@@ -36,9 +39,15 @@ export async function POST(req: NextRequest) {
         for (const field of PRESET_FIELDS) {
           if (field in parsed) presetData[field] = parsed[field];
         }
+        // A preset's default price sheet only applies while that sheet still exists.
+        if (typeof presetData.priceSheetId === "string" && presetData.priceSheetId) {
+          const sheet = await db.priceSheet.findFirst({ where: { id: presetData.priceSheetId, userId: user.id }, select: { id: true } });
+          if (!sheet) delete presetData.priceSheetId;
+        } else delete presetData.priceSheetId;
         if (presetData.pinEnabled) presetData.downloadPin = generatePin();
         // Preset option: a fresh auto-generated gallery password per collection.
         if (parsed.autoPassword === true) presetData.password = generatePassword();
+        initialStatus = readGalleryDefaults(parsed).defaultStatus;
       } catch {
         presetData = {};
       }
@@ -56,6 +65,8 @@ export async function POST(req: NextRequest) {
       eventDate: body.eventDate ? new Date(`${body.eventDate}T12:00:00`) : null,
       folderId: typeof body.folderId === "string" ? body.folderId : null,
       ...presetData,
+      status: initialStatus,
+      publishedAt: initialStatus === "PUBLISHED" ? new Date() : null,
       sets: { create: [{ name: "Highlights", order: 0 }] },
     },
     include: { sets: { select: { id: true } } },

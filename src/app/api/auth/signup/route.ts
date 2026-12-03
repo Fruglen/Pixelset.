@@ -3,6 +3,8 @@ import { db } from "@/lib/db";
 import { createSession, hashPassword } from "@/lib/auth";
 import { createWebsiteForUser } from "@/lib/site-service";
 import { DEFAULT_BILLING, serializePlan } from "@/lib/plans";
+import { STARTER_CONTRACT_TEMPLATES } from "@/lib/contract-templates";
+import { DEFAULT_INVITE_SUBJECT, DEFAULT_INVITE_BODY } from "@/lib/invites";
 
 export async function POST(req: NextRequest) {
   const { name, businessName, email, password } = await req.json();
@@ -43,6 +45,41 @@ export async function POST(req: NextRequest) {
   } catch {
     // the account still works without a site; the Website area offers to create one
   }
+
+  // GLE-193: Seed starter contract templates for new accounts
+  try {
+    for (const starter of STARTER_CONTRACT_TEMPLATES) {
+      await db.contractTemplate.create({
+        data: { userId: user.id, name: starter.name, body: starter.body },
+      });
+    }
+  } catch {
+    // contracts still work without templates
+  }
+
+  // GLE-193: Seed gallery email templates (invite starters)
+  try {
+    await db.galleryEmailTemplate.createMany({
+      data: [
+        { userId: user.id, name: "Gallery Ready", subject: DEFAULT_INVITE_SUBJECT, body: DEFAULT_INVITE_BODY },
+        {
+          userId: user.id,
+          name: "Download Reminder",
+          subject: "Don't forget to download: {gallery_name}",
+          body: `Hi {client_name},
+
+Just a reminder that your gallery "{gallery_name}" is ready for you. Don't miss out on downloading your favorite images!
+
+{gallery_link}
+
+{business_name}`,
+        },
+      ],
+    });
+  } catch {
+    // gallery invites still work without templates
+  }
+
   await createSession(user.id);
   return NextResponse.json({ ok: true, subdomain });
 }

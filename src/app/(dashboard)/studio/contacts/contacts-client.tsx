@@ -20,11 +20,21 @@ interface ContactRow {
   source: string;
 }
 
-export function ContactsClient({ contacts }: { contacts: ContactRow[] }) {
+// Run 3 wave C: Pixieset §6b tabs. Pixora contact states are LEAD | CLIENT;
+// "Other" holds anything that is neither (none are created today).
+type StateTab = "" | "CLIENT" | "LEAD" | "OTHER";
+
+export function ContactsClient({
+  contacts,
+  forms = [],
+}: {
+  contacts: ContactRow[];
+  forms?: { id: string; name: string; submissions: number; active: boolean }[];
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
-  const [stateFilter, setStateFilter] = useState("");
+  const [stateFilter, setStateFilter] = useState<StateTab>("");
   const [showCreate, setShowCreate] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", phone: "", company: "", tags: "" });
@@ -39,13 +49,21 @@ export function ContactsClient({ contacts }: { contacts: ContactRow[] }) {
     return Array.from(s).sort();
   }, [contacts]);
 
-  const leadCount = contacts.filter((c) => c.state !== "CLIENT").length;
-  const clientCount = contacts.length - leadCount;
+  const clientCount = contacts.filter((c) => c.state === "CLIENT").length;
+  const leadCount = contacts.filter((c) => c.state === "LEAD").length;
+  const otherCount = contacts.length - clientCount - leadCount;
+  const STATE_TABS: { id: StateTab; label: string; count: number }[] = [
+    { id: "", label: "All Contacts", count: contacts.length },
+    { id: "CLIENT", label: "Clients", count: clientCount },
+    { id: "LEAD", label: "Leads", count: leadCount },
+    { id: "OTHER", label: "Other", count: otherCount },
+  ];
 
   const filtered = contacts.filter((c) => {
     if (tag && !c.tags.includes(tag)) return false;
-    if (stateFilter === "LEAD" && c.state === "CLIENT") return false;
+    if (stateFilter === "LEAD" && c.state !== "LEAD") return false;
     if (stateFilter === "CLIENT" && c.state !== "CLIENT") return false;
+    if (stateFilter === "OTHER" && (c.state === "LEAD" || c.state === "CLIENT")) return false;
     if (!query) return true;
     const q = query.toLowerCase();
     return (
@@ -98,19 +116,25 @@ export function ContactsClient({ contacts }: { contacts: ContactRow[] }) {
 
   return (
     <div className="space-y-5">
+      <div className="border-b border-neutral-200 flex gap-6 overflow-x-auto">
+        {STATE_TABS.map((t) => (
+          <button
+            key={t.id || "all"}
+            onClick={() => setStateFilter(t.id)}
+            className={`pb-2.5 text-sm whitespace-nowrap ${stateFilter === t.id ? "tab-active" : "tab-inactive"}`}
+          >
+            {t.label} ({t.count})
+          </button>
+        ))}
+      </div>
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2 flex-wrap">
           <input
             className="input !w-64"
-            placeholder="Search name, email, company…"
+            placeholder="Search contacts"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
-          <select className="input !w-auto" value={stateFilter} onChange={(e) => setStateFilter(e.target.value)}>
-            <option value="">All people ({contacts.length})</option>
-            <option value="LEAD">Leads ({leadCount})</option>
-            <option value="CLIENT">Clients ({clientCount})</option>
-          </select>
           {allTags.length ? (
             <select className="input !w-auto" value={tag} onChange={(e) => setTag(e.target.value)}>
               <option value="">All tags</option>
@@ -127,7 +151,7 @@ export function ContactsClient({ contacts }: { contacts: ContactRow[] }) {
             Import CSV
           </button>
           <button className="btn-primary" onClick={() => setShowCreate(true)}>
-            + Contact
+            + New Contact
           </button>
         </div>
       </div>
@@ -197,6 +221,37 @@ export function ContactsClient({ contacts }: { contacts: ContactRow[] }) {
           ))}
         </div>
       )}
+
+      {/* Run 3 wave C: Contact Forms (Pixieset §6b), backed by the lead forms. */}
+      <section className="pt-4">
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <h2 className="text-lg font-medium text-neutral-900">Contact Forms</h2>
+          <Link href="/studio/forms" className="btn-primary">
+            + New Form
+          </Link>
+        </div>
+        {forms.length === 0 ? (
+          <div className="border border-dashed border-neutral-200 rounded-lg py-10 text-center">
+            <p className="font-medium text-neutral-900">No contact forms yet</p>
+            <p className="text-sm text-neutral-500 mt-1">Create a contact form to collect inquiries from your website.</p>
+            <Link href="/studio/forms" className="btn-secondary inline-block mt-4">
+              Create a Form
+            </Link>
+          </div>
+        ) : (
+          <div className="border border-neutral-200 rounded-lg divide-y divide-neutral-100 bg-white">
+            {forms.map((f) => (
+              <Link key={f.id} href={`/studio/forms/${f.id}`} className="flex items-center justify-between px-4 py-3 hover:bg-neutral-50 text-sm">
+                <span className="font-medium text-neutral-900">{f.name}</span>
+                <span className="text-neutral-500">
+                  {f.submissions} submission{f.submissions === 1 ? "" : "s"}
+                  {f.active ? "" : " · Inactive"}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </section>
 
       {showCreate ? (
         <div className="fixed inset-0 bg-black/40 z-40 flex items-center justify-center p-4" onClick={() => setShowCreate(false)}>

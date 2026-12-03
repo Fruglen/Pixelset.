@@ -2,13 +2,13 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { parseBlocks } from "@/lib/blocks";
-import { TEMPLATES, LANDING_PAGES } from "@/lib/templates";
+import { TEMPLATES, LANDING_PAGES, TEMPLATE_FAMILIES } from "@/lib/templates";
 import { SITE_PALETTES } from "@/lib/website";
 import { CreateWebsite, PagesList } from "./website-client";
-import { websiteChecklist } from "@/lib/onboarding";
-import { SetupChecklistCard } from "@/components/setup-checklist";
 
 export const dynamic = "force-dynamic";
+
+// GLE-206: Website entry with template gallery + builder chrome
 
 export default async function WebsitePage() {
   const user = await getCurrentUser();
@@ -25,11 +25,18 @@ export default async function WebsitePage() {
       name: t.name,
       tagline: t.tagline,
       desc: t.desc,
+      family: t.family,
       palette: SITE_PALETTES.find((p) => p.id === t.palette) ?? SITE_PALETTES[0],
+    }));
+    const families = TEMPLATE_FAMILIES.map((f) => ({
+      id: f.id,
+      name: f.name,
+      desc: f.desc,
     }));
     return (
       <CreateWebsite
         templates={templates}
+        families={families}
         defaultName={user.businessName || user.name}
       />
     );
@@ -44,11 +51,11 @@ export default async function WebsitePage() {
     blockCount: parseBlocks(p.blocks).length,
   }));
 
-  const setup = await websiteChecklist(user.id);
   return (
-    <>
-      {setup ? <div className="mb-6"><SetupChecklistCard list={setup} /></div> : null}
-      <PagesList pages={pages} siteSlug={website.slug} landings={LANDING_PAGES.map((l) => ({ id: l.id, name: l.name, desc: l.desc }))} />
-    </>
+    <PagesList
+      pages={pages}
+      siteSlug={website.slug}
+      landings={LANDING_PAGES.map((l) => ({ id: l.id, name: l.name, desc: l.desc }))}
+    />
   );
 }

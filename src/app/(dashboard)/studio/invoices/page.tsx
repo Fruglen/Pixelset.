@@ -2,11 +2,12 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { calcTotals, invoiceEffectiveStatus, parseItems } from "@/lib/studio";
+import { PaymentsTabs } from "../payments-tabs";
 import { InvoicesClient } from "./invoices-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function InvoicesPage({ searchParams }: { searchParams: { new?: string } }) {
+export default async function InvoicesPage({ searchParams }: { searchParams: { new?: string; kind?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
@@ -25,8 +26,11 @@ export default async function InvoicesPage({ searchParams }: { searchParams: { n
   ]);
 
   return (
+    <>
+    <PaymentsTabs />
     <InvoicesClient
       openNew={searchParams.new === "1"}
+      openKind={searchParams.kind === "quote" ? "quote" : "invoice"}
       invoices={invoices.map((i) => {
         const totals = calcTotals(parseItems(i.items), i.taxRate, i.discountType, i.discountValue, i.tipCents);
         const paid = i.installments.filter((x) => x.paidAt).reduce((n, x) => n + x.amountCents, 0);
@@ -57,5 +61,6 @@ export default async function InvoicesPage({ searchParams }: { searchParams: { n
       })}
       contacts={contacts.map((c) => ({ id: c.id, name: c.name }))}
     />
+    </>
   );
 }

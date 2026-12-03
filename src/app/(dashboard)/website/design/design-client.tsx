@@ -3,6 +3,14 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
+// GLE-197: Flagship style layout descriptions
+const FLAGSHIP_STYLES: Record<string, string> = {
+  berlin: "Bold typographic. Full-height hero, strict grid.",
+  vienna: "Elegant editorial. Tall centered hero, masonry gallery.",
+  onyx: "Dark cinematic. Slideshow hero, masonry gallery.",
+  solo: "One scrolling page. Anchor navigation, all sections.",
+};
+
 interface Props {
   current: {
     template: string;
@@ -21,12 +29,28 @@ interface Props {
   buttonShapes: { id: string; name: string; radius: string }[];
   arrowStyles: { id: string; name: string; glyph: string }[];
   templates: { id: string; name: string; tagline: string; desc: string; family: string; palette: { bg: string; text: string; accent: string; muted: string } }[];
+  flagshipIds: readonly string[];
   palettes: { id: string; name: string; bg: string; text: string; accent: string; muted: string }[];
   fontThemes: { id: string; name: string; display: string; body: string }[];
   headerStyles: { id: string; name: string; desc: string }[];
 }
 
-export function DesignClient({ current, templates, palettes, fontThemes, headerStyles, families, spacingOptions, buttonShapes, arrowStyles }: Props) {
+// GLE-196: Live preview iframe wrapper with CSS scaling
+function TemplatePreview({ templateId }: { templateId: string }) {
+  return (
+    <div className="relative w-full h-40 overflow-hidden bg-neutral-100 rounded-t-md">
+      <iframe
+        src={`/preview-template/${templateId}`}
+        className="absolute top-0 left-0 w-[1280px] h-[800px] origin-top-left pointer-events-none border-0"
+        style={{ transform: "scale(0.125)" }}
+        loading="lazy"
+        title={`Preview of ${templateId} template`}
+      />
+    </div>
+  );
+}
+
+export function DesignClient({ current, templates, palettes, fontThemes, headerStyles, families, spacingOptions, buttonShapes, arrowStyles, flagshipIds }: Props) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [logoText, setLogoText] = useState(current.logoText);
@@ -75,8 +99,77 @@ export function DesignClient({ current, templates, palettes, fontThemes, headerS
     <div className="space-y-10">
       {note ? <p className="text-sm text-emerald-700">{note}</p> : null}
 
+      {/* Run 3 wave C: Pixieset §4b header — current template + options. */}
+      <section className="grid md:grid-cols-[minmax(0,320px)_1fr] gap-6 items-start">
+        <div className="card overflow-hidden">
+          <div className="px-4 pt-3 pb-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+              Template — {(templates.find((t) => t.id === current.template)?.name ?? current.template).toUpperCase()}
+            </p>
+          </div>
+          <TemplatePreview templateId={current.template} />
+          <div className="p-3 border-t border-neutral-100">
+            <a href="#templates" className="btn-secondary w-full text-center block">
+              Try a New Template
+            </a>
+          </div>
+        </div>
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500 mb-2">Template Options</p>
+          <div className="card divide-y divide-neutral-100">
+            {[
+              ["Logo & Branding", "#logo-branding"],
+              ["Fonts", "#fonts"],
+              ["Colors", "#colors"],
+              ["Animations", "#animations"],
+              ["Spacing", "#spacing"],
+              ["Buttons", "#spacing"],
+            ].map(([label, href]) => (
+              <a key={label} href={href} className="flex items-center justify-between px-4 py-3 text-sm hover:bg-neutral-50">
+                <span>{label}</span>
+                <span className="text-neutral-400" aria-hidden>
+                  ›
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* GLE-197: Styles section with flagship templates first */}
+      <section id="templates" className="scroll-mt-24">
+        <h2 className="font-medium mb-1">Styles</h2>
+        <p className="text-sm text-neutral-500 mb-4">
+          Four distinct layout styles to start from. Each is a complete site with its own structure and feel.
+        </p>
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
+          {flagshipIds.map((id) => {
+            const t = templates.find((tpl) => tpl.id === id);
+            if (!t) return null;
+            const active = t.id === current.template;
+            return (
+              <button
+                key={t.id}
+                disabled={busy}
+                onClick={() => switchTemplate(t.id)}
+                className={`card text-left overflow-hidden transition-shadow hover:shadow-md ${active ? "ring-2 ring-neutral-900" : ""}`}
+              >
+                <TemplatePreview templateId={t.id} />
+                <div className="px-3 py-2 border-t border-neutral-100">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="font-medium text-sm">{t.name}</span>
+                    {active ? <span className="text-[10px] uppercase tracking-wider text-neutral-900 font-semibold">Draft</span> : null}
+                  </div>
+                  <p className="text-xs text-neutral-500">{FLAGSHIP_STYLES[t.id] ?? t.tagline}</p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       <section>
-        <h2 className="font-medium mb-1">Template</h2>
+        <h2 className="font-medium mb-1">All templates</h2>
         <p className="text-sm text-neutral-500 mb-4">
           Switching a template stages it on your draft site, the live site stays untouched until you publish. Blog posts always survive the switch.
         </p>
@@ -96,13 +189,14 @@ export function DesignClient({ current, templates, palettes, fontThemes, headerS
                       onClick={() => switchTemplate(t.id)}
                       className={`card text-left overflow-hidden transition-shadow hover:shadow-md ${active ? "ring-2 ring-neutral-900" : ""}`}
                     >
-                      <div className="h-24 flex flex-col items-center justify-center" style={{ background: t.palette.bg, color: t.palette.text }}>
-                        <span className="font-display text-lg">{t.name}</span>
-                        <span className="text-[10px] uppercase tracking-[0.2em] mt-1" style={{ color: t.palette.accent }}>{t.tagline}</span>
-                      </div>
-                      <div className="px-3 py-2 border-t border-neutral-100 flex items-center justify-between">
-                        <p className="text-xs text-neutral-500 truncate">{t.desc}</p>
-                        {active ? <span className="text-[10px] uppercase tracking-wider text-neutral-900 font-semibold ml-2">Draft</span> : null}
+                      <TemplatePreview templateId={t.id} />
+                      <div className="px-3 py-2 border-t border-neutral-100">
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="font-medium text-sm">{t.name}</span>
+                          {active ? <span className="text-[10px] uppercase tracking-wider text-neutral-900 font-semibold">Draft</span> : null}
+                        </div>
+                        <p className="text-xs text-neutral-400 uppercase tracking-wide mb-1">{t.tagline}</p>
+                        <p className="text-xs text-neutral-500 line-clamp-2">{t.desc}</p>
                       </div>
                     </button>
                   );
@@ -113,7 +207,7 @@ export function DesignClient({ current, templates, palettes, fontThemes, headerS
         })}
       </section>
 
-      <section>
+      <section id="colors" className="scroll-mt-24">
         <h2 className="font-medium mb-1">Color palette</h2>
         <p className="text-sm text-neutral-500 mb-4">{palettes.length} palettes. Applies across every page of your site; any block can override it in its block settings, and selected words can be coloured in the editor.</p>
         <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
@@ -135,7 +229,7 @@ export function DesignClient({ current, templates, palettes, fontThemes, headerS
         </div>
       </section>
 
-      <section>
+      <section id="fonts" className="scroll-mt-24">
         <h2 className="font-medium mb-1">Font theme</h2>
         <p className="text-sm text-neutral-500 mb-4">{fontThemes.length} curated themes: display type for headings, paired with a body face (web safe families, no external font loading).</p>
         <div className="grid md:grid-cols-3 lg:grid-cols-4 gap-3">
@@ -171,7 +265,7 @@ export function DesignClient({ current, templates, palettes, fontThemes, headerS
         </div>
       </section>
 
-      <section>
+      <section id="spacing" className="scroll-mt-24">
         <h2 className="font-medium mb-1">Spacing, buttons and arrows</h2>
         <p className="text-sm text-neutral-500 mb-4">Site wide controls applied to every block.</p>
         <div className="grid md:grid-cols-3 gap-6">
@@ -214,7 +308,7 @@ export function DesignClient({ current, templates, palettes, fontThemes, headerS
         </div>
       </section>
 
-      <section className="card p-6 max-w-xl">
+      <section id="logo-branding" className="card p-6 max-w-xl scroll-mt-24">
         <h2 className="font-medium mb-4">Logo &amp; tagline</h2>
         <div className="space-y-4">
           <div>

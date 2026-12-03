@@ -3,11 +3,11 @@ import { getCurrentSession, getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isSupportOwner } from "@/lib/support";
 import { SupportBubble } from "@/components/support-bubble";
-import { Sidebar, TopBar } from "./nav";
-import { PageFade } from "./page-fade";
 import { headers } from "next/headers";
 import { resolveDashLang } from "@/lib/dashboard-i18n";
 import { DashLangProvider } from "@/components/dash-lang";
+import { DashShellProvider } from "./shell-provider";
+import { draftStatus } from "@/lib/site-publish";
 
 export const dynamic = "force-dynamic";
 
@@ -21,18 +21,58 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Build pack 2026-11-20: dashboard language from the account locale (auto follows the browser)
   const lang = resolveDashLang(user.locale, headers().get("accept-language"));
 
+  // Calculate storage used for the gallery shell
+  const storageUsed = await db.photo
+    .aggregate({
+      where: { collection: { userId: user.id } },
+      _sum: { fileSize: true },
+    })
+    .then((r) => (r._sum.fileSize || 0) / (1024 * 1024 * 1024)); // Convert bytes to GB
+
+  // Plan quota (simulated tiers)
+  const PLAN_STORAGE: Record<string, number> = {
+    FREE: 3,
+    BASIC: 10,
+    PLUS: 100,
+    PRO: 1000,
+    ULTIMATE: 10000,
+    SUITE_ULTIMATE: 10000,
+  };
+  const storageLimit = PLAN_STORAGE[user.plan] ?? 3;
+
+  // Studio unread count
+  const website = await db.website.findUnique({ where: { userId: user.id } });
+  const unreadStudio = await db.studioMessage.count({ where: { userId: user.id, read: false } });
+  const unreadSite = website
+    ? await db.siteMessage.count({ where: { websiteId: website.id, read: false, kind: "BOOKING" } })
+    : 0;
+
+  // Store new orders count
+  const newOrders = await db.order.count({ where: { userId: user.id, status: "NEW" } });
+
+  // Website status
+  const websiteStatus = website ? await draftStatus(website.id) : null;
+
   return (
     <DashLangProvider lang={lang}>
-    <div className="dash min-h-screen bg-paper" lang={lang} data-dash-lang={lang}>
-      <Sidebar supportInbox={isSupportOwner(loginEmail)} />
-      <div className="md:pl-60">
-        <TopBar name={user.name} businessName={user.businessName} />
-        <main className="p-4 md:p-8 lg:p-10 max-w-6xl mx-auto">
-          <PageFade>{children}</PageFade>
-        </main>
-      </div>
+      <DashShellProvider
+        name={user.name}
+        businessName={user.businessName}
+        loginEmail={loginEmail}
+        supportInbox={isSupportOwner(loginEmail)}
+        storageUsed={storageUsed}
+        storageLimit={storageLimit}
+        lang={lang}
+        unreadStudio={unreadStudio + unreadSite}
+        newOrders={newOrders}
+        hasWebsite={!!website}
+        websiteSlug={website?.slug}
+        websitePublished={website?.published ?? false}
+        websiteHasChanges={(websiteStatus?.changes?.length ?? 0) > 0}
+      >
+        {children}
+      </DashShellProvider>
       <SupportBubble email={loginEmail} />
-    </div>
     </DashLangProvider>
   );
 }

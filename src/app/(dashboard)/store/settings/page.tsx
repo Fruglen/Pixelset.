@@ -23,6 +23,10 @@ export default async function StoreSettingsPage() {
         labEmail: profile.labEmail,
         labEndpoint: profile.labEndpoint,
         whiteLabelPackaging: profile.whiteLabelPackaging,
+        orderDelayHours: profile.orderDelayHours,
+        maintainMarkup: profile.maintainMarkup,
+        rounding: profile.rounding,
+        giftCardSharing: profile.giftCardSharing,
       }}
       labKeyPresent={Boolean(process.env.LAB_API_KEY)}
       webhookPresent={Boolean(process.env.LAB_WEBHOOK_SECRET)}

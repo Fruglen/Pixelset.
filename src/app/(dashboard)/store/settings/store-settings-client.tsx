@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { STORE_CURRENCIES } from "@/lib/store-rates";
+import { STORE_CURRENCIES, STORE_ROUNDINGS } from "@/lib/store-rates";
 
 type Profile = {
   storeOpen: boolean;
@@ -19,6 +19,10 @@ type Profile = {
   labEmail: string;
   labEndpoint: string;
   whiteLabelPackaging: boolean;
+  orderDelayHours: number;
+  maintainMarkup: boolean;
+  rounding: string;
+  giftCardSharing: string;
 };
 
 export default function StoreSettingsClient({
@@ -44,6 +48,10 @@ export default function StoreSettingsClient({
   const [labEmail, setLabEmail] = useState(profile.labEmail);
   const [labEndpoint, setLabEndpoint] = useState(profile.labEndpoint);
   const [whiteLabelPackaging, setWhiteLabelPackaging] = useState(profile.whiteLabelPackaging);
+  const [orderDelayHours, setOrderDelayHours] = useState(profile.orderDelayHours);
+  const [maintainMarkup, setMaintainMarkup] = useState(profile.maintainMarkup);
+  const [rounding, setRounding] = useState(profile.rounding);
+  const [giftCardSharing, setGiftCardSharing] = useState(profile.giftCardSharing);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
 
@@ -69,6 +77,10 @@ export default function StoreSettingsClient({
         labEmail,
         labEndpoint,
         whiteLabelPackaging,
+        orderDelayHours,
+        maintainMarkup,
+        rounding,
+        giftCardSharing,
       }),
     });
     if (!res.ok) {
@@ -81,9 +93,19 @@ export default function StoreSettingsClient({
 
   return (
     <form onSubmit={save} className="max-w-2xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold text-neutral-900">Store Settings</h1>
+      </div>
+      {/* Run 3 wave C: honest status banner in place of Pixieset's "test mode" one.
+          Pixora takes manual payments only, so say exactly that. */}
+      <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        Your store takes manual payments. Orders stay Awaiting payment until you mark them paid, then digital downloads are
+        released. Set up how clients pay you in Payment Methods below.
+      </div>
+
       <div className="card p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-medium">Store status</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Global Status</h2>
           <span className={`text-xs px-2 py-1 rounded-full ${storeOpen ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"}`}>
             {storeOpen ? "Open" : "Closed"}
           </span>
@@ -98,21 +120,10 @@ export default function StoreSettingsClient({
             <input className="input" value={closedMessage} onChange={(e) => setClosedMessage(e.target.value)} placeholder="The store is closed for the holidays, back January 5." />
           </div>
         )}
-        <div className="max-w-48">
-          <label className="label">Store currency</label>
-          <select className="input" value={currency} onChange={(e) => setCurrency(e.target.value)}>
-            {STORE_CURRENCIES.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </div>
-        <p className="text-xs text-neutral-400">Prices in the gallery storefront, checkout, and client emails are shown in this currency.</p>
       </div>
 
-      <div className="card p-5 space-y-3">
-        <h2 className="font-medium">Payment methods</h2>
+      <div id="payment-methods" className="card p-5 space-y-3 scroll-mt-32">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Payment Methods</h2>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={cardPayments} onChange={(e) => setCardPayments(e.target.checked)} />
           Card payments at checkout
@@ -136,8 +147,91 @@ export default function StoreSettingsClient({
       </div>
 
       <div className="card p-5 space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Currency</h2>
+        <div className="max-w-48">
+          <select className="input" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            {STORE_CURRENCIES.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </div>
+        <p className="text-xs text-neutral-400">Prices in the gallery storefront, checkout, and client emails are shown in this currency.</p>
+      </div>
+
+      <div className="card p-5 space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+          Order Delay — {orderDelayHours} {orderDelayHours === 1 ? "Hour" : "Hours"}
+        </h2>
+        <div className="flex items-center gap-2 max-w-48">
+          <input
+            type="number"
+            min={0}
+            max={168}
+            className="input"
+            value={orderDelayHours}
+            onChange={(e) => setOrderDelayHours(Math.min(168, Math.max(0, Math.round(Number(e.target.value) || 0))))}
+          />
+          <span className="text-sm text-neutral-500">hours</span>
+        </div>
+        <p className="text-xs text-neutral-400">
+          How long a new paid order waits before you start fulfilling it, so clients have time to ask for changes.
+        </p>
+      </div>
+
+      <div className="card p-5 space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Maintain Markup</h2>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={maintainMarkup} onChange={(e) => setMaintainMarkup(e.target.checked)} />
+          Keep my markup when lab prices change
+        </label>
+        <p className="text-xs text-neutral-400">
+          Products priced by markup are recalculated from the lab cost plus your markup percent.
+        </p>
+      </div>
+
+      <div className="card p-5 space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Rounding</h2>
+        <div className="max-w-48">
+          <select className="input" value={rounding} onChange={(e) => setRounding(e.target.value)}>
+            {STORE_ROUNDINGS.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+        </div>
+        <p className="text-xs text-neutral-400">
+          Markup-calculated prices are rounded up to end in {rounding} in the gallery store and at checkout.
+        </p>
+      </div>
+
+      <div className="card p-5 space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Gift Card Sharing</h2>
+        <div className="max-w-48">
+          <select className="input" value={giftCardSharing} onChange={(e) => setGiftCardSharing(e.target.value)}>
+            <option value="Email">Email</option>
+            <option value="Link">Link</option>
+          </select>
+        </div>
+        <p className="text-xs text-neutral-400">How purchased gift cards are delivered to their recipient.</p>
+      </div>
+
+      <div className="card p-5 space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Terms of Sale</h2>
+        <textarea className="input h-20" value={termsOfSale} onChange={(e) => setTermsOfSale(e.target.value)} placeholder="Shown in the checkout footer…" />
+      </div>
+
+      <div className="card p-5 space-y-3">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Digital Image License</h2>
+        <p className="text-xs text-neutral-400">Attached to every digital-download sale and shown at checkout.</p>
+        <textarea className="input h-28" value={digitalLicense} onChange={(e) => setDigitalLicense(e.target.value)} />
+      </div>
+
+      <div className="card p-5 space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-medium">Lab fulfillment</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Lab Fulfillment</h2>
           <span className="text-xs px-2 py-1 rounded-full bg-neutral-100 text-neutral-600">Planned</span>
         </div>
         <p className="text-sm text-neutral-500">
@@ -186,17 +280,6 @@ export default function StoreSettingsClient({
           </p>
         </div>
         </fieldset>
-      </div>
-
-      <div className="card p-5 space-y-3">
-        <h2 className="font-medium">Digital Image License</h2>
-        <p className="text-xs text-neutral-400">Attached to every digital-download sale and shown at checkout.</p>
-        <textarea className="input h-28" value={digitalLicense} onChange={(e) => setDigitalLicense(e.target.value)} />
-      </div>
-
-      <div className="card p-5 space-y-3">
-        <h2 className="font-medium">Terms of sale (optional)</h2>
-        <textarea className="input h-20" value={termsOfSale} onChange={(e) => setTermsOfSale(e.target.value)} placeholder="Shown in the checkout footer…" />
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}

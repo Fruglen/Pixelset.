@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatDate } from "@/lib/utils";
-import { EmptyState } from "@/components/empty-state";
-import { GalleryIcon, ImagesIcon } from "@/components/icons";
 import { useDashT } from "@/components/dash-lang";
 import type { DashKey } from "@/lib/dashboard-i18n";
+import { GalleryToolbar } from "./gallery-toolbar";
+import { COLLECTION_SORTS, type CollectionSort } from "@/lib/gallery-prefs";
+
+// GLE-201: Collections page matching Pixieset exactly.
+// - Empty state: centered "Get Started", "Create beautiful photo collections in 3 steps",
+//   green button, hero visual with layered gallery mockups
+// - List state: title + "New Collection" button, filter bar, collection cards
 
 type CollectionItem = {
   id: string;
@@ -19,46 +24,67 @@ type CollectionItem = {
   eventDate: string | null;
   expiresAt: string | null;
   photoCount: number;
+  downloadCount: number;
+  favoriteCount: number;
+  commentCount: number;
+  createdAt: string;
+  updatedAt: string;
   cover: string;
 };
 
-const STATUS_STYLES: Record<string, string> = {
-  DRAFT: "bg-neutral-100 text-neutral-600",
-  PRERELEASE: "bg-amber-50 text-amber-700",
-  PUBLISHED: "bg-emerald-50 text-emerald-700",
+type FolderItem = { id: string; name: string; slug: string | null; isPublic: boolean };
+
+// Run 3 wave C (C1): Pixieset filter chips. Draft = DRAFT, Published = PUBLISHED,
+// Expired = expiresAt in the past (any status), Unlisted = PRERELEASE (Pixora's
+// not-publicly-listed state). A collection can count in Published and Expired.
+type Chip = "all" | "draft" | "published" | "expired" | "unlisted";
+const CHIPS: { id: Chip; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "draft", label: "Draft" },
+  { id: "published", label: "Published" },
+  { id: "expired", label: "Expired" },
+  { id: "unlisted", label: "Unlisted" },
+];
+
+function isExpired(c: CollectionItem, now: number) {
+  return !!c.expiresAt && new Date(c.expiresAt).getTime() < now;
+}
+
+function matchesChip(c: CollectionItem, chip: Chip, now: number) {
+  if (chip === "draft") return c.status === "DRAFT";
+  if (chip === "published") return c.status === "PUBLISHED";
+  if (chip === "unlisted") return c.status === "PRERELEASE";
+  if (chip === "expired") return isExpired(c, now);
+  return true;
+}
+
+const SORTERS: Record<CollectionSort, (a: CollectionItem, b: CollectionItem) => number> = {
+  modified: (a, b) => b.updatedAt.localeCompare(a.updatedAt),
+  "created-new": (a, b) => b.createdAt.localeCompare(a.createdAt),
+  "created-old": (a, b) => a.createdAt.localeCompare(b.createdAt),
+  // Collections without an event date sort last in both directions.
+  "event-new": (a, b) => (b.eventDate ?? "").localeCompare(a.eventDate ?? ""),
+  "event-old": (a, b) => (a.eventDate ?? "\uffff").localeCompare(b.eventDate ?? "\uffff"),
+  name: (a, b) => a.name.localeCompare(b.name),
 };
 
-type FolderItem = { id: string; name: string; slug: string | null; isPublic: boolean };
+const STATUS_LABELS: Record<string, string> = { DRAFT: "Draft", PRERELEASE: "Unlisted", PUBLISHED: "Published" };
 
 export default function CollectionsClient({
   collections,
   folders,
   presets,
   defaultPresetId = "",
+  initialSort = "modified",
 }: {
   defaultPresetId?: string;
+  initialSort?: CollectionSort;
   collections: CollectionItem[];
   folders: FolderItem[];
   presets: { id: string; name: string }[];
 }) {
   const router = useRouter();
   const { t } = useDashT();
-  const statusLabel = (st: string) => (["DRAFT", "PRERELEASE", "PUBLISHED"].includes(st) ? t(`status_${st}` as DashKey) : st.toLowerCase());
-  const [activeFolder, setActiveFolder] = useState<string | "all" | "starred">("all");
-  const [starMap, setStarMap] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(collections.map((c) => [c.id, c.starred]))
-  );
-
-  async function toggleStar(id: string) {
-    const next = !starMap[id];
-    setStarMap((m) => ({ ...m, [id]: next }));
-    const res = await fetch(`/api/collections/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ starred: next }),
-    });
-    if (!res.ok) setStarMap((m) => ({ ...m, [id]: !next }));
-  }
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState("");
   const [eventDate, setEventDate] = useState("");
@@ -67,10 +93,15 @@ export default function CollectionsClient({
   const [picflowUrl, setPicflowUrl] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [newFolderName, setNewFolderName] = useState("");
-  const [addingFolder, setAddingFolder] = useState(false);
 
-  // GLE-150: /collections?new=1 (end of the welcome tour) opens the create dialog.
+  // Filters
+  const [search, setSearch] = useState("");
+  const [chip, setChip] = useState<Chip>("all");
+  const [sort, setSort] = useState<CollectionSort>(initialSort);
+  const [view, setView] = useState<"grid" | "list">("grid");
+  const [now] = useState(() => Date.now());
+
+  // GLE-150: /collections?new=1 (end of welcome tour) opens create dialog
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("new") === "1") {
       setShowCreate(true);
@@ -78,86 +109,17 @@ export default function CollectionsClient({
     }
   }, [router]);
 
-  // Multi-select bulk edit + CSV import + folder sharing
-  const [selected, setSelected] = useState<Record<string, boolean>>({});
-  const [bulkPresetId, setBulkPresetId] = useState("");
-  const [bulkFolderId, setBulkFolderId] = useState("__keep");
-  const [bulkStatus, setBulkStatus] = useState("");
-  const [bulkBusy, setBulkBusy] = useState(false);
-  const [bulkNote, setBulkNote] = useState("");
-  const [showImport, setShowImport] = useState(false);
-  const [csvText, setCsvText] = useState("");
-  const [importBusy, setImportBusy] = useState(false);
-  const [importResult, setImportResult] = useState<{ created: { name: string; slug: string; client?: { email: string; created: boolean }; generated?: { password?: string; pin?: string } }[]; errors: { row: number; message: string }[]; contactsCreated?: number } | null>(null);
-  const [shareBusy, setShareBusy] = useState(false);
-  const [shareNote, setShareNote] = useState("");
+  const counts = useMemo(() => {
+    const out = {} as Record<Chip, number>;
+    for (const { id } of CHIPS) out[id] = collections.filter((c) => matchesChip(c, id, now)).length;
+    return out;
+  }, [collections, now]);
 
-  const selectedIds = collections.filter((c) => selected[c.id]).map((c) => c.id);
-  const activeFolderObj = folders.find((f) => f.id === activeFolder);
-
-  async function applyBulk() {
-    setBulkBusy(true);
-    setBulkNote("");
-    const payload: Record<string, unknown> = { ids: selectedIds };
-    if (bulkPresetId) payload.presetId = bulkPresetId;
-    if (bulkFolderId === "__none") payload.folderId = null;
-    else if (bulkFolderId !== "__keep") payload.folderId = bulkFolderId;
-    if (bulkStatus) payload.status = bulkStatus;
-    const res = await fetch("/api/collections/bulk", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-    const data = await res.json().catch(() => ({}));
-    setBulkBusy(false);
-    if (!res.ok) return setBulkNote(data.error || "Bulk edit failed");
-    const summary = (data.results as { name: string; changes: string[] }[])
-      .map((r) => `${r.name}: ${r.changes.join(", ")}`)
-      .join(" · ");
-    setBulkNote(`Updated ${data.updated} collection${data.updated === 1 ? "" : "s"}. ${summary}`);
-    setSelected({});
-    router.refresh();
-  }
-
-  async function runImport() {
-    setImportBusy(true);
-    setImportResult(null);
-    const res = await fetch("/api/collections/import", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ csv: csvText }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setImportBusy(false);
-    if (!res.ok) {
-      setImportResult({ created: [], errors: [{ row: 0, message: data.error || "Import failed" }] });
-      return;
-    }
-    setImportResult({ created: data.created ?? [], errors: data.errors ?? [], contactsCreated: data.contactsCreated ?? 0 });
-    router.refresh();
-  }
-
-  async function setFolderSharing(folder: FolderItem, isPublic: boolean) {
-    setShareBusy(true);
-    setShareNote("");
-    const res = await fetch(`/api/folders/${folder.id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isPublic }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setShareBusy(false);
-    if (!res.ok) return setShareNote("Could not update folder sharing");
-    setShareNote(isPublic ? "Folder share link is on." : "Folder share link is off.");
-    router.refresh();
-  }
-
-  const visible =
-    activeFolder === "all"
-      ? collections
-      : activeFolder === "starred"
-        ? collections.filter((c) => starMap[c.id])
-        : collections.filter((c) => c.folderId === activeFolder);
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const rows = collections.filter((c) => (!q || c.name.toLowerCase().includes(q)) && matchesChip(c, chip, now));
+    return [...rows].sort(SORTERS[sort] ?? SORTERS.modified);
+  }, [collections, search, chip, sort, now]);
 
   async function createCollection(e: React.FormEvent) {
     e.preventDefault();
@@ -171,32 +133,21 @@ export default function CollectionsClient({
         eventDate: eventDate || null,
         slug: slug || undefined,
         presetId: presetId || "none",
-        folderId: activeFolder === "all" || activeFolder === "starred" ? undefined : activeFolder,
       }),
     });
     if (res.ok) {
       const data = await res.json();
-      // GLE-123: generated secrets are hashed, so this is the only time they show.
       const secrets = [
         data.generated?.password ? `Gallery password: ${data.generated.password}` : "",
         data.generated?.pin ? `Download PIN: ${data.generated.pin}` : "",
       ].filter(Boolean);
       if (secrets.length) alert(`${secrets.join("\n")}\n\nCopy these now. They cannot be shown again.`);
-      // Optional external gallery link right on the create screen: the photos stay
-      // hosted externally and become references in a new set. Failures are
-      // reported but never block the collection itself.
       if (/^https?:\/\//.test(picflowUrl.trim())) {
-        const pf = await fetch(`/api/collections/${data.id}/picflow`, {
+        await fetch(`/api/collections/${data.id}/picflow`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url: picflowUrl.trim(), newSetName: "External Gallery" }),
-        });
-        if (!pf.ok) {
-          const pfErr = await pf.json().catch(() => ({}));
-          alert(
-            `Collection created, but the external gallery could not be linked: ${pfErr.error || "unknown error"}. You can retry from the Photos tab.`
-          );
-        }
+        }).catch(() => null);
       }
       setBusy(false);
       router.push(`/collections/${data.id}`);
@@ -204,277 +155,133 @@ export default function CollectionsClient({
     } else {
       setBusy(false);
       const data = await res.json().catch(() => ({}));
-      setError(data.error || t("couldNotCreate"));
+      setError(data.error || "Could not create collection");
     }
   }
 
-  async function addFolder(e: React.FormEvent) {
-    e.preventDefault();
-    if (!newFolderName.trim()) return;
-    await fetch("/api/folders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: newFolderName.trim() }),
-    });
-    setNewFolderName("");
-    setAddingFolder(false);
-    router.refresh();
+  async function createWithSamples() {
+    setBusy(true);
+    const res = await fetch("/api/collections/sample", { method: "POST" });
+    if (res.ok) {
+      const data = await res.json();
+      router.push(`/collections/${data.id}`);
+      router.refresh();
+    }
+    setBusy(false);
   }
 
-  async function deleteFolder(id: string) {
-    if (!confirm(t("deleteFolderConfirm"))) return;
-    await fetch(`/api/folders/${id}`, { method: "DELETE" });
-    if (activeFolder === id) setActiveFolder("all");
-    router.refresh();
+  // Empty state: Pixieset-style hero
+  if (collections.length === 0) {
+    return (
+      <div>
+        <h1 className="text-3xl font-medium text-neutral-800 mb-10">Collections</h1>
+
+        <div className="text-center py-12">
+          <p className="text-sm text-neutral-400 uppercase tracking-wide mb-3">Get Started</p>
+          <h2 className="text-2xl font-medium text-neutral-800 mb-6">
+            Create beautiful photo collections in 3 steps
+          </h2>
+          <button onClick={createWithSamples} disabled={busy} className="btn-primary mb-10">
+            {busy ? "Creating..." : "Get Started with Sample Photos"}
+          </button>
+
+          {/* Hero visual: layered gallery mockups */}
+          <div className="max-w-3xl mx-auto bg-[#e8eef2] rounded-2xl p-8 relative overflow-hidden">
+            {/* Browser frame mockup */}
+            <div className="bg-white rounded-lg shadow-xl overflow-hidden relative z-10">
+              {/* Browser chrome */}
+              <div className="bg-neutral-100 px-4 py-2 flex items-center gap-2">
+                <div className="flex gap-1.5">
+                  <div className="w-3 h-3 rounded-full bg-red-400" />
+                  <div className="w-3 h-3 rounded-full bg-yellow-400" />
+                  <div className="w-3 h-3 rounded-full bg-green-400" />
+                </div>
+              </div>
+              {/* Gallery preview */}
+              <div className="p-6">
+                {/* Cover */}
+                <div className="aspect-[16/9] bg-gradient-to-br from-amber-100 to-amber-50 rounded mb-4 flex items-center justify-center">
+                  <span className="text-amber-800/50 text-lg font-medium tracking-wide uppercase">
+                    Autumn Florals
+                  </span>
+                </div>
+                {/* Thumbnail grid */}
+                <div className="grid grid-cols-4 gap-2">
+                  {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+                    <div key={i} className="aspect-square bg-neutral-100 rounded" />
+                  ))}
+                </div>
+              </div>
+            </div>
+            {/* Background decorative elements */}
+            <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-teal-100/50 rounded-full blur-2xl" />
+            <div className="absolute -left-6 top-1/3 w-32 h-32 bg-amber-100/50 rounded-full blur-2xl" />
+          </div>
+        </div>
+      </div>
+    );
   }
 
-  async function moveToFolder(collectionId: string, folderId: string) {
-    await fetch(`/api/collections/${collectionId}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ folderId: folderId || null }),
-    });
-    router.refresh();
-  }
-
+  // List state with collections
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <h1 className="font-display text-2xl">{t("nav_clientGallery")}</h1>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/collections/presets" className="btn-secondary">
-            {t("viewPresets")}
-          </Link>
-          <button className="btn-secondary" onClick={() => { setShowImport(true); setImportResult(null); }}>
-            {t("importCsv")}
+      <GalleryToolbar
+        title="Collections"
+        search={search}
+        onSearch={setSearch}
+        searchPlaceholder="Search collections"
+        sort={sort}
+        onSort={(v) => setSort(v as CollectionSort)}
+        sortOptions={[...COLLECTION_SORTS]}
+        view={view}
+        onView={setView}
+        action={
+          <button className="btn-primary whitespace-nowrap" onClick={() => setShowCreate(true)}>
+            + New Collection
           </button>
-          <button className="btn-primary" onClick={() => setShowCreate(true)}>
-            {t("newCollectionBtn")}
+        }
+      />
+
+      {/* Filter chips with counts (Pixieset §3a) */}
+      <div className="flex flex-wrap gap-2 mb-6">
+        {CHIPS.map((c) => (
+          <button
+            key={c.id}
+            onClick={() => setChip(c.id)}
+            className={`px-3 py-1.5 rounded-full text-sm border ${
+              chip === c.id ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-200 text-neutral-600 hover:border-neutral-400"
+            }`}
+          >
+            {c.label} ({counts[c.id]})
           </button>
-        </div>
+        ))}
       </div>
 
-      {/* Bulk edit bar */}
-      {selectedIds.length > 0 && (
-        <div className="card p-3 mb-5 flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium">{t("selectedN", { n: selectedIds.length })}</span>
-          <select className="input !w-48 !py-1.5 text-sm" value={bulkPresetId} onChange={(e) => setBulkPresetId(e.target.value)}>
-            <option value="">{t("applyPreset")}</option>
-            {presets.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-          <select className="input !w-44 !py-1.5 text-sm" value={bulkFolderId} onChange={(e) => setBulkFolderId(e.target.value)}>
-            <option value="__keep">{t("keepFolder")}</option>
-            <option value="__none">{t("noFolder")}</option>
-            {folders.map((f) => (
-              <option key={f.id} value={f.id}>
-                {t("moveTo", { folder: f.name })}
-              </option>
-            ))}
-          </select>
-          <select className="input !w-40 !py-1.5 text-sm" value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value)}>
-            <option value="">{t("keepStatus")}</option>
-            <option value="DRAFT">{t("status_DRAFT")}</option>
-            <option value="PRERELEASE">{t("status_PRERELEASE")}</option>
-            <option value="PUBLISHED">{t("status_PUBLISHED")}</option>
-          </select>
-          <button className="btn-primary !py-1.5" onClick={applyBulk} disabled={bulkBusy}>
-            {bulkBusy ? t("applying") : t("applySelected")}
-          </button>
-          <button className="btn-secondary !py-1.5" onClick={() => setSelected({})}>
-            {t("clear")}
-          </button>
+      {filtered.length === 0 ? (
+        <div className="text-center py-16">
+          <p className="text-neutral-500">No collections match your filters.</p>
+        </div>
+      ) : view === "grid" ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filtered.map((c) => (
+            <CollectionCard key={c.id} collection={c} now={now} />
+          ))}
+        </div>
+      ) : (
+        <div className="border border-neutral-200 rounded-lg divide-y divide-neutral-100 bg-white">
+          {filtered.map((c) => (
+            <CollectionRow key={c.id} collection={c} now={now} />
+          ))}
         </div>
       )}
-      {bulkNote && <p className="text-sm text-neutral-600 mb-5">{bulkNote}</p>}
-
-      <div className="flex flex-col md:flex-row gap-8">
-        {/* Folders */}
-        <aside className="w-full md:w-48 shrink-0">
-          <p className="label">{t("folders")}</p>
-          <button
-            onClick={() => setActiveFolder("all")}
-            className={`block w-full text-left px-2 py-1.5 rounded text-sm ${
-              activeFolder === "all" ? "bg-neutral-200 font-medium" : "hover:bg-neutral-100"
-            }`}
-          >
-            {t("allCollections", { n: collections.length })}
-          </button>
-          <button
-            onClick={() => setActiveFolder("starred")}
-            className={`block w-full text-left px-2 py-1.5 rounded text-sm ${
-              activeFolder === "starred" ? "bg-neutral-200 font-medium" : "hover:bg-neutral-100"
-            }`}
-          >
-            ★ {t("starred", { n: Object.values(starMap).filter(Boolean).length })}
-          </button>
-          {folders.map((f) => (
-            <div key={f.id} className="group flex items-center">
-              <button
-                onClick={() => setActiveFolder(f.id)}
-                className={`flex-1 text-left px-2 py-1.5 rounded text-sm truncate ${
-                  activeFolder === f.id ? "bg-neutral-200 font-medium" : "hover:bg-neutral-100"
-                }`}
-              >
-                ▸ {f.name} ({collections.filter((c) => c.folderId === f.id).length})
-              </button>
-              <button
-                onClick={() => deleteFolder(f.id)}
-                className="opacity-0 group-hover:opacity-100 text-neutral-400 hover:text-red-600 px-1 text-xs"
-                title={t("deleteFolder")}
-              >
-                ✕
-              </button>
-            </div>
-          ))}
-          {addingFolder ? (
-            <form onSubmit={addFolder} className="mt-2">
-              <input
-                className="input text-sm"
-                autoFocus
-                value={newFolderName}
-                onChange={(e) => setNewFolderName(e.target.value)}
-                placeholder={t("folderName")}
-                onBlur={() => !newFolderName && setAddingFolder(false)}
-              />
-            </form>
-          ) : (
-            <button
-              onClick={() => setAddingFolder(true)}
-              className="mt-2 text-sm text-neutral-500 hover:text-neutral-900 px-2"
-            >
-              {t("newFolder")}
-            </button>
-          )}
-
-          {/* One share link for the whole folder */}
-          {activeFolderObj && (
-            <div className="mt-6 border-t border-neutral-100 pt-4">
-              <p className="label">{t("folderShareLink")}</p>
-              <label className="flex items-center gap-2 text-sm mt-1">
-                <input
-                  type="checkbox"
-                  checked={activeFolderObj.isPublic}
-                  disabled={shareBusy}
-                  onChange={(e) => setFolderSharing(activeFolderObj, e.target.checked)}
-                />
-                {t("shareFolder")}
-              </label>
-              {activeFolderObj.isPublic && activeFolderObj.slug ? (
-                <p className="text-xs text-neutral-500 mt-2 break-all">
-                  {typeof window !== "undefined" ? window.location.origin : ""}/folder/{activeFolderObj.slug}
-                  <span className="block text-neutral-400 mt-1">
-                    {t("folderShareOn")}
-                  </span>
-                </p>
-              ) : (
-                <p className="text-xs text-neutral-400 mt-2">
-                  {t("folderShareOff")}
-                </p>
-              )}
-              {shareNote && <p className="text-xs text-neutral-500 mt-1">{shareNote}</p>}
-            </div>
-          )}
-        </aside>
-
-        {/* Collection grid */}
-        <div className="flex-1 min-w-0">
-          {visible.length === 0 ? (
-            <EmptyState icon={GalleryIcon} line={t("emptyCollections")}>
-              <button className="btn-primary mt-5" onClick={() => setShowCreate(true)}>
-                {t("newCollection")}
-              </button>
-            </EmptyState>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {visible.map((c) => (
-                <div key={c.id} className="card overflow-hidden group relative">
-                  <label
-                    className="absolute top-2 left-2 z-10 flex items-center gap-1 bg-white/90 rounded px-1.5 py-1 text-xs shadow-sm cursor-pointer"
-                    title={t("selectForBulk")}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={Boolean(selected[c.id])}
-                      onChange={(e) => setSelected((m) => ({ ...m, [c.id]: e.target.checked }))}
-                    />
-                    {t("select")}
-                  </label>
-                  <Link href={`/collections/${c.id}`} className="block">
-                    <div className="aspect-[4/3] bg-neutral-100 overflow-hidden">
-                      {c.cover ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={c.cover}
-                          alt={c.name}
-                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-neutral-300">
-                          <ImagesIcon className="h-10 w-10" />
-                        </div>
-                      )}
-                    </div>
-                  </Link>
-                  <div className="p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1 min-w-0">
-                        <button
-                          type="button"
-                          onClick={() => toggleStar(c.id)}
-                          title={starMap[c.id] ? t("unstar") : t("star")}
-                          aria-pressed={starMap[c.id]}
-                          className={`text-sm leading-none ${starMap[c.id] ? "text-amber-500" : "text-neutral-300 hover:text-neutral-500"}`}
-                        >
-                          {starMap[c.id] ? "★" : "☆"}
-                        </button>
-                        <Link href={`/collections/${c.id}`} className="font-medium text-sm truncate">
-                          {c.name}
-                        </Link>
-                      </div>
-                      <span
-                        className={`text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded ${
-                          STATUS_STYLES[c.status] ?? "bg-neutral-100 text-neutral-600"
-                        }`}
-                      >
-                        {statusLabel(c.status)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-neutral-500 mt-0.5">
-                      {t("photosCount", { n: c.photoCount })}
-                      {c.eventDate ? ` · ${formatDate(c.eventDate)}` : ""}
-                      {c.expiresAt && new Date(c.expiresAt) < new Date() ? ` · ${t("expired")}` : ""}
-                    </p>
-                    <select
-                      className="mt-2 w-full text-xs border border-neutral-200 rounded px-1 py-1 text-neutral-500 bg-white"
-                      value={c.folderId ?? ""}
-                      onChange={(e) => moveToFolder(c.id, e.target.value)}
-                    >
-                      <option value="">{t("noFolder")}</option>
-                      {folders.map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
 
       {/* Create modal */}
       {showCreate && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <form onSubmit={createCollection} className="bg-white rounded-lg p-6 w-full max-w-md space-y-4">
-            <h2 className="font-display text-xl">{t("newCollectionTitle")}</h2>
+          <form onSubmit={createCollection} className="bg-white rounded-xl p-6 w-full max-w-md space-y-4 shadow-xl">
+            <h2 className="text-xl font-medium">New Collection</h2>
             <div>
-              <label className="label">{t("collectionName")}</label>
+              <label className="block text-sm font-medium text-neutral-600 mb-1">Collection name</label>
               <input
                 className="input"
                 value={name}
@@ -485,7 +292,7 @@ export default function CollectionsClient({
               />
             </div>
             <div>
-              <label className="label">{t("eventDateOptional")}</label>
+              <label className="block text-sm font-medium text-neutral-600 mb-1">Event date (optional)</label>
               <input
                 className="input"
                 type="date"
@@ -494,125 +301,196 @@ export default function CollectionsClient({
               />
             </div>
             <div>
-              <label className="label">{t("customUrl")}</label>
+              <label className="block text-sm font-medium text-neutral-600 mb-1">Custom URL (optional)</label>
               <input
                 className="input"
                 value={slug}
                 onChange={(e) => setSlug(e.target.value)}
                 placeholder="emma-james-wedding"
               />
-              <p className="text-xs text-neutral-400 mt-1">{t("customUrlHint")}</p>
             </div>
             {presets.length > 0 && (
               <div>
-                <label className="label">{t("applyCollectionPreset")}</label>
+                <label className="block text-sm font-medium text-neutral-600 mb-1">Apply preset</label>
                 <select className="input" value={presetId} onChange={(e) => setPresetId(e.target.value)}>
-                  <option value="">{t("noPreset")}</option>
-                  {/* Phase 5B platform: the account default preset is preselected */}
+                  <option value="">No preset</option>
                   {presets.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
+                    <option key={p.id} value={p.id}>{p.name}</option>
                   ))}
                 </select>
               </div>
             )}
-            <div>
-              <label className="label">{t("picflowLink")}</label>
-              <input
-                className="input font-mono text-xs"
-                value={picflowUrl}
-                onChange={(e) => setPicflowUrl(e.target.value)}
-                placeholder="https://example.com/your-gallery"
-              />
-              <p className="text-xs text-neutral-400 mt-1">
-                {t("picflowHint")}
-              </p>
-            </div>
             {error && <p className="text-sm text-red-600">{error}</p>}
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" className="btn-secondary" onClick={() => setShowCreate(false)}>
-                {t("cancel")}
+                Cancel
               </button>
               <button className="btn-primary" disabled={busy}>
-                {busy ? t("creating") : t("createCollection")}
+                {busy ? "Creating..." : "Create collection"}
               </button>
             </div>
           </form>
         </div>
       )}
+    </div>
+  );
+}
 
-      {/* CSV import modal: one collection per row (volume workflow) */}
-      {showImport && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-lg p-6 w-full max-w-lg space-y-4 max-h-[90vh] overflow-y-auto">
-            <h2 className="font-display text-xl">{t("importTitle")}</h2>
-            <p className="text-sm text-neutral-500">
-              One collection per row. Header row: <span className="font-mono text-xs">name,eventDate,folder,password,pin,preset,status,clientEmail,clientName</span>{" "}
-              (only name is required). Folders are created when missing, presets are matched by name, and every
-              row reports its own result. With a clientEmail column, each gallery is assigned to that client: an
-              existing Studio contact with the same email is used, otherwise a new client contact is created.
-            </p>
-            <input
-              type="file"
-              accept=".csv,text/csv,text/plain"
-              className="text-sm"
-              onChange={async (e) => {
-                const f = e.target.files?.[0];
-                if (f) setCsvText(await f.text());
-              }}
-            />
-            <textarea
-              className="input h-40 font-mono text-xs"
-              value={csvText}
-              onChange={(e) => setCsvText(e.target.value)}
-              placeholder={"name,eventDate,folder,password,pin,preset,status,clientEmail,clientName\nSpring Minis A,2026-04-12,Minis,,,Standard,DRAFT,ana@example.com,Ana Lopez"}
-            />
-            {importResult && (
-              <div className="text-sm space-y-1">
-                {importResult.created.length > 0 && (
-                  <p className="text-emerald-700">
-                    Created {importResult.created.length}: {importResult.created.map((c) => c.name).join(", ")}
-                  </p>
-                )}
-                {importResult.created.some((c) => c.generated) && (
-                  <p className="text-amber-700" data-testid="import-generated-secrets">
-                    Copy these now, they cannot be shown again:{" "}
-                    {importResult.created
-                      .filter((c) => c.generated)
-                      .map((c) =>
-                        [c.name, c.generated!.password ? `password ${c.generated!.password}` : "", c.generated!.pin ? `PIN ${c.generated!.pin}` : ""]
-                          .filter(Boolean)
-                          .join(" ")
-                      )
-                      .join("; ")}
-                  </p>
-                )}
-                {importResult.created.some((c) => c.client) && (
-                  <p className="text-neutral-600" data-testid="import-clients">
-                    Assigned {importResult.created.filter((c) => c.client).length} to clients
-                    {importResult.contactsCreated ? `, ${importResult.contactsCreated} new client contact${importResult.contactsCreated === 1 ? "" : "s"} created` : ""}:{" "}
-                    {importResult.created.filter((c) => c.client).map((c) => `${c.name} (${c.client!.email})`).join(", ")}
-                  </p>
-                )}
-                {importResult.errors.map((e) => (
-                  <p key={e.row} className="text-red-600">
-                    Row {e.row}: {e.message}
-                  </p>
-                ))}
-              </div>
-            )}
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" className="btn-secondary" onClick={() => setShowImport(false)}>
-                {t("close")}
-              </button>
-              <button className="btn-primary" onClick={runImport} disabled={importBusy || !csvText.trim()}>
-                {importBusy ? t("importing") : t("import")}
-              </button>
-            </div>
-          </div>
+function statusLabel(c: CollectionItem, now: number) {
+  const base = STATUS_LABELS[c.status] ?? c.status;
+  return isExpired(c, now) ? `${base} · Expired` : base;
+}
+
+function dateLine(c: CollectionItem) {
+  return formatDate(c.eventDate ?? c.createdAt);
+}
+
+function CountsRow({ c }: { c: CollectionItem }) {
+  const items = [
+    [c.photoCount, "photo", "photos"],
+    [c.downloadCount, "download", "downloads"],
+    [c.favoriteCount, "favorite", "favorites"],
+    [c.commentCount, "comment", "comments"],
+  ] as const;
+  return (
+    <p className="text-xs text-neutral-500 flex flex-wrap gap-x-3 gap-y-1">
+      {items.map(([n, one, many]) => (
+        <span key={one}>
+          {n} {n === 1 ? one : many}
+        </span>
+      ))}
+    </p>
+  );
+}
+
+function CardMenu({ c }: { c: CollectionItem }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="relative">
+      <button
+        aria-label="More actions"
+        onClick={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          setOpen((o) => !o);
+        }}
+        className="h-7 w-7 grid place-items-center rounded text-neutral-500 hover:bg-neutral-100"
+      >
+        <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+          <circle cx="5" cy="12" r="1.8" />
+          <circle cx="12" cy="12" r="1.8" />
+          <circle cx="19" cy="12" r="1.8" />
+        </svg>
+      </button>
+      {open && (
+        <div
+          className="absolute right-0 bottom-8 z-20 w-40 bg-white border border-neutral-200 rounded-md shadow-lg py-1 text-sm"
+          onMouseLeave={() => setOpen(false)}
+        >
+          <Link href={`/collections/${c.id}`} className="block px-3 py-1.5 hover:bg-neutral-50">
+            Open
+          </Link>
+          <a href={`/g/${c.slug}`} target="_blank" rel="noreferrer" className="block px-3 py-1.5 hover:bg-neutral-50">
+            Preview
+          </a>
+          <Link href={`/collections/${c.id}/settings`} className="block px-3 py-1.5 hover:bg-neutral-50">
+            Settings
+          </Link>
+          <Link href={`/collections/${c.id}/activities`} className="block px-3 py-1.5 hover:bg-neutral-50">
+            Activities
+          </Link>
         </div>
       )}
+    </div>
+  );
+}
+
+const STATUS_STYLES: Record<string, string> = {
+  DRAFT: "text-neutral-500",
+  PRERELEASE: "text-amber-700",
+  PUBLISHED: "text-emerald-700",
+};
+
+function CollectionRow({ collection: c, now }: { collection: CollectionItem; now: number }) {
+  return (
+    <div className="flex items-center gap-4 px-4 py-3 hover:bg-neutral-50">
+      <Link href={`/collections/${c.id}`} className="h-14 w-20 shrink-0 bg-neutral-100 rounded overflow-hidden">
+        {c.cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={c.cover} alt={c.name} className="w-full h-full object-cover" />
+        ) : null}
+      </Link>
+      <Link href={`/collections/${c.id}`} className="flex-1 min-w-0">
+        <p className="font-medium text-neutral-900 truncate">{c.name}</p>
+        <p className="text-xs text-neutral-500">{dateLine(c)}</p>
+      </Link>
+      <span className={`text-sm w-36 shrink-0 ${STATUS_STYLES[c.status] ?? ""}`}>{statusLabel(c, now)}</span>
+      <div className="w-72 shrink-0 hidden md:block">
+        <CountsRow c={c} />
+      </div>
+      <CardMenu c={c} />
+    </div>
+  );
+}
+
+function CollectionCard({ collection: c, now }: { collection: CollectionItem; now: number }) {
+  const [starred, setStarred] = useState(c.starred);
+
+  async function toggleStar(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    const next = !starred;
+    setStarred(next);
+    const res = await fetch(`/api/collections/${c.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ starred: next }),
+    });
+    if (!res.ok) setStarred(!next);
+  }
+
+  return (
+    <div className="group bg-white rounded-xl border border-neutral-200 hover:border-neutral-300 hover:shadow-md transition-all">
+      <Link href={`/collections/${c.id}`} className="block aspect-[4/3] bg-neutral-100 relative overflow-hidden rounded-t-xl">
+        {c.cover ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={c.cover}
+            alt={c.name}
+            className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center">
+            <svg className="h-12 w-12 text-neutral-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <circle cx="9" cy="9" r="2" />
+              <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+            </svg>
+          </div>
+        )}
+        <button
+          onClick={toggleStar}
+          aria-label={starred ? "Unstar collection" : "Star collection"}
+          className={`absolute top-3 right-3 p-1.5 rounded-full transition-colors ${
+            starred ? "bg-amber-400 text-white" : "bg-white/90 text-neutral-400 hover:text-amber-500"
+          }`}
+        >
+          <svg className="h-4 w-4" viewBox="0 0 24 24" fill={starred ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2}>
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+          </svg>
+        </button>
+      </Link>
+      <div className="p-4">
+        <Link href={`/collections/${c.id}`} className="block">
+          <h3 className="font-medium text-neutral-800 truncate uppercase tracking-wide text-sm">{c.name}</h3>
+          <p className={`text-xs mt-1 ${STATUS_STYLES[c.status] ?? "text-neutral-500"}`}>{statusLabel(c, now)}</p>
+          <p className="text-xs text-neutral-500 mt-0.5">{dateLine(c)}</p>
+        </Link>
+        <div className="flex items-center justify-between gap-2 mt-3">
+          <CountsRow c={c} />
+          <CardMenu c={c} />
+        </div>
+      </div>
     </div>
   );
 }

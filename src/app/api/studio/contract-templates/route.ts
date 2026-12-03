@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { STARTER_CONTRACT_TEMPLATES, getStarterTemplate } from "@/lib/contract-templates";
 
 const DEFAULT_BODY = `PHOTOGRAPHY SERVICES AGREEMENT
 
@@ -27,6 +28,37 @@ export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json();
+
+  // GLE-193: Seed all starter templates at once (used during signup/demo setup)
+  if (body.addStarters === true) {
+    const created: string[] = [];
+    for (const starter of STARTER_CONTRACT_TEMPLATES) {
+      const exists = await db.contractTemplate.findFirst({
+        where: { userId: user.id, name: starter.name },
+      });
+      if (!exists) {
+        const tpl = await db.contractTemplate.create({
+          data: { userId: user.id, name: starter.name, body: starter.body },
+        });
+        created.push(tpl.id);
+      }
+    }
+    return NextResponse.json({ created, count: created.length });
+  }
+
+  // GLE-190: Create from a starter template by id
+  if (typeof body.starterId === "string") {
+    const starter = getStarterTemplate(body.starterId);
+    if (!starter) {
+      return NextResponse.json({ error: "Unknown starter template" }, { status: 400 });
+    }
+    const template = await db.contractTemplate.create({
+      data: { userId: user.id, name: starter.name, body: starter.body },
+    });
+    return NextResponse.json({ id: template.id });
+  }
+
+  // Original: create with custom name/body
   const name = typeof body.name === "string" ? body.name.trim() : "";
   if (!name) return NextResponse.json({ error: "Name is required" }, { status: 400 });
   const template = await db.contractTemplate.create({

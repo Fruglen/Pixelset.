@@ -12,19 +12,26 @@ type Initial = {
   domainStatus: string;
   domainNote: string;
   logoUrl: string;
+  timezone?: string;
 };
+
+type Section = "logo" | "homepage" | "defaults" | "analytics" | "domain" | "timezone";
 
 // Phase 5B platform: account level Client Gallery settings (logo, homepage,
 // defaults, Google Analytics, custom domain). The watermark designer and
 // timezone sit above this on the same page.
 export function GalleryAccountSettings({
   initial,
+  sections = ["logo", "homepage", "defaults", "analytics", "domain"],
+  timezones = [],
   presets,
   collections,
   domainHelp,
   domainAllowed,
 }: {
   initial: Initial;
+  sections?: Section[];
+  timezones?: string[];
   presets: { id: string; name: string }[];
   collections: { id: string; name: string; status: string; showOnHomepage: boolean }[];
   domainHelp: { cname: string; txtName: string; txtValue: string };
@@ -67,8 +74,32 @@ export function GalleryAccountSettings({
     msg[k] ? <span className={`text-sm ${msg[k].ok ? "text-emerald-600" : "text-red-600"}`}>{msg[k].text}</span> : null;
   const homeUrl = v.homeSlug ? `/gh/${v.homeSlug}` : "";
 
+  const show = (k: Section) => sections.includes(k);
+
   return (
-    <div className="max-w-3xl space-y-6 pb-10 mt-6">
+    <div className="max-w-3xl space-y-6 pb-10">
+      {show("timezone") && (
+        <section className="card p-6 space-y-3" id="timezone">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Time Zone</h2>
+          <p className="text-sm text-neutral-500">
+            Galleries with an expiry date are hidden at 11:59 pm on that date in this timezone, and expiry reminders use it too.
+          </p>
+          <div className="flex items-center gap-3">
+            <select className="input !w-auto" value={v.timezone ?? ""} onChange={(e) => setV({ ...v, timezone: e.target.value })}>
+              {timezones.map((tz) => (
+                <option key={tz} value={tz}>
+                  {tz.replace(/_/g, " ")}
+                </option>
+              ))}
+            </select>
+            <button className="btn-primary" onClick={() => patch("tz", { timezone: v.timezone }, "Time zone saved")}>
+              Save
+            </button>
+            <Msg k="tz" />
+          </div>
+        </section>
+      )}
+      {show("logo") && (
       <section className="card p-6 space-y-3" id="logo">
         <h2 className="font-display text-lg">Logo</h2>
         <p className="text-sm text-neutral-500">
@@ -89,7 +120,9 @@ export function GalleryAccountSettings({
           <Msg k="logo" />
         </div>
       </section>
+      )}
 
+      {show("homepage") && (
       <section className="card p-6 space-y-4" id="homepage">
         <h2 className="font-display text-lg">Homepage</h2>
         <p className="text-sm text-neutral-500">A public page listing the galleries you choose, for example to link from your website.</p>
@@ -136,7 +169,9 @@ export function GalleryAccountSettings({
           <Msg k="home" />
         </div>
       </section>
+      )}
 
+      {show("defaults") && (
       <section className="card p-6 space-y-3" id="defaults">
         <h2 className="font-display text-lg">Default settings</h2>
         <p className="text-sm text-neutral-500">
@@ -161,7 +196,9 @@ export function GalleryAccountSettings({
           <Msg k="defaults" />
         </div>
       </section>
+      )}
 
+      {show("analytics") && (
       <section className="card p-6 space-y-3" id="analytics">
         <h2 className="font-display text-lg">Google Analytics</h2>
         <p className="text-sm text-neutral-500">
@@ -179,7 +216,9 @@ export function GalleryAccountSettings({
           <Msg k="ga" />
         </div>
       </section>
+      )}
 
+      {show("domain") && (
       <section className="card p-6 space-y-3" id="domain">
         <h2 className="font-display text-lg">Custom domain</h2>
         <p className="text-sm text-neutral-500">
@@ -207,6 +246,7 @@ export function GalleryAccountSettings({
         {v.domainNote ? <p className="text-xs text-neutral-500">{v.domainNote}</p> : null}
         <Msg k="domain" />
       </section>
+      )}
     </div>
   );
 }

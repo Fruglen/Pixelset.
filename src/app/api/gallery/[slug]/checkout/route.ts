@@ -83,7 +83,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
       photoName: photo.filename,
       qty,
       // MARKUP products price from lab cost + markup; FIXED use the stored price.
-      unitCents: effectiveVariantPriceCents(product, variant) + (frame?.priceCents ?? 0),
+      unitCents: effectiveVariantPriceCents(product, variant, storeProfile.rounding) + (frame?.priceCents ?? 0),
       shippingCents: product.shippingCents,
       isDigital: product.category === "DIGITAL",
       selfFulfilled: product.selfFulfilled,

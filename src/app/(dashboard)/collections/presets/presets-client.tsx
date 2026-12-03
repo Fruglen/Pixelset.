@@ -10,11 +10,25 @@ import { ImagesIcon } from "@/components/icons";
 
 export default function PresetsClient({
   presets,
+  embedded = false,
 }: {
   presets: { id: string; name: string; settings: string }[];
+  /** GLE-211: rendered inside Client Gallery > Settings > Presets. */
+  embedded?: boolean;
 }) {
   const router = useRouter();
   const [installing, setInstalling] = useState<string | null>(null);
+
+  async function addPreset() {
+    const name = prompt("Preset name:");
+    if (!name || !name.trim()) return;
+    await fetch("/api/presets", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: name.trim(), settings: {} }),
+    });
+    router.refresh();
+  }
 
   async function rename(id: string, current: string) {
     const name = prompt("Preset name:", current);
@@ -61,6 +75,20 @@ export default function PresetsClient({
 
   return (
     <div className="max-w-2xl">
+      {embedded ? (
+        <div className="flex items-start justify-between gap-6 mb-8">
+          <div>
+            <h2 className="text-lg font-semibold text-neutral-900">Collection Presets</h2>
+            <p className="text-sm text-neutral-500 mt-1">
+              Presets apply your default settings when creating a new collection. Save one from any collection via
+              Settings → “Save as Preset”.
+            </p>
+          </div>
+          <button className="btn-primary shrink-0" onClick={addPreset}>
+            + Add Preset
+          </button>
+        </div>
+      ) : (
       <div className="flex items-center justify-between mb-6">
         <div>
           <Link href="/collections" className="text-xs text-neutral-500 hover:underline">
@@ -74,6 +102,7 @@ export default function PresetsClient({
           </p>
         </div>
       </div>
+      )}
 
       {/* GLE-167: Curated Presets */}
       <div className="mb-10">

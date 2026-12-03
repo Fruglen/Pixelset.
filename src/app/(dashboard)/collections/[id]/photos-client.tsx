@@ -546,7 +546,7 @@ export default function PhotosClient({
 
   async function deletePhoto(id: string, mediaType?: string) {
     const label = mediaType === "VIDEO" ? "video" : mediaType === "RAW" ? "file" : "photo";
-    if (!confirm(`Delete this ${label}?`)) return;
+    if (!confirm(`Move this ${label} to Trash? You can restore it from Trash for 30 days.`)) return;
     await fetch(`/api/photos/${id}`, { method: "DELETE" });
     router.refresh();
   }
@@ -879,7 +879,7 @@ export default function PhotosClient({
           <button
             className="btn-danger !py-1 !px-2 text-xs"
             disabled={bulkBusy}
-            onClick={() => bulk("delete", {}, `Delete ${selected.size} photo${selected.size === 1 ? "" : "s"}? This cannot be undone.`)}
+            onClick={() => bulk("delete", {}, `Move ${selected.size} photo${selected.size === 1 ? "" : "s"} to Trash? You can restore them from Trash for 30 days.`)}
           >
             Delete
           </button>

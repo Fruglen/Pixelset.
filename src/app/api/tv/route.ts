@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     where: { tvCode: code },
     include: {
       user: { select: { businessName: true, name: true, previewSize: true, previewQuality: true } },
-      sets: { orderBy: { order: "asc" }, include: { photos: { orderBy: { order: "asc" } } } },
+      sets: { orderBy: { order: "asc" }, include: { photos: { where: { deletedAt: null }, orderBy: { order: "asc" } } } },
     },
   });
   // Same visibility rules as the gallery page, minus the viewer-specific gates.

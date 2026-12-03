@@ -32,13 +32,32 @@ function money(cents: number) {
   return `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-export function PaymentsClient({ rows, outstandingCents, links, from, to }: { rows: Row[]; outstandingCents: number; links: Link[]; from: string; to: string }) {
+// GLE-216: the old single Payments page is split across the Pixieset sub-nav.
+// view "report" = Reports (Payment Summary + income report); view "links" = Payment Links.
+export function PaymentsClient({
+  rows,
+  outstandingCents,
+  links,
+  from,
+  to,
+  view = "report",
+}: {
+  rows: Row[];
+  outstandingCents: number;
+  links: Link[];
+  from: string;
+  to: string;
+  view?: "report" | "links";
+}) {
   const router = useRouter();
   const [f, setF] = useState(from);
   const [t, setT] = useState(to);
   const [source, setSource] = useState("ALL");
   const [nl, setNl] = useState({ title: "", description: "", amount: "" });
   const [error, setError] = useState("");
+  const [linkQuery, setLinkQuery] = useState("");
+  const [showNewLink, setShowNewLink] = useState(false);
+  const visibleLinks = links.filter((l) => !linkQuery.trim() || `${l.title} ${l.description}`.toLowerCase().includes(linkQuery.trim().toLowerCase()));
 
   const filtered = useMemo(
     () =>
@@ -90,6 +109,7 @@ export function PaymentsClient({ rows, outstandingCents, links, from, to }: { ro
     const out = await res.json().catch(() => ({}));
     if (!res.ok) return setError(out.error ?? "Could not create");
     setNl({ title: "", description: "", amount: "" });
+    setShowNewLink(false);
     router.refresh();
   }
 
@@ -104,8 +124,83 @@ export function PaymentsClient({ rows, outstandingCents, links, from, to }: { ro
     router.refresh();
   }
 
+  const LinkList = (
+        <div className="card divide-y divide-neutral-100">
+          {visibleLinks.length === 0 ? <p className="text-sm text-neutral-500 p-4">{links.length === 0 ? "No payment links yet." : "No payment links match your search."}</p> : null}
+          {visibleLinks.map((l) => (
+            <div key={l.id} className={`p-4 flex items-center justify-between gap-3 flex-wrap ${l.active ? "" : "opacity-60"}`}>
+              <div>
+                <p className="text-sm font-medium">
+                  {l.title} <span className="text-neutral-500 font-normal">· {l.amountCents ? money(l.amountCents) : "Client enters amount"}</span>
+                </p>
+                <p className="text-xs text-neutral-500">
+                  {l.payments} payment{l.payments === 1 ? "" : "s"} · {money(l.collectedCents)} collected
+                </p>
+              </div>
+              <div className="flex items-center gap-3 text-xs">
+                <button className="underline" onClick={() => navigator.clipboard.writeText(`${window.location.origin}/pay/link/${l.token}`)}>
+                  Copy link
+                </button>
+                <a className="underline" href={`/pay/link/${l.token}`} target="_blank" rel="noreferrer">
+                  Open ↗
+                </a>
+                <button className="underline" onClick={() => patchLink(l.id, { active: !l.active })}>
+                  {l.active ? "Deactivate" : "Activate"}
+                </button>
+                <button className="underline text-red-600" onClick={() => deleteLink(l.id)}>
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+  );
+
+  if (view === "links") {
+    return (
+      <section className="space-y-4">
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <h1 className="font-display text-2xl">Payment Links</h1>
+          <div className="flex items-center gap-2">
+            <input className="input !py-1.5 w-56" placeholder="Search" value={linkQuery} onChange={(e) => setLinkQuery(e.target.value)} />
+            <button className="btn-primary" onClick={() => setShowNewLink((v) => !v)}>
+              + New Payment Link
+            </button>
+          </div>
+        </div>
+        <p className="text-sm text-neutral-500">Reusable branded payment pages for services, prints, or post session tips. Leave the amount empty to let the client enter it. Clients pay you directly with the manual methods you accept; you confirm each payment when it arrives.</p>
+        {showNewLink || links.length === 0 ? (
+          <div className="card p-4 grid sm:grid-cols-[1fr_1fr_120px_auto] gap-2 items-end">
+            <div>
+              <label className="label">Title</label>
+              <input className="input" placeholder="Session tip" value={nl.title} onChange={(e) => setNl({ ...nl, title: e.target.value })} />
+            </div>
+            <div>
+              <label className="label">Description</label>
+              <input className="input" value={nl.description} onChange={(e) => setNl({ ...nl, description: e.target.value })} />
+            </div>
+            <div>
+              <label className="label">Amount ($)</label>
+              <input className="input" placeholder="Open" value={nl.amount} onChange={(e) => setNl({ ...nl, amount: e.target.value })} />
+            </div>
+            <button className="btn-primary" disabled={!nl.title.trim()} onClick={createLink}>
+              Create link
+            </button>
+          </div>
+        ) : null}
+        {error ? <p className="text-sm text-red-600">{error}</p> : null}
+        {LinkList}
+      </section>
+    );
+  }
+
   return (
     <div className="space-y-8">
+      <div>
+        <h1 className="font-display text-2xl">Reports</h1>
+        <p className="text-sm text-neutral-500 mt-1">Payment Summary</p>
+      </div>
+      <PaymentSummaryPanel rows={rows} />
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-3 flex-wrap">
           <h2 className="font-display text-lg">Payments and income</h2>
@@ -237,60 +332,6 @@ export function PaymentsClient({ rows, outstandingCents, links, from, to }: { ro
               ))}
             </tbody>
           </table>
-        </div>
-      </section>
-
-      <PaymentSummaryPanel rows={rows} />
-
-      <section className="space-y-4">
-        <h2 className="font-display text-lg">Payment links</h2>
-        <p className="text-sm text-neutral-500">Reusable branded payment pages for services, prints, or post session tips. Leave the amount empty to let the client enter it.</p>
-        <div className="card p-4 grid sm:grid-cols-[1fr_1fr_120px_auto] gap-2 items-end">
-          <div>
-            <label className="label">Title</label>
-            <input className="input" placeholder="Session tip" value={nl.title} onChange={(e) => setNl({ ...nl, title: e.target.value })} />
-          </div>
-          <div>
-            <label className="label">Description</label>
-            <input className="input" value={nl.description} onChange={(e) => setNl({ ...nl, description: e.target.value })} />
-          </div>
-          <div>
-            <label className="label">Amount ($)</label>
-            <input className="input" placeholder="Open" value={nl.amount} onChange={(e) => setNl({ ...nl, amount: e.target.value })} />
-          </div>
-          <button className="btn-primary" disabled={!nl.title.trim()} onClick={createLink}>
-            Create link
-          </button>
-        </div>
-        {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        <div className="card divide-y divide-neutral-100">
-          {links.length === 0 ? <p className="text-sm text-neutral-500 p-4">No payment links yet.</p> : null}
-          {links.map((l) => (
-            <div key={l.id} className={`p-4 flex items-center justify-between gap-3 flex-wrap ${l.active ? "" : "opacity-60"}`}>
-              <div>
-                <p className="text-sm font-medium">
-                  {l.title} <span className="text-neutral-500 font-normal">· {l.amountCents ? money(l.amountCents) : "Client enters amount"}</span>
-                </p>
-                <p className="text-xs text-neutral-500">
-                  {l.payments} payment{l.payments === 1 ? "" : "s"} · {money(l.collectedCents)} collected
-                </p>
-              </div>
-              <div className="flex items-center gap-3 text-xs">
-                <button className="underline" onClick={() => navigator.clipboard.writeText(`${window.location.origin}/pay/link/${l.token}`)}>
-                  Copy link
-                </button>
-                <a className="underline" href={`/pay/link/${l.token}`} target="_blank" rel="noreferrer">
-                  Open ↗
-                </a>
-                <button className="underline" onClick={() => patchLink(l.id, { active: !l.active })}>
-                  {l.active ? "Deactivate" : "Activate"}
-                </button>
-                <button className="underline text-red-600" onClick={() => deleteLink(l.id)}>
-                  Delete
-                </button>
-              </div>
-            </div>
-          ))}
         </div>
       </section>
     </div>

@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/empty-state";
 import { MobileIcon } from "@/components/icons";
+import type { AppClient, Contact } from "./client-installs";
 
 type App = {
   id: string;
@@ -18,55 +20,31 @@ type App = {
   clients: AppClient[];
 };
 
-type AppClient = {
-  id: string;
-  slug: string;
-  clientName: string;
-  clientEmail: string;
-  greeting: string;
-  lastOpenedAt: string | null;
-};
-
-type Contact = { id: string; name: string; email: string };
-
+// GLE-218: Mobile Gallery Apps list (inventory §7a) with the Pixieset style
+// "CREATE NEW APP" dialog (§7c). Apps are built from a client gallery in
+// Pixora, so the dialog also asks which gallery to use.
 export default function MobileAppsClient({
   apps,
   collections,
   defaultEmail,
-  contacts = [],
   planInfo,
+  openCreate = false,
 }: {
   apps: App[];
   collections: { id: string; name: string }[];
   defaultEmail: string;
   contacts?: Contact[];
   planInfo?: { label: string; limit: number | null; used: number };
+  openCreate?: boolean;
 }) {
   const atLimit = !!planInfo && planInfo.limit !== null && planInfo.used >= planInfo.limit;
   const router = useRouter();
-  const [creating, setCreating] = useState(false);
-  const [collectionId, setCollectionId] = useState(collections[0]?.id ?? "");
-  const [appName, setAppName] = useState("");
-  const [accentColor, setAccentColor] = useState("#1c1c1c");
-  const [contactEmail, setContactEmail] = useState(defaultEmail);
-  const [contactPhone, setContactPhone] = useState("");
-  const [error, setError] = useState("");
+  const [creating, setCreating] = useState(openCreate && !atLimit);
+  const [query, setQuery] = useState("");
   const [copied, setCopied] = useState("");
 
-  async function create(e: FormEvent) {
-    e.preventDefault();
-    setError("");
-    const res = await fetch("/api/mobile-apps", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ collectionId, appName, accentColor, contactEmail, contactPhone }),
-    });
-    const json = await res.json().catch(() => ({}));
-    if (!res.ok) return setError(json.error || "Could not create");
-    setCreating(false);
-    setAppName("");
-    router.refresh();
-  }
+  const q = query.trim().toLowerCase();
+  const shown = q ? apps.filter((a) => a.appName.toLowerCase().includes(q) || a.collectionName.toLowerCase().includes(q)) : apps;
 
   async function toggle(a: App) {
     await fetch(`/api/mobile-apps/${a.id}`, {
@@ -78,7 +56,7 @@ export default function MobileAppsClient({
   }
 
   async function remove(id: string) {
-    if (!confirm("Delete this app link? The gallery itself is unaffected.")) return;
+    if (!confirm("Delete this app? The client gallery itself is unaffected.")) return;
     await fetch(`/api/mobile-apps/${id}`, { method: "DELETE" });
     router.refresh();
   }
@@ -93,226 +71,253 @@ export default function MobileAppsClient({
 
   return (
     <div>
-      <div className="flex items-start justify-between gap-4 mb-6">
-        <div>
-          <h1 className="text-2xl font-display">Mobile Gallery App</h1>
-          <p className="text-sm text-neutral-500 mt-1">
-            An installable, branded app page per collection and per client. Clients add it to their home screen with your logo, a personal greeting,
-            their cover photo, and one-tap contact buttons.
-          </p>
-        </div>
-        <button className="btn-primary shrink-0" onClick={() => setCreating((v) => !v)} disabled={collections.length === 0 || atLimit}>
-          + Create App
+      <div className="flex items-center justify-between gap-4 mb-6">
+        <h1 className="text-2xl font-display">Mobile Gallery Apps</h1>
+        <button className="btn-primary shrink-0" onClick={() => setCreating(true)} disabled={atLimit}>
+          + Create New
         </button>
       </div>
 
-      {planInfo ? (
-        <p className="text-xs text-neutral-500 mb-4">
-          {planInfo.label} plan: {planInfo.used} of {planInfo.limit === null ? "unlimited" : planInfo.limit} apps used.
-          {atLimit ? " You have reached your plan's app limit, delete an app or upgrade in Settings, Plan to add more." : ""}
-        </p>
-      ) : null}
-
-      {creating && (
-        <form onSubmit={create} className="card p-4 mb-6 grid md:grid-cols-2 gap-3 max-w-2xl">
-          <div>
-            <label className="label">Collection</label>
-            <select className="input" value={collectionId} onChange={(e) => setCollectionId(e.target.value)}>
-              {collections.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="label">App name (shown under the icon)</label>
-            <input className="input" value={appName} onChange={(e) => setAppName(e.target.value)} placeholder="Defaults to the collection name" />
-          </div>
-          <div>
-            <label className="label">Accent color</label>
-            <input type="color" className="input !p-1 h-10" value={accentColor} onChange={(e) => setAccentColor(e.target.value)} />
-          </div>
-          <div>
-            <label className="label">Contact email</label>
-            <input className="input" type="email" value={contactEmail} onChange={(e) => setContactEmail(e.target.value)} />
-          </div>
-          <div>
-            <label className="label">Contact phone (optional)</label>
-            <input className="input" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="+1 …" />
-          </div>
-          <div className="flex items-end justify-end gap-2">
-            {error && <p className="text-sm text-red-600 mr-auto">{error}</p>}
-            <button type="button" className="btn-secondary" onClick={() => setCreating(false)}>
-              Cancel
-            </button>
-            <button className="btn-primary">Create</button>
-          </div>
-        </form>
-      )}
+      <div className="flex flex-wrap items-center gap-4 mb-6">
+        <div className="relative w-full max-w-xs">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-4 w-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2">
+            <circle cx="9" cy="9" r="6" />
+            <path d="M13.5 13.5 17 17" strokeLinecap="round" />
+          </svg>
+          <input className="input !pl-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search apps" aria-label="Search apps" />
+        </div>
+        {planInfo ? (
+          <p className="text-xs text-neutral-500">
+            {planInfo.label} plan: {planInfo.used} of {planInfo.limit === null ? "unlimited" : planInfo.limit} apps used.
+            {atLimit ? " You have reached your plan's app limit, delete an app or upgrade in Settings, Plan to add more." : ""}
+          </p>
+        ) : null}
+      </div>
 
       {apps.length === 0 ? (
-        <EmptyState icon={MobileIcon} line="No apps yet. Create one from any collection to give clients a home-screen gallery." />
+        <EmptyState icon={MobileIcon} line="No apps yet. Create one from any client gallery to give clients a home-screen gallery." />
+      ) : shown.length === 0 ? (
+        <p className="text-sm text-neutral-500 py-10 text-center">No apps match &ldquo;{query}&rdquo;.</p>
       ) : (
-        <div className="grid md:grid-cols-2 gap-4">
-          {apps.map((a) => (
-            <div key={a.id} className={`card p-4 flex gap-4 ${a.enabled ? "" : "opacity-60"}`}>
-              <div
-                className="h-16 w-16 rounded-2xl overflow-hidden shrink-0 border"
-                style={{ borderColor: a.accentColor }}
-              >
-                {a.coverUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={a.coverUrl} alt="" className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full" style={{ background: a.accentColor }} />
-                )}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-medium text-sm truncate">{a.appName}</p>
-                <p className="text-xs text-neutral-400 truncate">{a.collectionName}</p>
-                <p className="text-xs text-neutral-500 mt-1 font-mono truncate">/app/{a.slug}</p>
-                <div className="flex flex-wrap gap-3 mt-2 text-xs">
-                  <a href={`/app/${a.slug}`} target="_blank" className="underline text-neutral-600">
-                    Open ↗
-                  </a>
-                  <button className="underline text-neutral-600" onClick={() => copy(a.slug)}>
-                    {copied === a.slug ? "Copied ✓" : "Copy link"}
-                  </button>
-                  <button className="underline text-neutral-600" onClick={() => toggle(a)}>
-                    {a.enabled ? "Disable" : "Enable"}
-                  </button>
-                  <button className="underline text-red-500" onClick={() => remove(a.id)}>
-                    Delete
-                  </button>
-                </div>
-                <ClientInstalls app={a} contacts={contacts} copy={copy} copied={copied} />
-              </div>
-            </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {shown.map((a) => (
+            <AppCard key={a.id} app={a} copied={copied} onCopy={copy} onToggle={toggle} onDelete={remove} />
           ))}
         </div>
+      )}
+
+      {creating && (
+        <CreateAppDialog
+          collections={collections}
+          defaultEmail={defaultEmail}
+          onClose={() => setCreating(false)}
+          onCreated={(id) => {
+            setCreating(false);
+            router.push(`/mobile-app/${id}`);
+            router.refresh();
+          }}
+        />
       )}
     </div>
   );
 }
 
-// Phase 5B: per client installs. Each client gets their own app link with a
-// personalised greeting and their own home screen install.
-function ClientInstalls({
-  app,
-  contacts,
-  copy,
+function AppCard({
+  app: a,
   copied,
+  onCopy,
+  onToggle,
+  onDelete,
 }: {
   app: App;
-  contacts: Contact[];
-  copy: (slug: string) => void;
   copied: string;
+  onCopy: (slug: string) => void;
+  onToggle: (a: App) => void;
+  onDelete: (id: string) => void;
 }) {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [contactId, setContactId] = useState("");
-  const [clientName, setClientName] = useState("");
-  const [clientEmail, setClientEmail] = useState("");
-  const [greeting, setGreeting] = useState("");
-  const [send, setSend] = useState(false);
-  const [msg, setMsg] = useState("");
-  const [error, setError] = useState("");
+  const [menu, setMenu] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const close = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setMenu(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, []);
 
-  async function add(e: FormEvent) {
+  return (
+    <div className={`group ${a.enabled ? "" : "opacity-60"}`}>
+      <Link href={`/mobile-app/${a.id}`} className="block aspect-[4/3] rounded-md overflow-hidden bg-neutral-100 border border-neutral-200">
+        {a.coverUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={a.coverUrl} alt="" className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform" />
+        ) : (
+          <div className="w-full h-full" style={{ background: a.accentColor }} />
+        )}
+      </Link>
+      <div className="flex items-start gap-2 mt-3">
+        <div className="flex-1 min-w-0">
+          <Link href={`/mobile-app/${a.id}`} className="block text-sm font-medium uppercase tracking-wide truncate hover:text-brand-700">
+            {a.appName}
+          </Link>
+          <p className="text-xs text-neutral-400 truncate">
+            {a.collectionName} · {a.enabled ? "Published" : "Unpublished"}
+            {a.clients.length ? ` · ${a.clients.length} client app${a.clients.length === 1 ? "" : "s"}` : ""}
+          </p>
+        </div>
+        <div className="relative" ref={ref}>
+          <button
+            type="button"
+            className="h-7 w-7 rounded hover:bg-neutral-100 text-neutral-500 flex items-center justify-center"
+            aria-label={`More actions for ${a.appName}`}
+            aria-haspopup="menu"
+            aria-expanded={menu}
+            onClick={() => setMenu((m) => !m)}
+          >
+            <span className="text-lg leading-none">⋯</span>
+          </button>
+          {menu && (
+            <div role="menu" className="absolute right-0 mt-1 w-44 rounded-lg border border-neutral-200 bg-white shadow-lift py-1 z-30 text-sm">
+              <Link href={`/mobile-app/${a.id}`} className="block px-4 py-2 hover:bg-neutral-50">
+                Edit
+              </Link>
+              <a href={`/app/${a.slug}`} target="_blank" className="block px-4 py-2 hover:bg-neutral-50">
+                Open app ↗
+              </a>
+              <button type="button" className="block w-full text-left px-4 py-2 hover:bg-neutral-50" onClick={() => onCopy(a.slug)}>
+                {copied === a.slug ? "Copied ✓" : "Copy link"}
+              </button>
+              <button
+                type="button"
+                className="block w-full text-left px-4 py-2 hover:bg-neutral-50"
+                onClick={() => {
+                  setMenu(false);
+                  onToggle(a);
+                }}
+              >
+                {a.enabled ? "Unpublish" : "Publish"}
+              </button>
+              <div className="h-px bg-neutral-100 my-1" />
+              <button
+                type="button"
+                className="block w-full text-left px-4 py-2 hover:bg-neutral-50 text-red-600"
+                onClick={() => {
+                  setMenu(false);
+                  onDelete(a.id);
+                }}
+              >
+                Delete
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function CreateAppDialog({
+  collections,
+  defaultEmail,
+  onClose,
+  onCreated,
+}: {
+  collections: { id: string; name: string }[];
+  defaultEmail: string;
+  onClose: () => void;
+  onCreated: (id: string) => void;
+}) {
+  const [appName, setAppName] = useState("");
+  const [eventDate, setEventDate] = useState("");
+  const [collectionId, setCollectionId] = useState(collections[0]?.id ?? "");
+  const [learnMore, setLearnMore] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  async function create(e: FormEvent) {
     e.preventDefault();
     setError("");
-    setMsg("");
-    const res = await fetch(`/api/mobile-apps/${app.id}/clients`, {
+    if (!collectionId) return setError("Choose the client gallery this app shows.");
+    setBusy(true);
+    // Event Date has no column on MobileApp yet, so it is not sent.
+    const res = await fetch("/api/mobile-apps", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ contactId, clientName, clientEmail, greeting, send }),
+      body: JSON.stringify({ collectionId, appName, contactEmail: defaultEmail }),
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) return setError(json.error || "Could not add the client");
-    setMsg(json.mail ? `Client added. Link email: ${json.mail}.` : "Client added.");
-    setContactId("");
-    setClientName("");
-    setClientEmail("");
-    setGreeting("");
-    router.refresh();
-  }
-
-  async function removeClient(id: string) {
-    if (!confirm("Remove this client's app link? Their installed icon stops opening.")) return;
-    await fetch(`/api/mobile-apps/${app.id}/clients/${id}`, { method: "DELETE" });
-    router.refresh();
+    setBusy(false);
+    if (!res.ok) return setError(json.error || "Could not create the app");
+    onCreated(json.id);
   }
 
   return (
-    <div className="mt-3 border-t border-neutral-100 pt-2">
-      <button className="text-xs text-neutral-500 underline" onClick={() => setOpen((v) => !v)}>
-        {app.clients.length} client app{app.clients.length === 1 ? "" : "s"} {open ? "▴" : "▾"}
-      </button>
-      {open && (
-        <div className="mt-2 space-y-2">
-          {app.clients.map((c) => (
-            <div key={c.id} className="text-xs flex items-center gap-2">
-              <span className="font-medium truncate">{c.clientName}</span>
-              <span className="text-neutral-400 truncate">
-                {c.lastOpenedAt ? `opened ${new Date(c.lastOpenedAt).toLocaleDateString()}` : "not opened yet"}
-              </span>
-              <span className="flex-1" />
-              <a href={`/app/${c.slug}`} target="_blank" className="underline text-neutral-600">
-                Open
-              </a>
-              <button className="underline text-neutral-600" onClick={() => copy(c.slug)}>
-                {copied === c.slug ? "Copied ✓" : "Copy"}
-              </button>
-              <button className="underline text-red-500" onClick={() => removeClient(c.id)}>
-                Remove
-              </button>
-            </div>
-          ))}
-          <form onSubmit={add} className="space-y-2 bg-neutral-50 rounded-md p-2">
-            <select
-              className="input !py-1 text-xs"
-              value={contactId}
-              onChange={(e) => {
-                setContactId(e.target.value);
-                const c = contacts.find((x) => x.id === e.target.value);
-                if (c) {
-                  setClientName(c.name);
-                  setClientEmail(c.email);
-                }
-              }}
-            >
-              <option value="">Pick a client from your contacts, or type below</option>
-              {contacts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                  {c.email ? ` (${c.email})` : ""}
-                </option>
-              ))}
-            </select>
-            <div className="grid grid-cols-2 gap-2">
-              <input className="input !py-1 text-xs" value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Client name" />
-              <input className="input !py-1 text-xs" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} placeholder="Client email" />
-            </div>
-            <input
-              className="input !py-1 text-xs"
-              value={greeting}
-              onChange={(e) => setGreeting(e.target.value)}
-              placeholder="Greeting, e.g. Hi {name}, thank you for a wonderful day!"
-            />
-            <div className="flex items-center gap-3">
-              <label className="flex items-center gap-1.5 text-xs text-neutral-600">
-                <input type="checkbox" checked={send} onChange={(e) => setSend(e.target.checked)} disabled={!clientEmail} />
-                Email the app link
-              </label>
-              <span className="flex-1" />
-              <button className="btn-secondary !py-1 text-xs">Add client</button>
-            </div>
-            {msg && <p className="text-xs text-emerald-600">{msg}</p>}
-            {error && <p className="text-xs text-red-600">{error}</p>}
-          </form>
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+      <form onSubmit={create} role="dialog" aria-modal="true" aria-labelledby="create-app-title" className="bg-white rounded-lg shadow-lift w-full max-w-md p-8">
+        <h2 id="create-app-title" className="text-center text-sm font-semibold tracking-[0.2em] text-neutral-900 mb-8">
+          CREATE NEW APP
+        </h2>
+
+        <label className="label" htmlFor="new-app-name">
+          Mobile Gallery App Name
+        </label>
+        <input id="new-app-name" className="input mb-5" autoFocus value={appName} onChange={(e) => setAppName(e.target.value)} placeholder="e.g. John & Jane" />
+
+        <label className="label" htmlFor="new-app-date">
+          Event Date
+        </label>
+        <input id="new-app-date" type="date" className="input" value={eventDate} onChange={(e) => setEventDate(e.target.value)} aria-describedby="new-app-date-note" />
+        <p id="new-app-date-note" className="text-xs text-neutral-400 mt-1 mb-5">
+          Pick a date (optional). Not saved yet, event dates are not stored on apps in Pixora.
+        </p>
+
+        <label className="label" htmlFor="new-app-gallery">
+          Client Gallery
+        </label>
+        {collections.length ? (
+          <select id="new-app-gallery" className="input" value={collectionId} onChange={(e) => setCollectionId(e.target.value)}>
+            {collections.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <p className="text-sm text-neutral-500">
+            Every gallery already has an app. <Link href="/collections" className="text-brand-600 underline">Create a client gallery</Link> first.
+          </p>
+        )}
+
+        <p className="text-sm text-neutral-500 mt-5">
+          Looking to create an app from a client gallery?{" "}
+          <button type="button" className="text-brand-600 hover:underline" onClick={() => setLearnMore((v) => !v)}>
+            Learn more
+          </button>
+        </p>
+        {learnMore && (
+          <p className="text-xs text-neutral-500 mt-2 bg-neutral-50 rounded p-3">
+            Each Mobile Gallery App shows the photos of one client gallery. Pick the gallery above, and the app uses its cover and photos. You can also
+            open a gallery and use its share options to send the app link.
+          </p>
+        )}
+
+        {error && <p className="text-sm text-red-600 mt-4">{error}</p>}
+
+        <div className="flex justify-end gap-3 mt-8">
+          <button type="button" className="btn-secondary" onClick={onClose}>
+            Cancel
+          </button>
+          <button className="btn-primary" disabled={busy || !collectionId}>
+            {busy ? "Creating…" : "Create"}
+          </button>
         </div>
-      )}
+      </form>
     </div>
   );
 }

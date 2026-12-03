@@ -13,7 +13,7 @@ export default async function MobileUploadPage({ params }: { params: { id: strin
   if (!user) redirect(`/login?next=/m/upload/${params.id}`);
   const collection = await db.collection.findFirst({
     where: { id: params.id, userId: user.id },
-    include: { sets: { orderBy: { order: "asc" }, include: { _count: { select: { photos: true } } } } },
+    include: { sets: { orderBy: { order: "asc" }, include: { _count: { select: { photos: { where: { deletedAt: null } } } } } } },
   });
   if (!collection) notFound();
   return (

@@ -21,7 +21,7 @@ export default async function CollectionLayout({
   const collection = await db.collection.findFirst({
     where: { id: params.id, userId: user.id },
     include: {
-      _count: { select: { photos: true } },
+      _count: { select: { photos: { where: { deletedAt: null } } } },
       registrations: { select: { email: true } },
       contact: { select: { id: true, name: true, email: true } },
     },

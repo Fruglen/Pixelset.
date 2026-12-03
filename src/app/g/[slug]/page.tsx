@@ -18,10 +18,14 @@ export const dynamic = "force-dynamic";
 // Final pass: the per gallery SEO toggle (Collection.seoIndexing) drives the
 // robots meta. Default in the replica is noindex until the photographer opts in.
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
-  const c = await db.collection.findUnique({ where: { slug: params.slug }, select: { name: true, seoIndexing: true } });
+  const c = await db.collection.findUnique({
+    where: { slug: params.slug },
+    select: { name: true, seoIndexing: true, user: { select: { galleryFaviconUrl: true } } },
+  });
   if (!c) return {};
   return {
     title: c.name,
+    ...(c.user.galleryFaviconUrl ? { icons: { icon: c.user.galleryFaviconUrl } } : {}),
     robots: c.seoIndexing ? { index: true, follow: true } : { index: false, follow: false },
   };
 }
@@ -42,6 +46,7 @@ export default async function GalleryPage({
         orderBy: { order: "asc" },
         include: {
           photos: {
+            where: { deletedAt: null },
             orderBy: { order: "asc" },
             // GLE-172: film chapters for the client player
             include: { chapters: { orderBy: { order: "asc" } } },
@@ -304,7 +309,7 @@ export default async function GalleryPage({
         variants: p.variants.map((v) => ({
           id: v.id,
           name: v.name,
-          priceCents: effectiveVariantPriceCents(p, v),
+          priceCents: effectiveVariantPriceCents(p, v, storeProfile.rounding),
         })),
         frames: parseFrames(p.frameOptions),
         includes:

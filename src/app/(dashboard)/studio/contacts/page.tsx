@@ -14,14 +14,19 @@ export default async function ContactsPage() {
   await syncGalleryContacts(user.id).catch(() => 0);
   await syncWebsiteLeads(user.id).catch(() => 0);
 
-  const contacts = await db.contact.findMany({
-    where: { userId: user.id },
-    include: { _count: { select: { bookings: true, invoices: true, notes: true } } },
-    orderBy: { name: "asc" },
-  });
+  const [contacts, forms] = await Promise.all([
+    db.contact.findMany({
+      where: { userId: user.id },
+      include: { _count: { select: { bookings: true, invoices: true, notes: true } } },
+      orderBy: { name: "asc" },
+    }),
+    // Run 3 wave C: Contact Forms section (Pixieset §6b) lists the lead forms.
+    db.leadForm.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, submissions: true, active: true } }),
+  ]);
 
   return (
     <ContactsClient
+      forms={forms}
       contacts={contacts.map((c) => ({
         id: c.id,
         name: c.name,

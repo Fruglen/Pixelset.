@@ -4,7 +4,6 @@ import { db } from "@/lib/db";
 import { getStoreProfile } from "@/lib/store";
 import { formatStoreMoney } from "@/lib/store-rates";
 import { formatDateTime } from "@/lib/utils";
-import { EmptyState } from "@/components/empty-state";
 import { StoreIcon } from "@/components/icons";
 
 export const dynamic = "force-dynamic";
@@ -17,13 +16,28 @@ const STATUS_STYLES: Record<string, string> = {
   CANCELLED: "bg-neutral-100 text-neutral-400",
 };
 
-export default async function OrdersPage({ searchParams }: { searchParams: { status?: string } }) {
+export default async function OrdersPage({ searchParams }: { searchParams: { status?: string; q?: string; email?: string } }) {
   const user = (await getCurrentUser())!;
   const filter = searchParams.status;
+  const q = (searchParams.q ?? "").trim();
+  const email = (searchParams.email ?? "").trim();
   const profile = await getStoreProfile(user.id);
   const fmtMoney = (c: number) => formatStoreMoney(c, profile.currency);
   const orders = await db.order.findMany({
-    where: { userId: user.id, ...(filter ? { status: filter } : {}) },
+    where: {
+      userId: user.id,
+      ...(filter ? { status: filter } : {}),
+      ...(email ? { customerEmail: { equals: email, mode: "insensitive" as const } } : {}),
+      ...(q
+        ? {
+            OR: [
+              { number: { contains: q, mode: "insensitive" as const } },
+              { customerName: { contains: q, mode: "insensitive" as const } },
+              { customerEmail: { contains: q, mode: "insensitive" as const } },
+            ],
+          }
+        : {}),
+    },
     include: { collection: true, items: true },
     orderBy: { createdAt: "desc" },
   });
@@ -32,14 +46,25 @@ export default async function OrdersPage({ searchParams }: { searchParams: { sta
 
   return (
     <div>
+      <form action="/store/orders" method="get" className="mb-3 max-w-sm">
+        {filter && <input type="hidden" name="status" value={filter} />}
+        <input
+          type="search"
+          name="q"
+          defaultValue={q}
+          placeholder="Search orders"
+          aria-label="Search orders"
+          className="input"
+        />
+      </form>
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        <Link href="/store/orders" className={`text-xs px-3 py-1.5 rounded-full border ${!filter ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}>
-          All
+        <Link href={q ? `/store/orders?q=${encodeURIComponent(q)}` : "/store/orders"} className={`text-xs px-3 py-1.5 rounded-full border ${!filter ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}>
+          All Orders
         </Link>
         {statuses.map((s) => (
           <Link
             key={s}
-            href={`/store/orders?status=${s}`}
+            href={`/store/orders?status=${s}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
             className={`text-xs px-3 py-1.5 rounded-full border ${filter === s ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}
           >
             {s.charAt(0) + s.slice(1).toLowerCase()}
@@ -47,17 +72,24 @@ export default async function OrdersPage({ searchParams }: { searchParams: { sta
         ))}
         <span className="flex-1" />
         <a href="/api/export?what=orders&format=csv" className="text-xs underline text-neutral-500">
-          Export CSV
+          Export
         </a>
       </div>
 
       {orders.length === 0 ? (
-        <EmptyState
-          icon={StoreIcon}
-          line={filter ? "No orders with this status." : "No orders yet. Orders appear here when clients buy from a gallery storefront."}
-          ctaLabel="View galleries"
-          ctaHref="/collections"
-        />
+        filter || q || email ? (
+          <p className="text-sm text-neutral-400 py-8 text-center">No orders match your search or filter.</p>
+        ) : (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-neutral-300 bg-white/60 px-6 py-12 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+              <StoreIcon className="h-6 w-6" />
+            </span>
+            <h3 className="mt-4 text-lg font-medium text-neutral-900">Your orders will show here</h3>
+            <p className="mt-2 max-w-md text-sm text-neutral-500">
+              This is where you can view all the orders placed from your collections. You can search by order #, customer name or filter by order status.
+            </p>
+          </div>
+        )
       ) : (
         <div className="card divide-y divide-neutral-100">
           {orders.map((o) => (

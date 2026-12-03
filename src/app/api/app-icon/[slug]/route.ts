@@ -10,7 +10,7 @@ export const runtime = "nodejs";
 export async function GET(req: NextRequest, { params }: { params: { slug: string } }) {
   const app = await db.mobileApp.findUnique({
     where: { slug: params.slug },
-    include: { collection: { include: { photos: { orderBy: { order: "asc" } } } } },
+    include: { collection: { include: { photos: { where: { deletedAt: null }, orderBy: { order: "asc" } } } } },
   });
   if (!app || !app.enabled) return NextResponse.json({ error: "Not found" }, { status: 404 });
 

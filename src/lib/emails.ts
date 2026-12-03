@@ -151,6 +151,184 @@ We've reserved {{session_type}} on {{session_date}} for you. To confirm it, plea
 {{business_name}}`,
     tokens: ["{{client_name}}", "{{session_type}}", "{{session_date}}", "{{booking_link}}", "{{business_name}}"],
   },
+  // GLE-192: Booking confirmation emails
+  {
+    key: "BOOKING_CONFIRMATION",
+    name: "Booking confirmed",
+    description: "Sent when a session is booked and confirmed.",
+    subject: "Booking confirmed: {{session_type}} on {{session_date}}",
+    body: `Hi {{client_name}},
+
+Your booking is confirmed.
+
+Session: {{session_type}}
+When: {{session_date}}
+Where: {{session_location}}
+Total: {{session_price}}
+Paid at booking: {{retainer}}
+
+Manage your booking: {{booking_link}}
+
+We're looking forward to seeing you.
+
+{{business_name}}`,
+    tokens: ["{{client_name}}", "{{session_type}}", "{{session_date}}", "{{session_location}}", "{{session_price}}", "{{retainer}}", "{{booking_link}}", "{{business_name}}"],
+  },
+  {
+    key: "BOOKING_WAITLIST",
+    name: "Added to waitlist",
+    description: "Sent when a client is added to the waitlist for a session.",
+    subject: "You're on the waitlist: {{session_type}}",
+    body: `Hi {{client_name}},
+
+You're on the waitlist for {{session_type}} on {{session_date}}. We'll contact you as soon as a spot opens up.
+
+{{business_name}}`,
+    tokens: ["{{client_name}}", "{{session_type}}", "{{session_date}}", "{{business_name}}"],
+  },
+  {
+    key: "BOOKING_REQUEST_RECEIVED",
+    name: "Booking request received",
+    description: "Sent when a booking request requires manual approval.",
+    subject: "Booking request received: {{session_type}} on {{session_date}}",
+    body: `Hi {{client_name}},
+
+Thanks for your request for {{session_type}} on {{session_date}}. We review every booking personally and will email you as soon as it is approved, with the next steps.
+
+{{business_name}}`,
+    tokens: ["{{client_name}}", "{{session_type}}", "{{session_date}}", "{{business_name}}"],
+  },
+  // GLE-194: Gallery automation templates
+  {
+    key: "GALLERY_READY",
+    name: "Gallery ready notification",
+    description: "Sent when a gallery is delivered to the client.",
+    subject: "Your gallery {{gallery_name}} is ready",
+    body: `Hi {{client_name}},
+
+Your photos are ready to view, favorite, and download here: {{gallery_link}}
+
+Thank you for choosing {{business_name}}.`,
+    tokens: ["{{client_name}}", "{{gallery_name}}", "{{gallery_link}}", "{{business_name}}"],
+  },
+  {
+    key: "THANK_YOU",
+    name: "Thank you and review request",
+    description: "Sent after gallery delivery to thank the client and request a review.",
+    subject: "Thank you from {{business_name}}",
+    body: `Hi {{client_name}},
+
+I hope you are loving your photos from {{gallery_name}}. If you have a minute, a short review means the world to a small studio. Just reply to this email with a few words.
+
+{{business_name}}`,
+    tokens: ["{{client_name}}", "{{gallery_name}}", "{{business_name}}"],
+  },
+  {
+    key: "PRINT_OFFER",
+    name: "Prints and albums offer",
+    description: "Sent after gallery delivery to offer print products.",
+    subject: "Prints and albums from {{gallery_name}}",
+    body: `Hi {{client_name}},
+
+Your favorite images deserve to be printed. You can order prints, canvases, and albums straight from your gallery: {{gallery_link}}
+
+{{business_name}}`,
+    tokens: ["{{client_name}}", "{{gallery_name}}", "{{gallery_link}}", "{{business_name}}"],
+  },
+  {
+    key: "INVOICE_SENT",
+    name: "Invoice sent notification",
+    description: "Sent when an invoice is sent to a client.",
+    subject: "Invoice {{invoice_number}} from {{business_name}}",
+    body: `Hi {{client_name}},
+
+Invoice {{invoice_number}}{{invoice_title}} for {{invoice_amount}} is ready. You can view and pay it securely here:
+
+{{payment_link}}
+{{due_date}}
+Thank you!
+{{business_name}}`,
+    tokens: ["{{client_name}}", "{{invoice_number}}", "{{invoice_title}}", "{{invoice_amount}}", "{{payment_link}}", "{{due_date}}", "{{business_name}}"],
+  },
+];
+
+// Run 3 wave A (GLE-211): the rest of the Client Gallery email template set,
+// editable from Client Gallery > Settings > Email Templates.
+DEFAULT_TEMPLATES.push(
+  {
+    key: "GALLERY_EXPIRED",
+    name: "Collection expiration",
+    description: "For the day a collection expires.",
+    subject: "Your gallery “{{gallery_name}}” has expired",
+    body: `Hi {{client_name}},
+
+Your gallery “{{gallery_name}}” has now expired and is no longer available online. Reply to this email if you need more time.
+
+{{business_name}}`,
+    tokens: ["{{client_name}}", "{{gallery_name}}", "{{business_name}}"],
+  },
+  {
+    key: "GALLERY_NEW_COMMENT",
+    name: "New comment",
+    description: "For when a guest comments on a photo.",
+    subject: "New comment on {{gallery_name}}",
+    body: `A guest left a new comment on a photo in {{gallery_name}}.
+
+View it here: {{gallery_link}}`,
+    tokens: ["{{gallery_name}}", "{{gallery_link}}", "{{business_name}}"],
+  },
+  {
+    key: "GALLERY_NEW_FAVORITE",
+    name: "New favorite",
+    description: "For when a guest favorites photos.",
+    subject: "New favorites in {{gallery_name}}",
+    body: `A guest added favorites in {{gallery_name}}.
+
+View them here: {{gallery_link}}`,
+    tokens: ["{{gallery_name}}", "{{gallery_link}}", "{{business_name}}"],
+  },
+  {
+    key: "GALLERY_NEW_ORDER",
+    name: "New order",
+    description: "For when a guest places a store order from a collection.",
+    subject: "New order from {{gallery_name}}",
+    body: `A new order was placed from {{gallery_name}}.
+
+Open your store orders to review it.`,
+    tokens: ["{{gallery_name}}", "{{gallery_link}}", "{{business_name}}"],
+  },
+  {
+    key: "GALLERY_NEW_DOWNLOAD",
+    name: "New download",
+    description: "For when a guest downloads photos.",
+    subject: "New download from {{gallery_name}}",
+    body: `A guest downloaded photos from {{gallery_name}}.
+
+View the activity here: {{gallery_link}}`,
+    tokens: ["{{gallery_name}}", "{{gallery_link}}", "{{business_name}}"],
+  },
+  {
+    key: "GALLERY_NEW_REGISTRATION",
+    name: "New registration",
+    description: "For when a guest registers their email to view a collection.",
+    subject: "New registration on {{gallery_name}}",
+    body: `A guest registered their email to view {{gallery_name}}.
+
+View the activity here: {{gallery_link}}`,
+    tokens: ["{{gallery_name}}", "{{gallery_link}}", "{{business_name}}"],
+  }
+);
+
+/** Client Gallery > Settings > Email Templates, in Pixieset order. */
+export const GALLERY_EMAIL_TEMPLATE_ROWS: { key: string; label: string }[] = [
+  { key: "GALLERY_READY", label: "Collection Published" },
+  { key: "GALLERY_EXPIRY", label: "Collection Expiration Reminder" },
+  { key: "GALLERY_EXPIRED", label: "Collection Expiration" },
+  { key: "GALLERY_NEW_COMMENT", label: "New Comment" },
+  { key: "GALLERY_NEW_FAVORITE", label: "New Favorite" },
+  { key: "GALLERY_NEW_ORDER", label: "New Order" },
+  { key: "GALLERY_NEW_DOWNLOAD", label: "New Download" },
+  { key: "GALLERY_NEW_REGISTRATION", label: "New Registration" },
 ];
 
 export function defaultTemplate(key: string): EmailTemplateDef | undefined {

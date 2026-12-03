@@ -23,6 +23,7 @@ model User {
   timezone          String  @default("America/Chicago") // IANA zone used for 11:59pm expiry
   locale            String  @default("auto") // dashboard language: auto | en | es | pt
   galleryGaId       String  @default("") // Google Analytics measurement id for galleries
+  galleryFbPixelId  String  @default("") // Run 3 wave C: Facebook Pixel id for galleries
   galleryHomeSlug   String? @unique // public gallery homepage /gh/[slug]
   galleryHomeTitle  String  @default("")
   watermarkMode     String  @default("text") // text | image
@@ -46,7 +47,14 @@ model User {
   galleryDomainStatus String @default("NONE") // NONE | PENDING | VERIFIED | FAILED
   galleryDomainNote String  @default("")
   galleryDefaultPresetId String @default("") // preset applied to new collections
+  // Run 3 wave A (GLE-211/210): gallery favicon + marketing settings with no other home
+  galleryFaviconUrl      String @default("")
+  marketingWebsite       String @default("")
+  marketingUnsubscribeMsg String @default("")
   setupDismissed    String  @default("") // csv of dismissed onboarding checklists: studio,website
+  // GLE-217: Workspace Profile extras with no other column, and notification toggles
+  businessProfile   Json?
+  notificationPrefs Json?
   createdAt     DateTime     @default(now())
   sessions      Session[]
   collections   Collection[]
@@ -128,6 +136,8 @@ model Collection {
   eventDate DateTime?
   // DRAFT | PRERELEASE | PUBLISHED  (expiry computed from expiresAt)
   status    String    @default("DRAFT")
+  // GLE-203: soft-delete for trash functionality (null = not deleted)
+  deletedAt DateTime?
 
   // Design
   coverStyle    String  @default("classic")
@@ -255,6 +265,8 @@ model Photo {
   // GLE-175: per-film download switch (videos only). The collection-level
   // videoDownloadEnabled still gates all films; this disables one film.
   downloadDisabled Boolean @default(false)
+  // GLE-213: soft-delete for Trash > Photos (null = live)
+  deletedAt    DateTime?
   createdAt    DateTime   @default(now())
   favorites    Favorite[]
   comments     Comment[]
@@ -1029,7 +1041,11 @@ model StoreProfile {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   whiteLabelPackaging Boolean @default(false)
-
+  // Run 3 wave D: Pixieset Store Settings residual sections
+  orderDelayHours Int     @default(6)
+  maintainMarkup  Boolean @default(true)
+  rounding        String  @default(".00") // .00 | .50 | .99 (markup-derived prices)
+  giftCardSharing String  @default("Email") // Email | Link
 }
 
 model PriceSheet {

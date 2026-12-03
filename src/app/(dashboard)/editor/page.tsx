@@ -31,7 +31,7 @@ export default async function EditorPage() {
       // the RAW file is never touched); RAW files without a preview and
       // videos stay out.
       photos: {
-        where: { OR: [{ mediaType: "IMAGE" }, { mediaType: "RAW", posterUrl: { not: "" } }] },
+        where: { deletedAt: null, OR: [{ mediaType: "IMAGE" }, { mediaType: "RAW", posterUrl: { not: "" } }] },
         orderBy: { order: "asc" },
         select: { id: true, url: true, filename: true, setId: true, mediaType: true, posterUrl: true },
       },

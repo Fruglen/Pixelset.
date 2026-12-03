@@ -6,7 +6,7 @@ import { ContractsClient } from "./contracts-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function ContractsPage() {
+export default async function ContractsPage({ searchParams }: { searchParams: { new?: string; newTemplate?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   await applyScheduledSends(user.id);
@@ -28,6 +28,8 @@ export default async function ContractsPage() {
 
   return (
     <ContractsClient
+      openNew={searchParams.new === "1"}
+      openNewTemplate={searchParams.newTemplate === "1"}
       templates={templates.map((t) => ({
         id: t.id,
         name: t.name,
@@ -44,7 +46,7 @@ export default async function ContractsPage() {
         signedAt: c.signedAt?.toISOString() ?? "",
       }))}
       contacts={contacts.map((c) => ({ id: c.id, name: c.name }))}
-      sessionTypes={sessionTypes.map((t) => ({ id: t.id, name: t.name }))}
+      sessionTypes={sessionTypes.map((t) => ({ id: t.id, name: t.name, contractTemplateId: t.contractTemplateId }))}
     />
   );
 }

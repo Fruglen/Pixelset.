@@ -13,7 +13,7 @@ export default async function SettingsTab({ params }: { params: { id: string } }
   const collection = await db.collection.findFirst({
     where: { id: params.id, userId: user.id },
     include: {
-      photos: { orderBy: { order: "asc" }, select: { id: true, url: true, mediaType: true, posterUrl: true } },
+      photos: { where: { deletedAt: null }, orderBy: { order: "asc" }, select: { id: true, url: true, mediaType: true, posterUrl: true } },
       sets: { orderBy: { order: "asc" }, select: { id: true, name: true, clientExclusive: true } },
     },
   });

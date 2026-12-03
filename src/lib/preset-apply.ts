@@ -16,6 +16,9 @@ export function presetSettingsData(parsed: Record<string, unknown>): {
   for (const field of PRESET_FIELDS) {
     if (field in parsed) data[field] = parsed[field];
   }
+  // Default price sheet is only applied at collection creation (where the
+  // sheet's existence is checked), never when re-applying to a collection.
+  delete data.priceSheetId;
   const changes: string[] = ["preset settings applied"];
   if (data.pinEnabled) {
     data.downloadPin = generatePin();

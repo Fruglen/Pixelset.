@@ -11,7 +11,7 @@ export default async function PhotosTab({ params }: { params: { id: string } }) 
   const collection = await db.collection.findFirst({
     where: { id: params.id, userId: user.id },
     include: {
-      sets: { orderBy: { order: "asc" }, include: { photos: { orderBy: { order: "asc" } } } },
+      sets: { orderBy: { order: "asc" }, include: { photos: { where: { deletedAt: null }, orderBy: { order: "asc" } } } },
       quickShares: { orderBy: { createdAt: "desc" } },
       invites: { orderBy: { createdAt: "desc" }, take: 5 },
     },

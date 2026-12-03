@@ -339,7 +339,7 @@ export async function RenderBlock({ block, ctx }: { block: Block; ctx: SiteCtx }
       if (!slug) return null;
       const collection = await db.collection.findFirst({
         where: { slug, userId: ctx.userId },
-        include: { photos: { where: { isPrivate: false }, orderBy: { order: "asc" }, include: { set: { select: { clientExclusive: true } } } } },
+        include: { photos: { where: { deletedAt: null, isPrivate: false }, orderBy: { order: "asc" }, include: { set: { select: { clientExclusive: true } } } } },
       });
       if (!collection) return null;
       const photos = collection.photos.filter((ph) => !ph.set.clientExclusive).slice(0, num(p.count, 6));
@@ -725,7 +725,7 @@ export async function RenderBlock({ block, ctx }: { block: Block; ctx: SiteCtx }
           ...(which === "homepage" ? { showOnHomepage: true } : {}),
           ...(which === "chosen" ? { slug: { in: chosen.length ? chosen : ["__none__"] } } : {}),
         },
-        include: { photos: { where: { isPrivate: false }, orderBy: { order: "asc" }, take: 12 } },
+        include: { photos: { where: { deletedAt: null, isPrivate: false }, orderBy: { order: "asc" }, take: 12 } },
         orderBy: sort === "name" ? { name: "asc" } : sort === "created" ? { createdAt: "desc" } : { eventDate: "desc" },
       });
       const live = collections.filter((c) => !isExpired(c.expiresAt)).slice(0, Math.min(200, num(p.count, 24)));

@@ -1,27 +1,42 @@
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import CollectionsClient from "./collections-client";
-import { GallerySubnav } from "./subnav";
 import { processExpiryReminders } from "@/lib/expiry-reminders";
+import { loadGalleryDefaults } from "@/lib/gallery-prefs-server";
 
 export const dynamic = "force-dynamic";
+
+// GLE-201: Collections page in the new gallery shell.
+// Empty state: Pixieset-style "Create beautiful photo collections in 3 steps"
+// List state: filter bar + cards
 
 export default async function CollectionsPage() {
   const user = (await getCurrentUser())!;
   // Phase 5B: due expiry reminder emails go out lazily when the dashboard loads.
   await processExpiryReminders(user.id).catch(() => []);
-  const [collections, folders, presets] = await Promise.all([
+  const [collections, folders, presets, favoriteLists, defaults] = await Promise.all([
     db.collection.findMany({
-      where: { userId: user.id },
+      where: {
+        userId: user.id,
+        deletedAt: null, // GLE-203: exclude soft-deleted collections
+      },
       orderBy: { createdAt: "desc" },
       include: {
-        _count: { select: { photos: true } },
-        photos: { take: 1, orderBy: { order: "asc" } },
+        _count: { select: { photos: { where: { deletedAt: null } }, downloadLogs: true, comments: true } },
+        photos: { where: { deletedAt: null }, take: 1, orderBy: { order: "asc" } },
       },
     }),
     db.folder.findMany({ where: { userId: user.id }, orderBy: { name: "asc" } }),
     db.preset.findMany({ where: { userId: user.id }, orderBy: { name: "asc" } }),
+    // Run 3 wave C: favorites per collection for the card counts row.
+    db.favoriteList.findMany({
+      where: { collection: { userId: user.id, deletedAt: null } },
+      select: { collectionId: true, _count: { select: { favorites: true } } },
+    }),
+    loadGalleryDefaults(user),
   ]);
+  const favoritesBy = new Map<string, number>();
+  for (const l of favoriteLists) favoritesBy.set(l.collectionId, (favoritesBy.get(l.collectionId) ?? 0) + l._count.favorites);
 
   const items = collections.map((c) => ({
     id: c.id,
@@ -33,18 +48,21 @@ export default async function CollectionsPage() {
     eventDate: c.eventDate ? c.eventDate.toISOString() : null,
     expiresAt: c.expiresAt ? c.expiresAt.toISOString() : null,
     photoCount: c._count.photos,
+    downloadCount: c._count.downloadLogs,
+    favoriteCount: favoritesBy.get(c.id) ?? 0,
+    commentCount: c._count.comments,
+    createdAt: c.createdAt.toISOString(),
+    updatedAt: c.updatedAt.toISOString(),
     cover: c.photos[0]?.url ?? "",
   }));
 
   return (
-    <>
-    <GallerySubnav />
     <CollectionsClient
       defaultPresetId={user.galleryDefaultPresetId}
+      initialSort={defaults.collectionSort}
       collections={items}
       folders={folders.map((f) => ({ id: f.id, name: f.name, slug: f.slug, isPublic: f.isPublic }))}
       presets={presets.map((p) => ({ id: p.id, name: p.name }))}
     />
-    </>
   );
 }

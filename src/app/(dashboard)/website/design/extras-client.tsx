@@ -29,7 +29,7 @@ export function AnimationSettings({ initial }: { initial: { style: string; speed
     setSpeed(nextSpeed);
   }
   return (
-    <section className="mt-10">
+    <section id="animations" className="mt-10 scroll-mt-24">
       <h2 className="font-medium">Motion</h2>
       <p className="text-sm text-neutral-500 mt-1 mb-4">
         How sections of your site appear as visitors scroll. Applied across the whole site; reduced motion preferences are always respected.

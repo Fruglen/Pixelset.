@@ -11,17 +11,53 @@ interface TemplateCard {
   name: string;
   tagline: string;
   desc: string;
+  family: string;
   palette: { bg: string; text: string; accent: string; muted: string };
 }
 
-export function CreateWebsite({ templates, defaultName }: { templates: TemplateCard[]; defaultName: string }) {
+interface TemplateFamily {
+  id: string;
+  name: string;
+  desc: string;
+}
+
+// GLE-196: Live preview iframe wrapper with CSS scaling
+function TemplatePreview({ templateId }: { templateId: string }) {
+  return (
+    <div className="relative w-full h-48 overflow-hidden bg-neutral-100 rounded-lg">
+      <iframe
+        src={`/preview-template/${templateId}`}
+        className="absolute top-0 left-0 w-[1280px] h-[800px] origin-top-left pointer-events-none border-0"
+        style={{ transform: "scale(0.16)" }}
+        loading="lazy"
+        title={`Preview of ${templateId} template`}
+      />
+    </div>
+  );
+}
+
+// GLE-206: Template gallery entry with category filters
+export function CreateWebsite({
+  templates,
+  families,
+  defaultName
+}: {
+  templates: TemplateCard[];
+  families: TemplateFamily[];
+  defaultName: string
+}) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
+  const [category, setCategory] = useState<string>("all");
   const [templateId, setTemplateId] = useState(templates[1]?.id ?? templates[0]?.id ?? "vienna");
   const [name, setName] = useState(defaultName);
   const [slug, setSlug] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+
+  const filteredTemplates = category === "all"
+    ? templates
+    : templates.filter(t => t.family === category);
 
   async function create() {
     setBusy(true);
@@ -42,71 +78,105 @@ export function CreateWebsite({ templates, defaultName }: { templates: TemplateC
 
   return (
     <div>
-      <h1 className="text-2xl font-display">Build your website</h1>
-      <p className="text-sm text-neutral-500 mt-1 mb-8 max-w-2xl">
-        Pick a template to start from, each is a full site (Home, Portfolio, About, Experience, Pricing,
-        Reviews, Blog, Contact and a Client Area) with its own fonts and palette. You can switch templates
-        any time; your blog posts always come along.
-      </p>
+      {/* Header */}
+      <div className="text-center mb-10">
+        <h1 className="text-3xl font-sans font-medium text-neutral-900">Choose a template</h1>
+        <p className="text-neutral-500 mt-2 max-w-lg mx-auto">
+          Start with a professionally designed template. Customize it with your photos, colors, and content.
+        </p>
+      </div>
 
       {step === 1 ? (
         <>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {templates.map((t) => (
+          {/* Category filter */}
+          <div className="flex justify-center gap-2 mb-8">
+            <button
+              onClick={() => setCategory("all")}
+              className={`px-4 py-2 text-sm rounded-full transition-colors ${
+                category === "all"
+                  ? "bg-neutral-900 text-white"
+                  : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+              }`}
+            >
+              All templates
+            </button>
+            {families.map((f) => (
+              <button
+                key={f.id}
+                onClick={() => setCategory(f.id)}
+                className={`px-4 py-2 text-sm rounded-full transition-colors ${
+                  category === f.id
+                    ? "bg-neutral-900 text-white"
+                    : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+                }`}
+              >
+                {f.name}
+              </button>
+            ))}
+          </div>
+
+          {/* Template grid */}
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredTemplates.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTemplateId(t.id)}
-                className={`card text-left overflow-hidden transition-shadow hover:shadow-md ${templateId === t.id ? "ring-2 ring-neutral-900" : ""}`}
+                className={`text-left transition-all hover:scale-[1.02] ${
+                  templateId === t.id ? "ring-2 ring-brand-500 ring-offset-2 rounded-xl" : ""
+                }`}
               >
-                <div className="h-28 flex flex-col items-center justify-center" style={{ background: t.palette.bg, color: t.palette.text }}>
-                  <span className="font-display text-xl">{t.name}</span>
-                  <span className="text-[10px] uppercase tracking-[0.2em] mt-1" style={{ color: t.palette.accent }}>
-                    {t.tagline}
-                  </span>
-                </div>
-                <div className="p-3 border-t border-neutral-100">
-                  <div className="flex gap-1.5 mb-2">
-                    {[t.palette.bg, t.palette.muted, t.palette.accent, t.palette.text].map((c, i) => (
-                      <span key={i} className="w-4 h-4 rounded-full border border-neutral-200" style={{ background: c }} />
-                    ))}
+                <TemplatePreview templateId={t.id} />
+                <div className="pt-3">
+                  <div className="flex items-center justify-between mb-1">
+                    <span className="font-medium text-neutral-900">{t.name}</span>
+                    <div className="flex gap-1">
+                      {[t.palette.bg, t.palette.muted, t.palette.accent, t.palette.text].map((c, i) => (
+                        <span key={i} className="w-3 h-3 rounded-full border border-neutral-200" style={{ background: c }} />
+                      ))}
+                    </div>
                   </div>
-                  <p className="text-xs text-neutral-500">{t.desc}</p>
+                  <p className="text-xs text-neutral-500">{t.tagline}</p>
                 </div>
               </button>
             ))}
           </div>
-          <div className="mt-6">
-            <button className="btn-primary" onClick={() => setStep(2)}>
-              Continue with {templates.find((t) => t.id === templateId)?.name}
+
+          {/* Continue button */}
+          <div className="mt-10 text-center">
+            <button className="btn-primary px-8 py-3 text-base" onClick={() => setStep(2)}>
+              Use {templates.find((t) => t.id === templateId)?.name ?? "this template"}
             </button>
           </div>
         </>
       ) : (
-        <div className="card p-6 max-w-lg">
-          <div className="space-y-4">
-            <div>
-              <label className="label">Site name (shown as your logo)</label>
-              <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
-            </div>
-            <div>
-              <label className="label">Free web address</label>
-              <div className="flex items-center gap-2">
-                <input
-                  className="input"
-                  placeholder={name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
-                  value={slug}
-                  onChange={(e) => setSlug(e.target.value)}
-                />
-                <span className="text-sm text-neutral-500 whitespace-nowrap">.mypixelset.com</span>
+        <div className="max-w-md mx-auto">
+          <div className="bg-white border border-neutral-200 rounded-xl p-6">
+            <h2 className="text-lg font-medium text-neutral-900 mb-4">Set up your website</h2>
+            <div className="space-y-4">
+              <div>
+                <label className="label">Site name (shown as your logo)</label>
+                <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
               </div>
-              <p className="text-xs text-neutral-400 mt-1">Served at /site/&lt;address&gt;, you can add a custom domain later in Settings.</p>
-            </div>
-            {error ? <p className="text-sm text-red-600">{error}</p> : null}
-            <div className="flex gap-3">
-              <button className="btn-secondary" onClick={() => setStep(1)}>Back</button>
-              <button className="btn-primary" disabled={busy || !name.trim()} onClick={create}>
-                {busy ? "Creating…" : "Create website"}
-              </button>
+              <div>
+                <label className="label">Web address</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    className="input"
+                    placeholder={name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
+                    value={slug}
+                    onChange={(e) => setSlug(e.target.value)}
+                  />
+                  <span className="text-sm text-neutral-500 whitespace-nowrap">.mypixelset.com</span>
+                </div>
+                <p className="text-xs text-neutral-400 mt-1">You can add a custom domain later in Settings.</p>
+              </div>
+              {error ? <p className="text-sm text-red-600">{error}</p> : null}
+              <div className="flex gap-3 pt-2">
+                <button className="btn-secondary flex-1" onClick={() => setStep(1)}>Back</button>
+                <button className="btn-primary flex-1" disabled={busy || !name.trim()} onClick={create}>
+                  {busy ? "Creating…" : "Create website"}
+                </button>
+              </div>
             </div>
           </div>
         </div>

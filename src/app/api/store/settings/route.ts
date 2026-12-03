@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
 import { getStoreProfile } from "@/lib/store";
-import { STORE_CURRENCIES } from "@/lib/store-rates";
+import { STORE_CURRENCIES, STORE_ROUNDINGS } from "@/lib/store-rates";
 
 export async function PATCH(req: NextRequest) {
   const user = await getCurrentUser();
@@ -42,6 +42,11 @@ export async function PATCH(req: NextRequest) {
       .filter((x: string) => /^[A-Z]{2}-[A-Z]{2}$/.test(x))
       .join(",");
   }
+  // Run 3 wave D: Order delay / Maintain markup / Rounding / Gift card sharing
+  if ("orderDelayHours" in body) data.orderDelayHours = Math.min(168, Math.max(0, Math.round(Number(body.orderDelayHours) || 0)));
+  if (typeof body.maintainMarkup === "boolean") data.maintainMarkup = body.maintainMarkup;
+  if (typeof body.rounding === "string" && (STORE_ROUNDINGS as readonly string[]).includes(body.rounding)) data.rounding = body.rounding;
+  if (body.giftCardSharing === "Email" || body.giftCardSharing === "Link") data.giftCardSharing = body.giftCardSharing;
   const card = typeof data.cardPayments === "boolean" ? data.cardPayments : profile.cardPayments;
   const offline = typeof data.offlinePayments === "boolean" ? data.offlinePayments : profile.offlinePayments;
   if (!card && !offline) return NextResponse.json({ error: "Keep at least one payment method switched on" }, { status: 400 });

@@ -16,7 +16,7 @@ async function load(slug: string) {
   const collections = await db.collection.findMany({
     where: { folderId: folder.id, status: "PUBLISHED" },
     orderBy: { createdAt: "desc" },
-    include: { photos: { take: 1, orderBy: { order: "asc" } }, _count: { select: { photos: true } } },
+    include: { photos: { take: 1, orderBy: { order: "asc" } }, _count: { select: { photos: { where: { deletedAt: null } } } } },
   });
   return { folder, user: folder.user, collections: collections.filter((c) => !isExpired(c.expiresAt)) };
 }

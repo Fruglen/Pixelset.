@@ -363,8 +363,9 @@ export const TEMPLATES: TemplateDef[] = [
     fontTheme: "modern",
     headerStyle: "minimal",
     pages: () => {
+      // GLE-197: Onyx uses slideshow hero + masonry gallery for structural distinctness from Berlin
       const c: TplConfig = {
-        hue: 44, studio: "Onyx Atelier", voiceHeading: "Shot in the dark", voiceSub: "Editorial portraits and weddings with cinematic nerve.", galleryStyle: "grid",
+        hue: 44, studio: "Onyx Atelier", voiceHeading: "Shot in the dark", voiceSub: "Editorial portraits and weddings with cinematic nerve.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "Trained in the studio, loose in the wild",
           aboutBody: "Commercial lighting chops, documentary instincts. The work lives where flash meets dusk, receptions, stages, city nights.\n\nSelect commissions only.",
@@ -375,7 +376,7 @@ export const TEMPLATES: TemplateDef[] = [
       return standardPages(c, [
         b("slideshow", { slides: imgs(c.hue, "photo", ["Noir I", "Noir II", "Noir III"], 2000, 1250).map((s) => ({ image: s.url, imageAlt: s.alt, caption: "" })), heading: "Shot in the dark", height: "full" }),
         b("heading", { kicker: "Onyx Atelier", heading: "Cinematic by design", intro: "Editorial portraits, after-dark weddings, stage and studio work.", align: "center" }),
-        b("galleryGrid", { images: imgs(c.hue, "photo", ["Frame 01", "Frame 02", "Frame 03", "Frame 04", "Frame 05", "Frame 06", "Frame 07", "Frame 08"]), cols: "4", gap: false }),
+        b("galleryMasonry", { images: imgs(c.hue, "photo", ["Frame 01", "Frame 02", "Frame 03", "Frame 04", "Frame 05", "Frame 06", "Frame 07", "Frame 08"]), cols: "4" }),
         b("stats", { items: [{ value: "14", label: "Editorial covers" }, { value: "9", label: "Years in studio" }, { value: "∞", label: "Patience for perfect light" }] }),
         b("quote", { quote: "Shadow is not the absence of a photograph. It is half of one.", attribution: "Studio notes" }),
         b("cta", { heading: "Commissions open", body: "", buttonLabel: "Inquire", buttonLink: "/contact", tinted: false }),
@@ -1188,6 +1189,13 @@ const LEGACY_TEMPLATES: TemplateDef[] = [
 ];
 
 TEMPLATES.push(...LEGACY_TEMPLATES);
+
+// GLE-197: Four flagship styles, structurally distinct:
+// Berlin = full-height hero + strict no-gap grid
+// Vienna = tall centered hero + masonry gallery
+// Onyx = dark slideshow hero + masonry gallery
+// Solo = one-page anchored layout
+export const FLAGSHIP_STYLE_IDS = ["berlin", "vienna", "onyx", "solo"] as const;
 
 export const templateById = (id: string) => TEMPLATES.find((t) => t.id === id);
 

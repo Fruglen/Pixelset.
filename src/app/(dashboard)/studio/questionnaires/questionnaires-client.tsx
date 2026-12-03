@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 
 export function QuestionnairesClient({
   questionnaires,
+  openNew = false,
 }: {
+  openNew?: boolean;
   questionnaires: { id: string; name: string; fieldCount: number; responses: number; sessionTypes: number }[];
 }) {
   const router = useRouter();
-  const [showCreate, setShowCreate] = useState(false);
+  const [showCreate, setShowCreate] = useState(openNew);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [kind, setKind] = useState("STANDARD");
