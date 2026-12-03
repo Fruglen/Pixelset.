@@ -140,12 +140,12 @@ model Collection {
   deletedAt DateTime?
 
   // Design
-  coverStyle    String  @default("classic")
+  coverStyle    String  @default("banner")
   coverPhotoId  String?
   coverVideoUrl String  @default("")
   focalX        Float   @default(0.5)
   focalY        Float   @default(0.5)
-  fontPairing   String  @default("editorial")
+  fontPairing   String  @default("modern")
   palette       String  @default("paper")
   gridStyle     String  @default("vertical")
   thumbSize     String  @default("regular")

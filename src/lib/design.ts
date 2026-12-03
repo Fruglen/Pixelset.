@@ -2,19 +2,20 @@
 // Cover / Typography / Color / Grid).
 
 export const COVER_STYLES = [
-  { id: "classic", name: "Classic", desc: "Full-bleed cover, title bottom left" },
+  // GLE-223: the 13 Pixieset cover styles, in Pixieset's picker order, with
+  // Pixieset's names. Ids are stable storage keys (banner=Center, etc.).
+  { id: "banner", name: "Center", desc: "Centered title over a full-height cover photo" },
+  { id: "heading", name: "Joy", desc: "Title block on top, photo below" },
+  { id: "album", name: "Left", desc: "Title panel on the left, photo on the right" },
   { id: "novel", name: "Novel", desc: "Centered title over the photo" },
+  { id: "vintage", name: "Vintage", desc: "Framed photo card on the palette, title and date below" },
   { id: "frame", name: "Frame", desc: "Inset border around the cover" },
   { id: "stripe", name: "Stripe", desc: "Split panel, title beside the photo" },
-  { id: "journal", name: "Journal", desc: "Photo on top, title block below" },
   { id: "divider", name: "Divider", desc: "Centered title with rule lines" },
-  { id: "vintage", name: "Vintage", desc: "Framed photo card on the palette, title and date below" },
-  // GLE-166: five more curated designs to reach the 13 of the parity spec.
-  { id: "marco", name: "Marco", desc: "Full-bleed with a thin inner outline, title bottom center" },
-  { id: "banner", name: "Banner", desc: "Short wide banner with a centered title" },
-  { id: "album", name: "Album", desc: "Split panel, photo beside the title (photo first)" },
-  { id: "heading", name: "Heading", desc: "Title block on top, photo below" },
-  { id: "studio", name: "Studio", desc: "Contained photo on the palette, centered title above" },
+  { id: "journal", name: "Journal", desc: "Photo on top, title block below" },
+  { id: "studio", name: "Stamp", desc: "Photo card stamped on the palette, centered title above" },
+  { id: "marco", name: "Outline", desc: "Full-bleed with a thin inner outline, title bottom center" },
+  { id: "classic", name: "Classic", desc: "Full-bleed cover, title bottom left" },
   { id: "none", name: "None", desc: "No cover, straight to the grid" },
 ] as const;
 

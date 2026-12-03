@@ -73,7 +73,7 @@ type CollectionSettings = {
   tvCode: string; // GLE-145: Watch on TV pairing code ("" = off)
 };
 
-type SettingsView = "general" | "privacy" | "download" | "favorite" | "store";
+type SettingsView = "general" | "design" | "privacy" | "download" | "favorite" | "store";
 
 export default function SettingsClient({
   collection,
@@ -82,6 +82,7 @@ export default function SettingsClient({
   timezone,
   mailConnected,
   extraDownload,
+  initialView,
 }: {
   extraDownload?: React.ReactNode; // Phase 5B platform: access groups section
   collection: CollectionSettings;
@@ -89,11 +90,13 @@ export default function SettingsClient({
   priceSheets: { id: string; name: string }[];
   timezone: string;
   mailConnected: boolean;
+  initialView?: SettingsView; // GLE-221: the Design tab lands here with ?view=design
 }) {
   const router = useRouter();
   const [c, setC] = useState(collection);
   // GLE-219: Pixieset's left sub-nav, one view per section group.
-  const [view, setView] = useState<SettingsView>("general");
+  // GLE-221: "design" is not a sub-nav entry — it is the Design tab.
+  const [view, setView] = useState<SettingsView>(initialView ?? "general");
   const [clearPassword, setClearPassword] = useState(false);
   const [regeneratePin, setRegeneratePin] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -376,8 +379,8 @@ export default function SettingsClient({
       </Section>
       )}
 
-      {/* Design */}
-      {view === "general" && (
+      {/* Design — GLE-221: its own tab, like Pixieset (Cover/Typography/Color/Grid) */}
+      {view === "design" && (
       <Section title="Design">
         <p className="label">Cover style</p>
         <div className="grid grid-cols-4 gap-2 mb-5">
@@ -748,7 +751,7 @@ export default function SettingsClient({
       </Section>
       )}
 
-      {view === "general" && (
+      {view === "design" && (
       <Section title="Gallery experience">
         <div className="space-y-4">
           <Toggle

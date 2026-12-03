@@ -1830,19 +1830,19 @@ function Cover({ data, embedUrl }: { data: GalleryData; embedUrl: string }) {
           <div className="relative z-10 pb-14 px-6">{titleBlock(true)}</div>
         </div>
       );
-    case "banner":
+    case "banner": // GLE-223: Pixieset "Center" — full-height, title centered over the photo.
       return (
-        <div className="relative h-[55vh] overflow-hidden flex items-center justify-center text-center">
+        <div className="relative h-[85vh] overflow-hidden flex items-center justify-center text-center">
           {media}
           <div className="absolute inset-0 bg-black/30" />
           <div className="relative z-10">{titleBlock(true)}</div>
         </div>
       );
-    case "album":
+    case "album": // GLE-223: Pixieset "Left" — title panel left, photo right.
       return (
         <div className="grid md:grid-cols-2 min-h-[70vh]">
-          <div className="relative h-[40vh] md:h-auto overflow-hidden">{media}</div>
-          <div className="flex items-center justify-center p-10">{titleBlock(false)}</div>
+          <div className="flex items-center justify-center p-10 order-2 md:order-1">{titleBlock(false)}</div>
+          <div className="relative h-[40vh] md:h-auto overflow-hidden order-1 md:order-2">{media}</div>
         </div>
       );
     case "heading":

@@ -14,12 +14,13 @@ export interface TemplatePage {
   visible?: boolean;
 }
 
-export type TemplateFamily = "portfolio" | "business" | "onepage";
+export type TemplateFamily = "portfolio" | "business" | "onepage" | "classic";
 
 export const TEMPLATE_FAMILIES: { id: TemplateFamily; name: string; desc: string }[] = [
   { id: "portfolio", name: "Portfolio", desc: "Image led sites for showing the work" },
   { id: "business", name: "Business", desc: "Service, pricing and booking led studio sites" },
   { id: "onepage", name: "One page", desc: "Everything on one scrolling page with anchor navigation" },
+  { id: "classic", name: "Classic", desc: "The original Pixieset-style lines: simple page sets, timeless layouts" },
 ];
 
 export interface TemplateDef {
@@ -511,7 +512,7 @@ export const TEMPLATES: TemplateDef[] = [
   // ------------------------------------------------------------ one page family
   {
     id: "solo",
-    name: "Solo",
+    name: "Savannah",
     family: "onepage",
     tagline: "One page, scroll to everything",
     desc: "A single scrolling page with anchor navigation: work, about, pricing, reviews, booking and contact.",
@@ -750,7 +751,7 @@ export const TEMPLATES: TemplateDef[] = [
   },
   {
     id: "esther",
-    family: "portfolio",
+    family: "business",
     name: "Esther",
     tagline: "Film warmth, vintage soul",
     desc: "Shot-on-film softness and heirloom tones for nostalgic storytellers.",
@@ -1189,6 +1190,120 @@ const LEGACY_TEMPLATES: TemplateDef[] = [
 ];
 
 TEMPLATES.push(...LEGACY_TEMPLATES);
+
+// GLE-222: count parity with Pixieset — 54 website templates in the same four
+// categories (Business 15 / Portfolios 18 / One page 9 / Classic 12), carrying
+// Pixieset's template names. Built on the same shared page builders.
+function mkTpl(
+  id: string,
+  name: string,
+  family: TemplateFamily,
+  tagline: string,
+  desc: string,
+  palette: string,
+  fontTheme: string,
+  headerStyle: string,
+  hue: number,
+  heading: string,
+  sub: string,
+  galleryStyle: "grid" | "masonry" = "grid",
+): TemplateDef {
+  return {
+    id, name, family, tagline, desc, palette, fontTheme, headerStyle,
+    pages: () => {
+      const c: TplConfig = {
+        hue, studio: `${name} Studio`, voiceHeading: heading, voiceSub: sub, galleryStyle,
+        copy: {
+          aboutHeading: heading,
+          aboutBody: "I photograph people the way they really are: a little messy, a lot in love. Every gallery is edited twice and delivered once, finished.\n\nBased locally, booked everywhere.",
+          experienceIntro: "No mystery. Five steps between hello and heirloom.",
+          pricingIntro: "Flat, published, honest. Collections below; bespoke on request.",
+        },
+      };
+      return standardPages(c, [
+        b("hero", { image: ph({ w: 2000, h: 1200, hue, label: name.toUpperCase(), variant: "photo" }), imageAlt: `${name} cover photograph`, kicker: "Photography", heading, subheading: sub, buttonLabel: "See the work", buttonLink: "/portfolio", height: "full", align: "center", overlay: true }),
+        b("galleryGrid", { images: imgs(hue, "photo", ["No. 01", "No. 02", "No. 03", "No. 04", "No. 05", "No. 06"]), cols: "3", gap: true }),
+        b("heading", { kicker: "", heading: "Honest frames, finished properly", intro: "Strict frames, honest light, zero filler. Every gallery is edited twice and delivered once, finished.", align: "center" }),
+        b("stats", { items: [{ value: "240+", label: "Weddings" }, { value: "72h", label: "To first preview" }, { value: "2", label: "Photographers, always" }] }),
+        b("cta", { heading: "Booking the next season now", body: "", buttonLabel: "Inquire", buttonLink: "/contact", tinted: true }),
+      ]);
+    },
+  };
+}
+
+function mkOnePage(
+  id: string,
+  name: string,
+  tagline: string,
+  desc: string,
+  palette: string,
+  fontTheme: string,
+  headerStyle: string,
+  hue: number,
+  heading: string,
+  sub: string,
+): TemplateDef {
+  return {
+    id, name, family: "onepage", tagline, desc, palette, fontTheme, headerStyle,
+    pages: () => {
+      const sec = (anchor: string, navLabel: string) => ({ _anchor: anchor, _navLabel: navLabel });
+      const home: Block[] = [
+        b("hero", { image: ph({ w: 2000, h: 1200, hue, label: name, variant: "photo" }), imageAlt: "Couple walking through a sunlit field", kicker: "Photography", heading, subheading: sub, buttonLabel: "Check a date", buttonLink: "#book", height: "full", align: "center", overlay: true }),
+        b("galleryMasonry", { ...sec("work", "Work"), images: imgs(hue, "photo", ["Morning light", "Vows", "The walk", "Laughter", "Family", "Details"]), cols: "3" }),
+        b("imageText", { ...sec("about", "About"), image: ph({ w: 1100, h: 1350, hue: hue + 15, label: "Portrait", variant: "portrait" }), imageAlt: "Portrait of the photographer", side: "left", kicker: "About", heading: "Hi, I am the person behind the camera", body: "I photograph people the way they really are, a little messy, a lot in love.\n\nBased locally, happy to travel.", buttonLabel: "", buttonLink: "" }),
+        b("pricingPackages", { ...sec("pricing", "Pricing"), cols: "3", packages: [
+          { name: "Session", price: "$450", unit: "per session", features: "One hour\n60 edited images\nOnline gallery", featured: false },
+          { name: "Half day", price: "$1,600", unit: "four hours", features: "Four hours\n300 edited images\nPrint credit", featured: true },
+          { name: "Full day", price: "$3,200", unit: "eight hours", features: "Eight hours\n700 edited images\nHeirloom album", featured: false },
+        ] }),
+        b("testimonials", { ...sec("reviews", "Reviews"), cols: "2", items: [
+          { quote: "Easy, warm, and the photos made my mother cry (the good kind).", name: "Ana P.", detail: "Family session" },
+          { quote: "Booked from her website in two minutes. The gallery arrived early.", name: "Theo & Sam", detail: "Wedding" },
+        ] }),
+        b("bookingCalendar", { ...sec("book", "Book"), heading: "Book a session", intro: "Pick a session and an open time, you are booked straight away.", sessionTypeIds: [], layout: "cards" }),
+        b("contactForm", { ...sec("contact", "Contact"), heading: "Questions first?", intro: "", phone: false, subject: false, buttonLabel: "Send", success: "Thank you, talk soon." }),
+      ];
+      return [
+        { type: "HOME", title: "Home", slug: "", blocks: home },
+        { ...blogPage(), visible: false },
+        { ...clientAreaPage(), visible: false },
+      ];
+    },
+  };
+}
+
+const PARITY_TEMPLATES: TemplateDef[] = [
+  // Business +3 new (Esther moved here from Portfolio) -> 15
+  mkTpl("otis", "Otis", "business", "Clean studio polish, service first", "A tidy business layout: services and pricing up front, work right behind.", "dove", "humanist", "center", 200, "A studio that runs on time", "Weddings, portraits and events, booked without the back and forth."),
+  mkTpl("noah", "Noah", "business", "Warm, plainspoken, booking led", "Friendly service pages with clear packages and an easy first step.", "oat", "bookish", "left", 36, "Photography without the fuss", "Clear packages, honest prices, and a gallery you will actually share."),
+  mkTpl("skye2", "Skye II", "business", "Airy second-generation studio site", "The refreshed Skye line for studios: light pages, services and proof in balance.", "sky", "airy", "center", 205, "Light pages, serious work", "A bright studio site that puts booking one click from every page."),
+  // Portfolios +1 (Kyoto; Esther moved out) -> 18
+  mkTpl("kyoto", "Kyoto", "portfolio", "Quiet, spare, image led", "Minimal pages and generous white space. The work carries every page.", "paper", "whisper", "minimal", 150, "Quiet photographs, loudly felt", "Weddings and portraits composed like still life.", "masonry"),
+  // One page +8 (with Savannah, formerly Solo) -> 9
+  mkOnePage("blanche", "Blanche", "Bright one-pager, gallery first", "A single scrolling page in bright tones: work, about, pricing, booking.", "paper", "modern", "center", 45, "Everything on one page", "Work, prices and an open date. Scroll and you are booked."),
+  mkOnePage("fraser", "Fraser", "Rugged one-pager for outdoor work", "One page built for elopements and outdoor stories.", "sage", "nordic", "left", 110, "One page, wild places", "Elopements and outdoor weddings, told on a single scroll."),
+  mkOnePage("essa", "Essa", "Soft one-pager, portrait led", "A gentle single page for portrait and family studios.", "blush", "romance", "center", 350, "Portraits on one soft page", "Families, newborns and portraits, all in one scroll."),
+  mkOnePage("tisa", "Tisa", "Compact one-pager, bold type", "A compact scrolling page with poster type and a tight gallery.", "citrus", "poster", "left", 55, "Small page, big type", "One page that says it all before the fold."),
+  mkOnePage("thames", "Thames", "Classic one-pager, river calm", "A calm single page with classic serif and a slow gallery.", "slate", "classicserif", "center", 210, "One calm page", "Weddings and portraits at an unhurried pace."),
+  mkOnePage("colorado", "Colorado", "Mountain one-pager", "A single page for mountain weddings and high-country stories.", "desert", "vintage", "left", 25, "High country, one page", "Mountain weddings and elopements on a single scroll."),
+  mkOnePage("murray", "Murray", "Editorial one-pager", "A broadsheet-feel single page: headlines, work, prices, booking.", "paper", "broadsheet", "left", 0, "The one-page broadsheet", "Editorial weddings, set like a front page."),
+  mkOnePage("nile", "Nile", "Warm one-pager, golden tones", "A golden single page for warm-light photographers.", "honey", "heirloom", "center", 40, "Golden light, one page", "Warm weddings and portraits on a single scrolling page."),
+  // Classic +12 -> 12
+  mkTpl("skye-classic", "Skye", "classic", "The original airy classic", "The first-generation Skye: light, simple, gallery forward.", "sky", "airy", "center", 205, "The classic, kept light", "Simple pages and a gallery that breathes."),
+  mkTpl("montreal-classic", "Montreal", "classic", "Bilingual-feel classic line", "A classic layout with editorial manners and a strict grid.", "paper", "gazette", "left", 220, "Classic, with manners", "Weddings shot like editorials, delivered like clockwork."),
+  mkTpl("milo", "Milo", "classic", "Friendly classic for families", "A warm classic page set for family and newborn studios.", "oat", "humanist", "center", 30, "The family classic", "Families and newborns, photographed warmly since day one."),
+  mkTpl("nordik", "Nordik", "classic", "Northern classic, spare and cool", "Cool tones and spare pages in the northern classic style.", "slate", "nordic", "minimal", 200, "Spare, cool, classic", "Minimal weddings in northern light."),
+  mkTpl("stanley", "Stanley", "classic", "Sturdy classic, traditional", "A traditional page set: portrait first, everything in its place.", "linen", "letterpress", "left", 20, "Traditional, done right", "Classic wedding photography with nothing left to chance."),
+  mkTpl("sierra", "Sierra", "classic", "Classic for outdoor romantics", "A classic layout tuned for outdoor and mountain work.", "sage", "vintage", "center", 95, "A classic for the outdoors", "Mountain light, classic pages."),
+  mkTpl("hudson", "Hudson", "classic", "Urban classic, river-city polish", "A polished classic for city weddings and venues.", "dove", "geometric", "left", 215, "City classic", "Urban weddings with a classic finish."),
+  mkTpl("canvas-classic", "Canvas", "classic", "The painterly classic", "Soft classic pages that treat every frame like a canvas.", "ivory", "elegant", "center", 40, "Every frame a canvas", "Painterly weddings on classic pages."),
+  mkTpl("edward-classic", "Edward", "classic", "Formal classic, black tie", "A formal classic line for black-tie weddings and galas.", "noir", "didone", "center", 260, "Black tie, classic form", "Formal weddings photographed with ceremony."),
+  mkTpl("seville", "Seville", "classic", "Warm southern classic", "Sun-warmed classic pages for southern and destination work.", "terracotta", "romance", "center", 15, "Warm southern classic", "Sunlit weddings, classic delivery."),
+  mkTpl("avery-classic", "Avery", "classic", "Gentle classic, portrait warm", "A gentle classic page set for portraits and small weddings.", "rose", "whisper", "center", 340, "The gentle classic", "Portraits and small weddings, softly told.", "masonry"),
+  mkTpl("west", "West", "classic", "Western classic, open range", "A classic layout for ranch, desert and open-range stories.", "desert", "handwritten", "left", 28, "Open range classic", "Western weddings under big skies."),
+];
+
+TEMPLATES.push(...PARITY_TEMPLATES);
 
 // GLE-197: Four flagship styles, structurally distinct:
 // Berlin = full-height hero + strict no-gap grid

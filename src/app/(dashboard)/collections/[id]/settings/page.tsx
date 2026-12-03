@@ -8,7 +8,13 @@ import { resendConnected } from "@/lib/mailer";
 
 export const dynamic = "force-dynamic";
 
-export default async function SettingsTab({ params }: { params: { id: string } }) {
+export default async function SettingsTab({
+  params,
+  searchParams,
+}: {
+  params: { id: string };
+  searchParams?: { view?: string };
+}) {
   const user = (await getCurrentUser())!;
   const collection = await db.collection.findFirst({
     where: { id: params.id, userId: user.id },
@@ -84,6 +90,7 @@ export default async function SettingsTab({ params }: { params: { id: string } }
         language: collection.language,
         tvCode: collection.tvCode, // GLE-145
       }}
+      initialView={searchParams?.view === "design" ? "design" : undefined}
       photos={collection.photos}
       priceSheets={priceSheets}
       timezone={user.timezone}
