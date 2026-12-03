@@ -577,7 +577,6 @@ export function InvoiceEditor({
       <section className="card p-5">
         <label className="label">Notes (shown on the invoice)</label>
         <textarea className="input min-h-[70px]" disabled={locked} value={notes} onChange={(e) => setNotes(e.target.value)} />
-        <p className="text-xs text-neutral-400 mt-2">Tap to Pay: accept in-person card payments from the mobile app (shown for parity; demo only).</p>
       </section>
     </div>
   );

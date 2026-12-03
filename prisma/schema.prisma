@@ -252,9 +252,27 @@ model Photo {
   watermarkMode String    @default("inherit") // inherit | on | off (bulk watermark action)
   // GLE-143: video film-type label. "" | TRAILER | WEDDING_FILM | CEREMONY | HIGHLIGHTS | VERTICAL_TRAILER
   filmType     String     @default("")
+  // GLE-175: per-film download switch (videos only). The collection-level
+  // videoDownloadEnabled still gates all films; this disables one film.
+  downloadDisabled Boolean @default(false)
   createdAt    DateTime   @default(now())
   favorites    Favorite[]
   comments     Comment[]
+  chapters     Chapter[]
+}
+
+// GLE-172: photographer-defined film chapters. A film is a Photo row with
+// mediaType VIDEO; chapters drive the client player's chapter list and
+// seek-bar markers.
+model Chapter {
+  id           String @id @default(cuid())
+  photoId      String
+  photo        Photo  @relation(fields: [photoId], references: [id], onDelete: Cascade)
+  title        String
+  startSeconds Float  @default(0)
+  order        Int    @default(0)
+
+  @@index([photoId])
 }
 
 model FavoriteList {

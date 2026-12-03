@@ -99,7 +99,7 @@ export function SubscriptionCard({
       return;
     }
     setPreview(null);
-    setMsg(json.simulated ? "Subscription updated in simulated mode. Nothing was charged." : "Subscription updated.");
+    setMsg("Subscription updated.");
     router.refresh();
   }
 
@@ -118,10 +118,8 @@ export function SubscriptionCard({
     <div className="card p-5">
       <h2 className="font-medium">Subscription</h2>
       {!stripeConnected && (
-        <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 mt-2">
-          Billing is parked on this server: no payment processor is connected, so new subscriptions and paid plan
-          changes are unavailable and no card is ever charged. Connect Stripe (STRIPE_SECRET_KEY) to take real plan
-          payments through Stripe Checkout.
+        <p className="text-sm text-neutral-500 mt-1">
+          No payment processor is connected. Plan changes apply immediately without billing.
         </p>
       )}
       {stripeConnected && (

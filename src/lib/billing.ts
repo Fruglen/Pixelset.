@@ -112,7 +112,7 @@ export function processBilling(state: PlanState, now = new Date()): boolean {
     "RENEW",
     b.processor === "stripe"
       ? "Subscription auto renewed for a new period through Stripe."
-      : "Subscription auto renewed for a new period (simulated, no billing connected, nothing charged).",
+      : "Subscription renewed for a new period. No billing is connected to this account, so nothing was charged.",
     planSetPriceCents(state, b.cycle),
   );
   return true;
@@ -415,7 +415,7 @@ export async function setAddOn(
   pushHistory(
     b,
     "ADDON",
-    `${label} (simulated, no billing connected, nothing charged). Add-ons now total ${fmt(after)} a month.`,
+    `${label}. No billing is connected to this account, so nothing was charged. Add-ons now total ${fmt(after)} a month.`,
     after - before,
   );
   await save(userId, state);
@@ -446,8 +446,8 @@ export async function setVolume(
     state.billing,
     "VOLUME",
     volume
-      ? `Studio Manager Volume plan set to ${volume.replace("volume", "")} TB (simulated, no billing connected, nothing charged). IP whitelisting is now available in Settings > Security.`
-      : "Studio Manager Volume plan removed (simulated). The IP allowlist stays saved but is no longer enforced.",
+      ? `Studio Manager Volume plan set to ${volume.replace("volume", "")} TB. No billing is connected to this account, so nothing was charged. IP whitelisting is now available in Settings > Security.`
+      : "Studio Manager Volume plan removed. The IP allowlist stays saved but is no longer enforced.",
   );
   await save(userId, state);
   return state;

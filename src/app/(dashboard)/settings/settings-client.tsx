@@ -101,7 +101,7 @@ export default function AccountSettingsClient({
           <p className="text-sm text-neutral-500">
             {email.connected
               ? "Emails (invites, confirmations, invoices, reminders) are delivered for real through Resend."
-              : "No RESEND_API_KEY is set, so emails are logged to the inbox and activities instead of being delivered. Set the key in the environment to send for real."}
+              : "Email sending is not configured on this server, so emails are kept in your inbox and activities instead of being delivered. Client galleries stay fully usable without it."}
           </p>
           <div>
             <label className="label">From address (leave blank for the default)</label>
@@ -109,7 +109,7 @@ export default function AccountSettingsClient({
               className="input"
               value={mailFrom}
               onChange={(e) => setMailFrom(e.target.value)}
-              placeholder={email.defaultFrom}
+              placeholder={email.defaultFrom || "Your Studio <hello@yourdomain.com>"}
             />
             <p className="text-xs text-neutral-400 mt-1">
               Format: Your Studio &lt;hello@yourdomain.com&gt;. The domain must be verified with Resend.

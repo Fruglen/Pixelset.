@@ -37,10 +37,6 @@ export default function PricingPage() {
             Start free on every product. Upgrade a single product, or get everything with the Suite. Prices shown per
             month, billed yearly (monthly billing in parentheses).
           </p>
-          <p className="text-xs text-neutral-400 mt-3">
-            Plan limits and unlocks are enforced in the app. Billing itself is parked in this replica, so
-            subscriptions run in simulated mode and nothing is charged.
-          </p>
         </div>
 
         {PRICING.map((product) => (

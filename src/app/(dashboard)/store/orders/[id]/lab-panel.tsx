@@ -1,10 +1,10 @@
 "use client";
 
-// Print lab fulfillment — Coming Soon presentation (owner's call, Nov 19,
-// 2026). The full lab pipeline (payload generation, Prodigi adapter, status
-// timeline in src/lib/lab.ts) stays in the code, dormant: the panel shows
-// existing lab orders read-only and the order path is blocked with the
-// Coming Soon message, in the UI here and in /api/store/orders/[id]/lab.
+// Print lab fulfillment — not yet available (owner's call, Nov 19, 2026).
+// The full lab pipeline (payload generation, Prodigi adapter, status timeline
+// in src/lib/lab.ts) stays in the code, dormant: the panel shows existing lab
+// orders read-only and the order path is blocked. Honest copy: planned, not
+// yet available — no implied launch date.
 
 const LABELS: Record<string, string> = {
   QUEUED: "Queued",
@@ -49,12 +49,12 @@ export default function LabPanel({
     <div className="card p-4 space-y-3">
       <div className="flex items-center justify-between">
         <p className="label">Lab fulfillment</p>
-        <span className="text-xs px-2 py-1 rounded-full bg-amber-50 text-amber-700">Coming Soon</span>
+        <span className="text-xs px-2 py-1 rounded-full bg-neutral-100 text-neutral-600">Planned</span>
       </div>
       <p className="text-sm text-neutral-500">
-        Print lab fulfillment is coming soon. Orders with print products are recorded as usual, and sending
-        them to a print lab switches on when labs launch. Until then, fulfill print orders yourself from the
-        order details above.
+        Automatic print lab fulfillment is planned but not yet available. Orders with print products are
+        recorded as usual. For now, fulfill print orders yourself using the order details and Lightroom
+        copy list above.
       </p>
 
       {labOrders.map((lo) => (

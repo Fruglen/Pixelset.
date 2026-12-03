@@ -928,16 +928,15 @@ export default function EditorClient({ collections, destinations = [], aiConnect
               </div>
 
               {/* Open-source AI tools: wired to AI_TOOLS_ENDPOINT underneath,
-                  presented as Coming Soon until an endpoint is connected
-                  (owner's call, Nov 19, 2026: the hosting costs money, so the
-                  tools stay labelled rather than half-live). */}
+                  shown when the endpoint is connected. When not connected, the
+                  panel explains the tools need an endpoint. */}
               <div className="card p-4">
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="text-sm font-medium">AI tools</p>
                   {aiToolsConnected ? (
                     <span className="text-xs px-2 py-0.5 rounded-full bg-brand-50 text-brand-700">Connected</span>
                   ) : (
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Coming Soon</span>
+                    <span className="text-xs px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-500">Not connected</span>
                   )}
                 </div>
                 {aiToolsConnected ? (

@@ -182,19 +182,19 @@ export default function CollectionsClient({
         data.generated?.pin ? `Download PIN: ${data.generated.pin}` : "",
       ].filter(Boolean);
       if (secrets.length) alert(`${secrets.join("\n")}\n\nCopy these now. They cannot be shown again.`);
-      // Optional Picflow link right on the create screen: the photos stay on
-      // Picflow and become external references in a new set. Failures are
+      // Optional external gallery link right on the create screen: the photos stay
+      // hosted externally and become references in a new set. Failures are
       // reported but never block the collection itself.
       if (/^https?:\/\//.test(picflowUrl.trim())) {
         const pf = await fetch(`/api/collections/${data.id}/picflow`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: picflowUrl.trim(), newSetName: "Picflow Gallery" }),
+          body: JSON.stringify({ url: picflowUrl.trim(), newSetName: "External Gallery" }),
         });
         if (!pf.ok) {
           const pfErr = await pf.json().catch(() => ({}));
           alert(
-            `Collection created, but the Picflow gallery could not be linked: ${pfErr.error || "unknown error"}. You can retry from the Photos tab.`
+            `Collection created, but the external gallery could not be linked: ${pfErr.error || "unknown error"}. You can retry from the Photos tab.`
           );
         }
       }
@@ -523,7 +523,7 @@ export default function CollectionsClient({
                 className="input font-mono text-xs"
                 value={picflowUrl}
                 onChange={(e) => setPicflowUrl(e.target.value)}
-                placeholder="https://yourname.picflow.com/your-gallery"
+                placeholder="https://example.com/your-gallery"
               />
               <p className="text-xs text-neutral-400 mt-1">
                 {t("picflowHint")}

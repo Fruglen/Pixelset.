@@ -138,11 +138,12 @@ export default function StoreSettingsClient({
       <div className="card p-5 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-medium">Lab fulfillment</h2>
-          <span className="text-xs px-2 py-1 rounded-full bg-amber-50 text-amber-700">Coming Soon</span>
+          <span className="text-xs px-2 py-1 rounded-full bg-neutral-100 text-neutral-600">Planned</span>
         </div>
         <p className="text-sm text-neutral-500">
-          Print lab fulfillment is coming soon. The lab connection settings below are saved with your store,
-          and sending orders to a print lab switches on when labs launch.
+          Automatic print lab fulfillment is planned but not yet available. The lab connection settings
+          below are saved with your store. For now, fulfill print orders yourself using the order details
+          and Lightroom copy list.
         </p>
         <fieldset disabled className="space-y-3 opacity-60">
         <label className="flex items-center gap-2 text-sm">

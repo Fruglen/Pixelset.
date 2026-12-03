@@ -65,6 +65,7 @@ export default async function PhotosTab({ params }: { params: { id: string } }) 
           starred: p.starred,
           watermarkMode: p.watermarkMode,
           filmType: p.filmType,
+          downloadDisabled: p.downloadDisabled,
           notes: (notesByPhoto.get(p.id) ?? []).map((n) => ({
             id: n.id,
             authorName: n.authorName,

@@ -81,7 +81,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     set = await db.photoSet.create({
       data: {
         collectionId: collection.id,
-        name: typeof body.newSetName === "string" && body.newSetName.trim() ? body.newSetName.trim().slice(0, 80) : "Picflow Gallery",
+        name: typeof body.newSetName === "string" && body.newSetName.trim() ? body.newSetName.trim().slice(0, 80) : "External Gallery",
         order: (maxOrder._max.order ?? -1) + 1,
       },
     });

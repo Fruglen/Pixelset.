@@ -1,5 +1,7 @@
 import type { PrismaClient } from "@prisma/client";
 import { randomBytes, randomUUID } from "crypto";
+import { stat } from "fs/promises";
+import path from "path";
 
 // Phase 5B seed data for the studio section.
 export async function seed(db: PrismaClient, userId: string) {
@@ -66,21 +68,26 @@ export async function seed(db: PrismaClient, userId: string) {
     });
   }
 
-  // ---- Contract template branding
+  // ---- Contract template branding. GLE-154/158: use the locally served seed
+  // photo when the main seed downloaded it; otherwise leave the header empty
+  // (a clean no-image default), never a hotlinked placeholder.
+  const headerFile = path.join(process.cwd(), "public", "uploads", "seed", "blog-tuscany.jpg");
+  const headerOnDisk = await stat(headerFile).then((s) => s.size > 0).catch(() => false);
+  const contractHeaderUrl = headerOnDisk ? "/uploads/seed/blog-tuscany.jpg" : "";
   await db.contractTemplate.updateMany({
     where: { userId, name: "Wedding Photography Agreement" },
     data: {
       brandColor: "#8a6a4f",
-      brandLogoUrl: "/api/placeholder?w=440&h=120&seed=logo&text=Light%20%26%20Shadow",
-      headerImageUrl: "/api/placeholder?w=1400&h=420&seed=contract-header",
+      brandLogoUrl: null,
+      headerImageUrl: contractHeaderUrl,
     },
   });
   await db.contract.updateMany({
     where: { userId, template: { name: "Wedding Photography Agreement" } },
     data: {
       brandColor: "#8a6a4f",
-      brandLogoUrl: "/api/placeholder?w=440&h=120&seed=logo&text=Light%20%26%20Shadow",
-      headerImageUrl: "/api/placeholder?w=1400&h=420&seed=contract-header",
+      brandLogoUrl: null,
+      headerImageUrl: contractHeaderUrl,
     },
   });
 
@@ -168,7 +175,7 @@ export async function seed(db: PrismaClient, userId: string) {
   await db.paymentLink.create({ data: { userId, title: "Post session tip", description: "Thank you for the kindness, it is always appreciated.", amountCents: 0, token: randomUUID() } });
   const printLink = await db.paymentLink.create({ data: { userId, title: "16x20 fine art print", description: "Archival giclee print, signed.", amountCents: 18500, token: randomUUID() } });
   await db.studioPayment.create({
-    data: { userId, source: "PAYMENT_LINK", sourceId: printLink.id, label: printLink.title, payerName: "Marcus Lee", payerEmail: "marcus.lee@example.com", amountCents: 18500, method: "card", createdAt: new Date(Date.now() - 6 * 86_400_000) },
+    data: { userId, source: "PAYMENT_LINK", sourceId: printLink.id, label: printLink.title, payerName: "Marcus Lee", payerEmail: "marcus.lee@example.com", amountCents: 18500, method: "Zelle", createdAt: new Date(Date.now() - 6 * 86_400_000) },
   });
 
   // ---- Preset reminder automations that are not already in the base seed

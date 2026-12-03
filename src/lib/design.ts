@@ -9,6 +9,12 @@ export const COVER_STYLES = [
   { id: "journal", name: "Journal", desc: "Photo on top, title block below" },
   { id: "divider", name: "Divider", desc: "Centered title with rule lines" },
   { id: "vintage", name: "Vintage", desc: "Framed photo card on the palette, title and date below" },
+  // GLE-166: five more curated designs to reach the 13 of the parity spec.
+  { id: "marco", name: "Marco", desc: "Full-bleed with a thin inner outline, title bottom center" },
+  { id: "banner", name: "Banner", desc: "Short wide banner with a centered title" },
+  { id: "album", name: "Album", desc: "Split panel, photo beside the title (photo first)" },
+  { id: "heading", name: "Heading", desc: "Title block on top, photo below" },
+  { id: "studio", name: "Studio", desc: "Contained photo on the palette, centered title above" },
   { id: "none", name: "None", desc: "No cover, straight to the grid" },
 ] as const;
 

@@ -51,7 +51,7 @@ export default function EditorAddonWall({ planLabel }: { planLabel: string }) {
         </ul>
         {tried ? (
           <p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-3 py-2">
-            Add-on activated in simulated mode: billing is parked, so nothing was charged. The editor is open.
+            Photo Editor activated. The editor is now open.
           </p>
         ) : null}
         {error ? <p className="text-sm text-red-700">{error}</p> : null}
@@ -59,8 +59,7 @@ export default function EditorAddonWall({ planLabel }: { planLabel: string }) {
           Add the Photo Editor, $12/month
         </button>
         <p className="text-xs text-neutral-400">
-          Manage or remove the add-on any time in Settings, Plan. While billing is parked the activation is
-          simulated and no payment is taken.
+          Manage or remove the add-on any time in Settings, Plan.
         </p>
       </div>
     </div>

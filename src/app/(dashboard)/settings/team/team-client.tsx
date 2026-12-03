@@ -205,32 +205,6 @@ export default function TeamClient({
         </table>
       </div>
 
-      <div className="card p-5">
-        <h2 className="font-medium mb-1">Work as role</h2>
-        <p className="text-xs text-neutral-400 mb-3">
-          Switch the current session to a seat&rsquo;s permission level to see (and prove) the enforcement, guarded
-          endpoints return 403 for roles without the permission. Switch back to Owner when done.
-        </p>
-        <div className="flex gap-2">
-          {matrix.map((m) => (
-            <button
-              key={m.role}
-              onClick={() => workAs(m.role)}
-              className={`text-xs px-3 py-1.5 rounded-full border ${
-                workingAs === m.role ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"
-              }`}
-            >
-              {ROLE_LABELS[m.role]}
-            </button>
-          ))}
-        </div>
-        {workingAs !== "OWNER" && (
-          <p className="text-xs text-amber-700 bg-amber-50 rounded p-2 mt-3">
-            You are working as {ROLE_LABELS[workingAs]}, deleting, payments or settings changes will be refused until
-            you switch back to Owner.
-          </p>
-        )}
-      </div>
     </div>
   );
 }

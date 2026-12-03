@@ -45,7 +45,7 @@ export function AddOnsCard({
     });
     setBusy(false);
     if (res.ok) {
-      setMsg("Add-ons updated in simulated mode. Nothing was charged.");
+      setMsg("Add-ons updated.");
       router.refresh();
     } else {
       setMsg("Could not update the add-on.");
@@ -56,8 +56,7 @@ export function AddOnsCard({
     <div className="card p-5">
       <h2 className="font-medium">Add-ons</h2>
       <p className="text-sm text-neutral-500 mt-1">
-        Add-ons ride on top of any plan and renew with it. Billing is parked, so these are simulated and nothing is
-        charged.
+        Add-ons ride on top of any plan and renew with it.
       </p>
 
       <div className="divide-y divide-neutral-100 mt-3 text-sm">

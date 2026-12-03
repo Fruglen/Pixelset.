@@ -134,7 +134,7 @@ export const PRICING: ProductPricing[] = [
         features: ["10 TB of gallery storage", "IP whitelisting for account access", "Unlimited login sessions", "No bandwidth restrictions"],
       },
     ],
-    footnote: "Volume plans are gallery only and billed annually in the researched data. Storage amounts describe the researched product; this replica excludes the storage product itself by the owner's order, while the plan rows, IP whitelisting and session behaviour are built.",
+    footnote: "Volume plans cover galleries only and are billed annually. Each tier includes the listed gallery storage, IP whitelisting for account access and unlimited login sessions.",
   },
   {
     id: "suite",

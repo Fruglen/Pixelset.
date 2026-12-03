@@ -1,5 +1,5 @@
 import { getCurrentUser } from "@/lib/auth";
-import { defaultFrom, resendConnected } from "@/lib/mailer";
+import { defaultFrom, mailDeliveryConfigured } from "@/lib/mailer";
 import AccountSettingsClient from "./settings-client";
 import { BrandSettings } from "./brand-settings";
 import { FONT_PAIRINGS } from "@/lib/design";
@@ -19,7 +19,7 @@ export default async function AccountSettingsPage() {
         email: user.email,
         mailFrom: user.mailFrom,
       }}
-      email={{ connected: resendConnected(), defaultFrom: defaultFrom() }}
+      email={{ connected: await mailDeliveryConfigured(user.id), defaultFrom: defaultFrom() }}
     />
     <DashboardLanguage initial={user.locale} />
     <BrandSettings

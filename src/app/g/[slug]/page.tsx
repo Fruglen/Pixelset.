@@ -38,7 +38,16 @@ export default async function GalleryPage({
     include: {
       user: { select: { id: true, businessName: true, name: true, watermarkText: true, previewSize: true, previewQuality: true } },
       accessGroups: true,
-      sets: { orderBy: { order: "asc" }, include: { photos: { orderBy: { order: "asc" } } } },
+      sets: {
+        orderBy: { order: "asc" },
+        include: {
+          photos: {
+            orderBy: { order: "asc" },
+            // GLE-172: film chapters for the client player
+            include: { chapters: { orderBy: { order: "asc" } } },
+          },
+        },
+      },
       priceSheet: {
         include: {
           products: {
@@ -210,6 +219,13 @@ export default async function GalleryPage({
           fileSize: p.fileSize,
           starred: p.starred,
           filmType: p.mediaType === "VIDEO" ? p.filmType : "", // GLE-143
+          // GLE-172: chapter list + seek-bar markers in the client player
+          chapters:
+            p.mediaType === "VIDEO"
+              ? p.chapters.map((c) => ({ id: c.id, title: c.title, startSeconds: c.startSeconds }))
+              : [],
+          // GLE-175: per-film download switch
+          downloadDisabled: p.mediaType === "VIDEO" ? p.downloadDisabled : false,
           // Phase 5B: watermark rendered into the preview image server side
           wm,
           pv,

@@ -33,7 +33,7 @@ export function VolumeCard({
     });
     setBusy(false);
     if (res.ok) {
-      setMsg("Volume plan updated in simulated mode. Nothing was charged.");
+      setMsg("Volume plan updated.");
       router.refresh();
     } else {
       setMsg("Could not update the volume plan.");
@@ -44,9 +44,8 @@ export function VolumeCard({
     <div className="card p-5">
       <h2 className="font-medium">Studio Manager Volume plan</h2>
       <p className="text-sm text-neutral-500 mt-1">
-        Volume plans (billed annually) add IP whitelisting for sign-ins. Login sessions are unlimited and bandwidth
-        is never metered on any Pixora account, so those two Volume promises are already true for everyone.
-        Billing is parked, so changes here are simulated and nothing is charged.
+        Volume plans add IP whitelisting for sign-ins. Login sessions are unlimited and bandwidth
+        is never metered on any Pixora account.
       </p>
       <div className="flex items-center gap-2 mt-3 flex-wrap">
         <select className="input w-56" value={value} onChange={(e) => setValue(e.target.value)}>
@@ -176,8 +175,7 @@ export function SessionsCard({
     <div className="card p-5">
       <h2 className="font-medium">Login sessions</h2>
       <p className="text-sm text-neutral-500 mt-1">
-        Every signed in device. Sessions are unlimited on every plan (the Volume plans promise this in the
-        research, and Pixora does not meter them for anyone). Revoking a session signs that device out.
+        Every signed in device. Sessions are unlimited on every plan. Revoking a session signs that device out.
       </p>
       <ul className="mt-3 divide-y divide-neutral-100 text-sm">
         {sessions.map((s) => (

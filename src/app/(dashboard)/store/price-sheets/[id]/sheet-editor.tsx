@@ -239,8 +239,9 @@ export default function SheetEditor({ sheet }: { sheet: Sheet }) {
 
       {isLab && (
         <p className="text-xs text-neutral-500 card p-3">
-          Lab products on this sheet are routed to {sheet.lab}-style automatic fulfillment (simulated): printed,
-          packaged and shipped white-label to the client. Mark a product self-fulfilled to handle it yourself.
+          Automatic lab fulfillment is planned but not yet available, so every product on this sheet is fulfilled by
+          you for now. Lab-priced products keep their {sheet.lab} catalog pricing so your sheet is ready when lab
+          routing arrives.
         </p>
       )}
 

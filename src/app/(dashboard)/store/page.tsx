@@ -123,21 +123,12 @@ export default async function StoreOverviewPage() {
 
       <div className="card p-5">
         <h2 className="font-medium mb-2">Fulfillment</h2>
-        <div className="grid md:grid-cols-2 gap-4 text-sm text-neutral-600">
-          <div>
-            <p className="font-medium text-neutral-800 mb-1">Self-fulfillment</p>
-            <p>
-              You print and ship (or deliver digitally) yourself, and the money is paid to you directly. Order detail
-              pages include a Lightroom copy list of the exact ordered files.
-            </p>
-          </div>
-          <div>
-            <p className="font-medium text-neutral-800 mb-1">Automatic lab fulfillment ({profile.labName || "WHCC"})</p>
-            <p>
-              Lab orders get a complete lab payload and a status timeline from queued to delivered.{" "}
-              {lab ? `Orders are sent to ${profile.labName} automatically.` : "No lab connected, payloads stay queued until you connect a lab in Settings."}
-            </p>
-          </div>
+        <div className="text-sm text-neutral-600">
+          <p className="font-medium text-neutral-800 mb-1">Photographer-fulfilled</p>
+          <p>
+            You print and ship (or deliver digitally) all orders. Order detail pages include
+            a Lightroom copy list of the exact ordered files.
+          </p>
         </div>
         <p className="text-xs text-neutral-400 mt-3">
           {couponCount} coupon{couponCount === 1 ? "" : "s"} · {shippingCount} shipping method{shippingCount === 1 ? "" : "s"} ·{" "}
@@ -148,7 +139,6 @@ export default async function StoreOverviewPage() {
       <div className="card p-5">
         <div className="flex items-center justify-between mb-1">
           <h2 className="font-medium">Paid to you directly</h2>
-          <span className="text-xs text-neutral-400">mocked per the owner&rsquo;s payments exclusion</span>
         </div>
         <p className="text-sm text-neutral-500 mb-3">
           Self fulfilled and digital sales go straight to you. {fmtMoney(paidOut)} settled

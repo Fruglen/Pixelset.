@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
   const url = stripeConnectUrl(state, `${origin}/api/studio/payments/connect/callback`);
   if (!url) {
     return NextResponse.json(
-      { error: "Stripe Connect is not configured on this server (STRIPE_PLATFORM_CLIENT_ID is not set). You can still paste an existing account ID in Settings." },
+      { error: "Stripe Connect OAuth is not available. You can paste an existing account ID in Settings." },
       { status: 409 }
     );
   }

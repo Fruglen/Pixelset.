@@ -7,6 +7,7 @@ import type { SiteWithPages } from "@/lib/site-data";
 import { onePageNav } from "@/lib/templates";
 import { siteExt, ANIMATION_SPEEDS } from "@/lib/site-ext";
 import { resolveSiteFonts, googleFontsHref, fontFaceCss } from "@/lib/fonts";
+import { withRealHeroPhotos } from "@/lib/site-photos";
 import { CookieBanner } from "./cookie-banner";
 
 export function SiteShell({
@@ -68,7 +69,7 @@ export function SiteShell({
   );
 }
 
-export function SitePageBlocks({ website, page, basePath }: { website: SiteWithPages; page: { blocks: string }; basePath: string }) {
+export async function SitePageBlocks({ website, page, basePath }: { website: SiteWithPages; page: { blocks: string }; basePath: string }) {
   const ctx: SiteCtx = {
     websiteId: website.id,
     userId: website.userId,
@@ -76,5 +77,8 @@ export function SitePageBlocks({ website, page, basePath }: { website: SiteWithP
     basePath,
     instagramToken: website.instagramToken,
   };
-  return <RenderBlocks blocks={parseBlocks(page.blocks)} ctx={ctx} />;
+  // GLE-159: heroes still carrying template placeholder art render with the
+  // photographer's real public photos once any exist.
+  const blocks = await withRealHeroPhotos(parseBlocks(page.blocks), website.userId);
+  return <RenderBlocks blocks={blocks} ctx={ctx} />;
 }

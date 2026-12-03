@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
-import { resendConnected, sendMail } from "@/lib/mailer";
+import { mailDeliveryConfigured, sendMail } from "@/lib/mailer";
 
 // Phase 5A, "Send test email" button in Settings. Sends to the account email
 // and reports success or the provider error verbatim.
@@ -10,9 +10,9 @@ export async function POST() {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const denied = await permissionError("settings");
   if (denied) return NextResponse.json({ error: denied }, { status: 403 });
-  if (!resendConnected()) {
+  if (!(await mailDeliveryConfigured(user.id))) {
     return NextResponse.json(
-      { error: "Resend is not connected. Set RESEND_API_KEY in the environment to enable email sending." },
+      { error: "Email sending is not configured on this server, so a test email cannot be delivered." },
       { status: 400 }
     );
   }

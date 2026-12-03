@@ -35,7 +35,7 @@ export function PlanSwitcher({
       setMsg(json.error || "Could not update the plan");
       return;
     }
-    setMsg("Plan updated. No charge was made, billing is not connected.");
+    setMsg("Plan updated.");
     router.refresh();
   }
   const rows: { key: keyof Tiers; name: string }[] = [
@@ -47,8 +47,7 @@ export function PlanSwitcher({
     <div className="card p-5">
       <h2 className="font-medium">Your plan</h2>
       <p className="text-sm text-neutral-500 mt-1">
-        Simulated plan, no billing connected. Switching a tier applies its limits and unlocks immediately so you can see how
-        each plan behaves. Nothing is charged.
+        Select your plan tier for each product. Plans can be changed any time.
       </p>
       <div className="grid sm:grid-cols-3 gap-3 mt-4">
         {rows.map((r) => (

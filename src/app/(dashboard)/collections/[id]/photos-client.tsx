@@ -20,6 +20,7 @@ type PhotoItem = {
   starred: boolean;
   watermarkMode: string;
   filmType: string; // GLE-143, videos only
+  downloadDisabled: boolean; // GLE-175, videos only
   // GLE-146: client notes left on a video in the gallery (timecodeSec null = plain comment)
   notes: { id: string; authorName: string; authorEmail: string; body: string; timecodeSec: number | null; createdAt: string }[];
 };
@@ -50,6 +51,31 @@ function fmtBytes(bytes: number | null): string {
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
+
+// GLE-172: chapter time entry. Accepts "1:23", "1:02:03", or plain seconds.
+function parseTimecodeInput(text: string): number | null {
+  const tmp = text.trim();
+  if (!tmp) return null;
+  if (/^\d+(\.\d+)?$/.test(tmp)) return Number(tmp);
+  const m = tmp.match(/^(?:(\d+):)?(\d{1,2}):(\d{2}(?:\.\d+)?)$/);
+  if (!m) return null;
+  const h = m[1] ? Number(m[1]) : 0;
+  const mins = Number(m[2]);
+  const secs = Number(m[3]);
+  if (mins >= 60 && m[1]) return null;
+  if (secs >= 60) return null;
+  return h * 3600 + mins * 60 + secs;
+}
+
+function fmtTimecodeInput(sec: number): string {
+  const total = Math.max(0, Math.floor(sec));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
+}
+
+type ChapterRow = { title: string; start: string };
 
 function Thumb({ p }: { p: PhotoItem }) {
   if (p.mediaType === "VIDEO") {
@@ -121,7 +147,7 @@ export default function PhotosClient({
   const [showPicflow, setShowPicflow] = useState(false);
   const [picflowUrl, setPicflowUrl] = useState("");
   const [picflowSet, setPicflowSet] = useState("");
-  const [picflowNewSet, setPicflowNewSet] = useState("Picflow Gallery");
+  const [picflowNewSet, setPicflowNewSet] = useState("External Gallery");
   const [picflowBusy, setPicflowBusy] = useState(false);
   const [picflowResult, setPicflowResult] = useState<{ ok: boolean; message: string } | null>(null);
   const [syncBusy, setSyncBusy] = useState("");
@@ -153,6 +179,98 @@ export default function PhotosClient({
   const detail = detailId ? sets.flatMap((s) => s.photos).find((p) => p.id === detailId) ?? null : null;
   const allPhotoIds = sets.flatMap((s) => s.photos.map((p) => p.id));
 
+  // GLE-172: chapter editor for the open film (manual rows + CSV import)
+  const [chapterRows, setChapterRows] = useState<ChapterRow[]>([]);
+  const [chaptersLoaded, setChaptersLoaded] = useState(false);
+  const [chapterBusy, setChapterBusy] = useState(false);
+  const [chapterMsg, setChapterMsg] = useState("");
+  const [chapterError, setChapterError] = useState("");
+  const chapterCsvRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    setChapterRows([]);
+    setChaptersLoaded(false);
+    setChapterMsg("");
+    setChapterError("");
+    if (!detailId) return;
+    fetch(`/api/photos/${detailId}/chapters`)
+      .then((r) => (r.ok ? r.json() : { chapters: [] }))
+      .then((d) => {
+        setChapterRows(
+          ((d.chapters ?? []) as { title: string; startSeconds: number }[]).map((c) => ({
+            title: c.title,
+            start: fmtTimecodeInput(c.startSeconds),
+          }))
+        );
+        setChaptersLoaded(true);
+      })
+      .catch(() => setChaptersLoaded(true));
+  }, [detailId]);
+
+  function importChaptersCsv(text: string) {
+    const rows: ChapterRow[] = [];
+    for (const line of text.split(/\r?\n/)) {
+      const lt = line.trim();
+      if (!lt || !lt.includes(",")) continue;
+      // title,start with the time in the last column (titles may contain commas),
+      // or start,title with the time first.
+      const lastComma = lt.lastIndexOf(",");
+      const firstComma = lt.indexOf(",");
+      const beforeLast = lt.slice(0, lastComma).trim().replace(/^"(.*)"$/, "$1");
+      const afterLast = lt.slice(lastComma + 1).trim();
+      const first = lt.slice(0, firstComma).trim();
+      const afterFirst = lt.slice(firstComma + 1).trim().replace(/^"(.*)"$/, "$1");
+      if (parseTimecodeInput(afterLast) !== null && beforeLast) rows.push({ title: beforeLast, start: afterLast });
+      else if (parseTimecodeInput(first) !== null && afterFirst) rows.push({ title: afterFirst, start: first });
+      // Anything else (e.g. a "title,start" header line) is skipped.
+    }
+    if (rows.length > 0) {
+      setChapterRows(rows);
+      setChapterError("");
+      setChapterMsg(`Imported ${rows.length} chapter${rows.length === 1 ? "" : "s"} — press Save chapters to apply.`);
+    } else {
+      setChapterError("No title,start rows found in that CSV.");
+    }
+  }
+
+  async function saveChapters() {
+    if (!detail) return;
+    const parsed: { title: string; startSeconds: number }[] = [];
+    for (const row of chapterRows) {
+      const start = parseTimecodeInput(row.start);
+      if (!row.title.trim()) {
+        setChapterError("Every chapter needs a title.");
+        return;
+      }
+      if (start === null) {
+        setChapterError(`“${row.title.trim()}” needs a start time like 1:23 (or seconds).`);
+        return;
+      }
+      parsed.push({ title: row.title.trim(), startSeconds: start });
+    }
+    setChapterBusy(true);
+    setChapterError("");
+    setChapterMsg("");
+    const res = await fetch(`/api/photos/${detail.id}/chapters`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chapters: parsed }),
+    });
+    setChapterBusy(false);
+    if (res.ok) {
+      const d = await res.json().catch(() => ({ chapters: [] }));
+      setChapterRows(
+        ((d.chapters ?? []) as { title: string; startSeconds: number }[]).map((c) => ({
+          title: c.title,
+          start: fmtTimecodeInput(c.startSeconds),
+        }))
+      );
+      setChapterMsg("Chapters saved.");
+    } else {
+      const err = await res.json().catch(() => ({}));
+      setChapterError(err.error || "Could not save chapters.");
+    }
+  }
+
   useEffect(() => {
     if (!showPhone) return;
     QRCode.toDataURL(`${window.location.origin}/m/upload/${collection.id}`, { width: 200, margin: 1 })
@@ -183,7 +301,7 @@ export default function PhotosClient({
         body: JSON.stringify({
           url: picflowUrl.trim(),
           setId: picflowSet || undefined,
-          newSetName: picflowSet ? undefined : picflowNewSet.trim() || "Picflow Gallery",
+          newSetName: picflowSet ? undefined : picflowNewSet.trim() || "External Gallery",
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -426,8 +544,9 @@ export default function PhotosClient({
     router.refresh();
   }
 
-  async function deletePhoto(id: string) {
-    if (!confirm("Delete this photo?")) return;
+  async function deletePhoto(id: string, mediaType?: string) {
+    const label = mediaType === "VIDEO" ? "video" : mediaType === "RAW" ? "file" : "photo";
+    if (!confirm(`Delete this ${label}?`)) return;
     await fetch(`/api/photos/${id}`, { method: "DELETE" });
     router.refresh();
   }
@@ -567,7 +686,7 @@ export default function PhotosClient({
           + Add by URL
         </button>
         <button className="btn-secondary" onClick={() => setShowPicflow((v) => !v)}>
-          Link a Picflow gallery
+          Link external gallery
         </button>
         <button className="btn-secondary" onClick={() => setShowPhone((v) => !v)}>
           Upload from phone
@@ -771,10 +890,10 @@ export default function PhotosClient({
       {showPicflow && (
         <div className="card p-4 mb-6 space-y-3">
           <div>
-            <p className="font-medium text-sm">Link a Picflow gallery</p>
+            <p className="font-medium text-sm">Link an external gallery</p>
             <p className="text-xs text-neutral-500">
-              Paste a public Picflow gallery URL (e.g. https://glenfru.picflow.com/…). The photos stay hosted
-              on Picflow; Pixora stores only external references, no copies.
+              Paste a public gallery URL. The photos stay hosted externally;
+              Pixora stores only references, no copies.
             </p>
           </div>
           <div>
@@ -783,7 +902,7 @@ export default function PhotosClient({
               className="input font-mono text-xs"
               value={picflowUrl}
               onChange={(e) => setPicflowUrl(e.target.value)}
-              placeholder="https://yourname.picflow.com/your-gallery"
+              placeholder="https://example.com/your-gallery"
             />
           </div>
           <div className="flex items-end gap-3">
@@ -894,7 +1013,7 @@ export default function PhotosClient({
                   className="text-[10px] uppercase tracking-wide bg-sky-50 text-sky-700 px-1.5 py-0.5 rounded"
                   title={set.externalSource}
                 >
-                  Hosted on Picflow
+                  Hosted externally
                 </span>
                 <button
                   className="text-xs text-sky-700 hover:underline"
@@ -1023,7 +1142,7 @@ export default function PhotosClient({
                         <span className="text-white/40 text-[10px]">·</span>
                       </>
                     )}
-                    <button className="text-[10px] text-red-300 hover:underline" onClick={() => deletePhoto(p.id)}>
+                    <button className="text-[10px] text-red-300 hover:underline" onClick={() => deletePhoto(p.id, p.mediaType)}>
                       Delete
                     </button>
                   </div>
@@ -1256,6 +1375,104 @@ export default function PhotosClient({
                 ))}
               </select>
               <p className="text-xs text-neutral-500 mt-1">Shown as a label on the video in the client gallery.</p>
+            </div>
+            {/* GLE-175: per-film download switch */}
+            <label className="flex items-center gap-2 text-sm" data-testid="film-download-toggle">
+              <input
+                type="checkbox"
+                checked={!detail.downloadDisabled}
+                onChange={(e) => patchPhoto(detail.id, { downloadDisabled: !e.target.checked })}
+              />
+              Allow clients to download this film
+            </label>
+            {detail.downloadDisabled && (
+              <p className="text-xs text-neutral-500 -mt-2">
+                Clients can watch this film but not download it, even when video downloads are on for the gallery.
+              </p>
+            )}
+            {/* GLE-172: film chapters — manual rows + CSV import */}
+            <div data-testid="chapter-editor">
+              <div className="flex items-center justify-between gap-2">
+                <p className="label">Chapters ({chapterRows.length})</p>
+                <button
+                  type="button"
+                  className="text-xs text-neutral-600 underline hover:text-neutral-900"
+                  onClick={() => chapterCsvRef.current?.click()}
+                  data-testid="chapter-csv-import"
+                >
+                  Import CSV
+                </button>
+                <input
+                  ref={chapterCsvRef}
+                  type="file"
+                  accept=".csv,text/csv,text/plain"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0];
+                    if (f) importChaptersCsv(await f.text());
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+              <p className="text-xs text-neutral-500 mb-2">
+                Clients see chapters as markers on the player seek bar plus a tappable chapter list. CSV rows:
+                title,start — the start as 1:23 or seconds.
+              </p>
+              {chapterRows.map((row, i) => (
+                <div key={i} className="flex items-center gap-2 mb-1.5" data-testid="chapter-row">
+                  <input
+                    className="input !py-1 !w-24 font-mono text-xs shrink-0"
+                    value={row.start}
+                    placeholder="0:00"
+                    aria-label="Chapter start time"
+                    onChange={(e) =>
+                      setChapterRows((prev) => prev.map((r, j) => (j === i ? { ...r, start: e.target.value } : r)))
+                    }
+                  />
+                  <input
+                    className="input !py-1 text-xs"
+                    value={row.title}
+                    placeholder="Chapter title"
+                    aria-label="Chapter title"
+                    onChange={(e) =>
+                      setChapterRows((prev) => prev.map((r, j) => (j === i ? { ...r, title: e.target.value } : r)))
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="text-neutral-400 hover:text-red-600 shrink-0"
+                    aria-label="Remove chapter"
+                    onClick={() => setChapterRows((prev) => prev.filter((_, j) => j !== i))}
+                  >
+                    ✕
+                  </button>
+                </div>
+              ))}
+              <div className="flex items-center gap-2 mt-1">
+                <button
+                  type="button"
+                  className="btn-secondary !py-1 !px-2 text-xs"
+                  data-testid="chapter-add"
+                  onClick={() => {
+                    const at = detailRef.current?.currentTime ?? 0;
+                    setChapterRows((prev) => [...prev, { title: "", start: fmtTimecodeInput(at) }]);
+                    setChapterMsg("");
+                  }}
+                >
+                  + Add at playhead
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary !py-1 !px-2 text-xs"
+                  disabled={chapterBusy || !chaptersLoaded}
+                  onClick={saveChapters}
+                  data-testid="chapter-save"
+                >
+                  {chapterBusy ? "Saving…" : "Save chapters"}
+                </button>
+              </div>
+              {chapterMsg && <p className="text-xs text-emerald-600 mt-1">{chapterMsg}</p>}
+              {chapterError && <p className="text-xs text-red-600 mt-1">{chapterError}</p>}
             </div>
             <div>
               <p className="label">Client notes ({detail.notes.length})</p>

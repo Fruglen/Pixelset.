@@ -18,6 +18,7 @@ export type DownloadPhoto = {
   setId: string;
   mediaType: string;
   watermarkMode: string;
+  downloadDisabled?: boolean; // GLE-175: per-film download switch
 };
 
 export interface RenderOpts {

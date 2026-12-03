@@ -110,12 +110,12 @@ export async function RenderBlock({ block, ctx }: { block: Block; ctx: SiteCtx }
           {image ? <img src={image} alt={s(p.imageAlt)} className="absolute inset-0 w-full h-full object-cover" /> : <div className="absolute inset-0 site-muted-bg" />}
           {flag(p.overlay, true) && image ? <div className="absolute inset-0 bg-black/35" /> : null}
           <div className={`relative h-full flex flex-col justify-center px-8 md:px-16 ${align === "center" ? "items-center text-center" : align === "right" ? "items-end text-right" : "items-start text-left"}`}>
-            <div className={image ? "text-white" : ""}>
-              {s(p.kicker) ? <p className="text-xs tracking-[0.3em] uppercase mb-4 opacity-90">{rt(s(p.kicker))}</p> : null}
+            <div className={`flex flex-col gap-4 ${image ? "text-white" : ""}`}>
+              {s(p.kicker) ? <p className="text-xs tracking-[0.3em] uppercase opacity-90 break-words">{rt(s(p.kicker))}</p> : null}
               <h1 className="site-display text-4xl md:text-6xl max-w-3xl">{rt(s(p.heading))}</h1>
-              {s(p.subheading) ? <p className="mt-4 max-w-xl text-base md:text-lg opacity-90">{rt(s(p.subheading))}</p> : null}
+              {s(p.subheading) ? <p className="max-w-xl text-base md:text-lg opacity-90">{rt(s(p.subheading))}</p> : null}
               {s(p.buttonLabel) ? (
-                <Link href={siteHref(ctx.basePath, s(p.buttonLink))} className="site-btn mt-8" style={image ? { background: "#fff", color: "#1a1a1a" } : undefined}>
+                <Link href={siteHref(ctx.basePath, s(p.buttonLink))} className="site-btn mt-4" style={image ? { background: "#fff", color: "#1a1a1a" } : undefined}>
                   {rt(s(p.buttonLabel))}
                 </Link>
               ) : null}
@@ -130,12 +130,12 @@ export async function RenderBlock({ block, ctx }: { block: Block; ctx: SiteCtx }
       const imageFirst = s(p.side, "left") === "left";
       const imageEl = image ? <img src={image} alt={s(p.imageAlt)} className="w-full h-[46vh] md:h-[72vh] object-cover" /> : <div className="w-full h-[46vh] md:h-[72vh] site-muted-bg" />;
       const textEl = (
-        <div className="flex flex-col justify-center px-8 md:px-14 py-12">
-          {s(p.kicker) ? <p className="text-xs tracking-[0.3em] uppercase site-subtle mb-4">{rt(s(p.kicker))}</p> : null}
+        <div className="flex flex-col justify-center gap-4 px-8 md:px-14 py-12">
+          {s(p.kicker) ? <p className="text-xs tracking-[0.3em] uppercase site-subtle break-words">{rt(s(p.kicker))}</p> : null}
           <h1 className="site-display text-3xl md:text-5xl">{rt(s(p.heading))}</h1>
-          {s(p.subheading) ? <p className="mt-4 site-subtle max-w-md leading-relaxed">{rt(s(p.subheading))}</p> : null}
+          {s(p.subheading) ? <p className="site-subtle max-w-md leading-relaxed">{rt(s(p.subheading))}</p> : null}
           {s(p.buttonLabel) ? (
-            <div className="mt-8">
+            <div className="mt-4">
               <Link href={siteHref(ctx.basePath, s(p.buttonLink))} className="site-btn">{rt(s(p.buttonLabel))}</Link>
             </div>
           ) : null}

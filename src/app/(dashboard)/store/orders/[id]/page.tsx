@@ -98,14 +98,13 @@ export default async function OrderDetailPage({ params }: { params: { id: string
           ) : (
             <p className="text-sm">
               Paid by <span className="font-medium">{order.paymentMethod}</span>
-              {order.paymentMethod === "offline" ? " (received)" : " (mocked per the owner's payments exclusion)"}
             </p>
           )}
           {payout && (
             <p className="text-xs text-neutral-500 mt-1">
               Paid to you directly: {fmtMoney(payout.amountCents)},{" "}
               {payout.status === "PAID" ? "settled" : payout.status === "AWAITING_PAYMENT" ? "collect from the client" : "cancelled"}
-              {order.fulfillment === "MIXED" ? " (self fulfilled and digital share)" : ""}, mocked per the owner&rsquo;s payments exclusion
+              {order.fulfillment === "MIXED" ? " (self fulfilled and digital share)" : ""}
             </p>
           )}
           {order.couponCode && <p className="text-sm text-neutral-600">Coupon: {order.couponCode}</p>}

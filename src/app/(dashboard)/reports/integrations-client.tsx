@@ -30,8 +30,8 @@ export default function ExportIntegrations({ status }: { status: { quickbooks: P
   ];
 
   const providers = [
-    { id: "quickbooks" as const, name: "QuickBooks Online", what: "invoices and customers", env: "QUICKBOOKS_ACCESS_TOKEN and QUICKBOOKS_REALM_ID", s: status.quickbooks },
-    { id: "hubspot" as const, name: "HubSpot CRM", what: "contacts (upsert by email)", env: "HUBSPOT_TOKEN", s: status.hubspot },
+    { id: "quickbooks" as const, name: "QuickBooks Online", what: "invoices and customers", s: status.quickbooks },
+    { id: "hubspot" as const, name: "HubSpot CRM", what: "contacts (upsert by email)", s: status.hubspot },
   ];
 
   return (
@@ -59,8 +59,7 @@ export default function ExportIntegrations({ status }: { status: { quickbooks: P
       <div className="card p-5">
         <h2 className="font-medium mb-1">Accounting and CRM</h2>
         <p className="text-xs text-neutral-400 mb-3">
-          Export files your bookkeeper can import, or sync directly when a connection is configured. Payment amounts are
-          the payments recorded in Pixora, which are mocked per the owner&rsquo;s payments exclusion.
+          Export files your bookkeeper can import, or sync directly when a connection is configured.
         </p>
         <div className="grid sm:grid-cols-2 gap-2 mb-4">
           {files.map((f) => (
@@ -87,11 +86,13 @@ export default function ExportIntegrations({ status }: { status: { quickbooks: P
                 Syncs {p.what}.{" "}
                 {p.s.connected
                   ? `${p.s.ok} record(s) synced${p.s.failed ? `, ${p.s.failed} failed` : ""}${p.s.last ? `, last ${new Date(p.s.last).toLocaleString()}` : ""}.`
-                  : `To connect, set ${p.env} in the server environment.`}
+                  : "Not configured."}
               </p>
-              <button className="btn-secondary mt-2" disabled={!p.s.connected || busy === p.id} onClick={() => sync(p.id)}>
-                {busy === p.id ? "Syncing…" : "Sync now"}
-              </button>
+              {p.s.connected && (
+                <button className="btn-secondary mt-2" disabled={busy === p.id} onClick={() => sync(p.id)}>
+                  {busy === p.id ? "Syncing…" : "Sync now"}
+                </button>
+              )}
               {msg[p.id] && <p className={`text-xs mt-1 ${msg[p.id].ok ? "text-emerald-600" : "text-red-600"}`}>{msg[p.id].text}</p>}
             </div>
           ))}

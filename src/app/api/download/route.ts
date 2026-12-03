@@ -3,7 +3,7 @@ import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { readGalleryAccess, ensureClientKey, isEmailVerified, ownsFavoriteList } from "@/lib/gallery-auth";
-import { namedClientEmails } from "@/lib/gallery-verify";
+import { namedClientEmails, verificationMailAvailable } from "@/lib/gallery-verify";
 import { logActivity } from "@/lib/activity";
 import { DOWNLOAD_SIZES } from "@/lib/design";
 import { isExpired, isMobileUserAgent } from "@/lib/utils";
@@ -36,6 +36,8 @@ export async function GET(req: NextRequest) {
   const partParam = sp.get("part");
   const wantManifest = sp.get("manifest") === "1";
   const emailDelivery = sp.get("email") === "1";
+  // GLE-175: film download variant — "" (original) or "mobile" (720p MP4)
+  const variant = sp.get("variant") === "mobile" ? "mobile" : "";
 
   const collection = await db.collection.findUnique({
     where: { slug },
@@ -90,7 +92,8 @@ export async function GET(req: NextRequest) {
       if (named.size > 0 && !named.has(access.email)) {
         return err("Downloads are reserved for this gallery's client.", 403, { notClient: true });
       }
-      if (named.size > 0 && !isEmailVerified(collection.id, access)) {
+      // GLE-151: the code wall only applies when a code can actually be sent.
+      if (named.size > 0 && !isEmailVerified(collection.id, access) && (await verificationMailAvailable(collection.id))) {
         return err("Confirm your email to download.", 403, { needsVerification: true });
       }
     }
@@ -170,6 +173,8 @@ export async function GET(req: NextRequest) {
       return err("That size is not offered", 400);
     }
     if (photo.mediaType === "VIDEO" && !collection.videoDownloadEnabled && !isOwner) return err("Video downloads are disabled for this gallery", 403);
+    // GLE-175: a single film can have downloads turned off by the photographer.
+    if (photo.mediaType === "VIDEO" && photo.downloadDisabled && !isOwner) return err("Downloads are disabled for this film", 403);
 
     if (collection.freeDownloadCap !== null && !isOwner) {
       const logs = await db.downloadLog.findMany({ where: { collectionId: collection.id, clientKey }, select: { photoId: true } });
@@ -179,18 +184,38 @@ export async function GET(req: NextRequest) {
       }
     }
 
-    const r = await renderDownload(photo as DownloadPhoto, renderOpts);
-    if (!r) return err("Could not fetch the photo file", 502);
+    // GLE-175: Mobile-Friendly film download — a cached 720p MP4 transcode.
+    // When the rendition cannot be produced, the original is served instead,
+    // so the client always gets their film.
+    let served: { bytes: Buffer; name: string; type: string } | null = null;
+    let sizeLabel = sizeDef?.label ?? sizeId;
+    if (photo.mediaType === "VIDEO" && variant === "mobile") {
+      const { mobileRendition } = await import("@/lib/video-renditions");
+      const mobile = await mobileRendition(photo);
+      if (mobile) {
+        served = {
+          bytes: mobile.bytes,
+          name: `${photo.filename.replace(/\.[^.]+$/, "")}-mobile.mp4`,
+          type: "video/mp4",
+        };
+        sizeLabel = "Mobile-Friendly (720p)";
+      }
+    }
+    if (!served) {
+      const r = await renderDownload(photo as DownloadPhoto, renderOpts);
+      if (!r) return err("Could not fetch the photo file", 502);
+      served = r;
+    }
 
     if (!isOwner) {
       await chargePin();
-      await db.downloadLog.create({ data: { collectionId: collection.id, photoId: photo.id, clientKey, size: sizeId } });
-      await logActivity(collection.id, "DOWNLOAD", `${photo.filename} (${sizeDef?.label ?? sizeId})`, access.email);
+      await db.downloadLog.create({ data: { collectionId: collection.id, photoId: photo.id, clientKey, size: variant === "mobile" ? "video-mobile" : sizeId } });
+      await logActivity(collection.id, "DOWNLOAD", `${photo.filename} (${sizeLabel})`, access.email);
     }
-    return new NextResponse(new Uint8Array(r.bytes), {
+    return new NextResponse(new Uint8Array(served.bytes), {
       headers: {
-        "Content-Type": r.type || contentTypeFor(r.name),
-        "Content-Disposition": `attachment; filename="${r.name}"`,
+        "Content-Type": served.type || contentTypeFor(served.name),
+        "Content-Disposition": `attachment; filename="${served.name}"`,
       },
     });
   }
@@ -222,7 +247,7 @@ export async function GET(req: NextRequest) {
       visibleSetIds.has(p.setId) &&
       (isOwner || !p.isPrivate) &&
       (!quickPhotoIds || quickPhotoIds.includes(p.id)) &&
-      (p.mediaType !== "VIDEO" || collection.videoDownloadEnabled || isOwner)
+      (p.mediaType !== "VIDEO" || (collection.videoDownloadEnabled && !p.downloadDisabled) || isOwner)
   );
   if (downloadable.length === 0) return err("No downloadable photos", 404);
 

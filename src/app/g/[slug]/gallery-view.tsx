@@ -22,6 +22,10 @@ export type GalleryPhoto = {
   fileSize: number | null;
   starred?: boolean;
   filmType?: string; // GLE-143: video film-type label ("" = none)
+  // GLE-172: photographer-defined film chapters (videos only)
+  chapters?: { id: string; title: string; startSeconds: number }[];
+  // GLE-175: this film's downloads are turned off by the photographer
+  downloadDisabled?: boolean;
   wm?: boolean; // Phase 5B: preview carries the watermark, rendered server side
   pv?: string; // Phase 5B platform: preview rendition version (size-quality)
   maxW?: number; // Phase 5B platform: longest preview edge chosen by the photographer
@@ -179,6 +183,8 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   const [verifyDismissed, setVerifyDismissed] = useState(false);
   const [verifyEmail, setVerifyEmail] = useState(data.viewerEmail);
   const [download, setDownload] = useState<{ photoId: string | null; all: boolean; listId?: string } | null>(null);
+  // GLE-175: per-film download variant (original file vs mobile-friendly MP4)
+  const [dlVariant, setDlVariant] = useState<"original" | "mobile">("original");
   const [pin, setPin] = useState("");
   const [dlSize, setDlSize] = useState(data.downloadSizes[0] ?? "original");
   const [dlError, setDlError] = useState("");
@@ -191,6 +197,8 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   // Fix batch 2026-11-20: video timecode comments
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [videoTime, setVideoTime] = useState(0);
+  // GLE-172: real duration from the loaded video (durationSec can be missing)
+  const [videoDur, setVideoDur] = useState(0);
   // GLE-146: playback time captured by "Add note at…" (null = a plain comment)
   const [noteTime, setNoteTime] = useState<number | null>(null);
   const commentRef = useRef<HTMLTextAreaElement | null>(null);
@@ -299,6 +307,15 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     }).catch(() => null);
     setVerifyBusy(false);
     if (res?.ok) {
+      const result = await res.json().catch(() => ({}));
+      if (result.required === false) {
+        // GLE-151: verification is not (or no longer) required — e.g. no email
+        // service is configured, so the gate degrades instead of dead-ending.
+        setVerifyOpen(false);
+        setVerifySent(false);
+        router.refresh();
+        return;
+      }
       setVerifySent(true);
       setVerifyCode("");
     } else {
@@ -467,6 +484,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     if (data.pinEnabled) params.set("pin", pin);
     if (data.isQuickShare) params.set("qs", data.quickShareToken);
     if (download?.photoId) params.set("photo", download.photoId);
+    if (download?.photoId && dlVariant === "mobile") params.set("variant", "mobile");
     if (download?.all) params.set("all", "1");
     if (download?.listId) params.set("list", download.listId);
     if (opts.part) params.set("part", String(opts.part));
@@ -522,6 +540,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     if (prepared) URL.revokeObjectURL(prepared.url);
     setPrepared(null);
     setDownload(null);
+    setDlVariant("original");
     setDlError("");
     setDlNeedsEmail(false);
     setDlParts(null);
@@ -621,7 +640,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   const lbItems = playAll ? playlist : photos;
 
   function startPlayAll() {
-    if (playlist.length < 2) return;
+    if (playlist.length === 0) return;
     setCardDoneIdx(null);
     setPlayAll(true);
     setLightboxIdx(0);
@@ -676,6 +695,12 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [lightboxIdx, lbItems.length, playAll]);
 
+  // GLE-171: a hybrid collection (films and photos together) splits the home
+  // into a Films card section above the photo grid.
+  const gridFilms = useMemo(() => photos.filter((p) => p.mediaType === "VIDEO"), [photos]);
+  const gridStills = useMemo(() => photos.filter((p) => p.mediaType !== "VIDEO"), [photos]);
+  const hybridHome = gridFilms.length > 0 && gridStills.length > 0;
+
   const gapClass = data.gridSpacing === "large" ? "gap-6" : "gap-2";
   // GLE-149: both grid styles use column masonry so every tile keeps the
   // photo's original aspect ratio (portrait stays portrait, landscape stays landscape).
@@ -696,9 +721,21 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     v.currentTime = sec;
     v.play().catch(() => {});
   }
+  // GLE-172: chapters for the current film, in playback order.
+  const currentChapters = useMemo(
+    () =>
+      currentIsVideo && current?.chapters?.length
+        ? [...current.chapters].sort((a, b) => a.startSeconds - b.startSeconds)
+        : [],
+    [currentIsVideo, current]
+  );
+  const chapterDuration = current?.durationSec || videoDur || 0;
   // GLE-146: a captured note time belongs to one video.
   const currentId = current?.id ?? null;
-  useEffect(() => setNoteTime(null), [currentId]);
+  useEffect(() => {
+    setNoteTime(null);
+    setVideoDur(0);
+  }, [currentId]);
   function captureNoteTime() {
     const v = videoRef.current;
     const at = Math.round((v ? v.currentTime : videoTime) * 10) / 10;
@@ -766,7 +803,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
               ▶{iconsOnly ? "" : ` ${t("slideshow")}`}
             </button>
           )}
-          {playlist.length >= 2 && (
+          {playlist.length > 0 && (
             <button onClick={startPlayAll} className="text-sm shrink-0 opacity-70 hover:opacity-100" title={t("playAll")} data-testid="play-all">
               ⏵⏵{iconsOnly ? "" : ` ${t("playAll")}`}
             </button>
@@ -867,6 +904,41 @@ export default function GalleryView({ data }: { data: GalleryData }) {
         )}
         {photos.length === 0 ? (
           <p className="text-center text-sm opacity-60 py-20">{t("noPhotos")}</p>
+        ) : hybridHome ? (
+          // GLE-171: hybrid collections (films + photos) split the home into a
+          // Films section of film cards above the photo grid.
+          <>
+            <section className="mb-14" data-testid="films-home">
+              <p className="text-[11px] tracking-[0.3em] uppercase opacity-60 mb-4">{t("films")}</p>
+              <div className="grid gap-6 sm:grid-cols-2">
+                {gridFilms.map((p) => (
+                  <FilmCard
+                    key={p.id}
+                    photo={p}
+                    label={filmLabel(t, p)}
+                    videoWord={t("video")}
+                    onOpen={() => setLightboxIdx(photos.findIndex((x) => x.id === p.id))}
+                  />
+                ))}
+              </div>
+            </section>
+            <p className="text-[11px] tracking-[0.3em] uppercase opacity-60 mb-4">{t("photos")}</p>
+            <div className={`${colClass} ${gapClass} [column-fill:_balance]`} data-grid-style={data.gridStyle}>
+              {gridStills.map((p) => (
+                <GridItem
+                  key={p.id}
+                  photo={p}
+                  data={data}
+                  favorited={favoritedIds.has(p.id)}
+                  onOpen={() => setLightboxIdx(photos.findIndex((x) => x.id === p.id))}
+                  onFavorite={() => toggleFavorite(p.id)}
+                  onDownload={() => setDownload({ photoId: p.id, all: false })}
+                  onBuy={storeApi.enabled ? () => storeApi.buy({ ...p, url: displaySrc(p) || p.url }) : null}
+                  spacing={data.gridSpacing}
+                />
+              ))}
+            </div>
+          </>
         ) : (
           <div className={`${colClass} ${gapClass} [column-fill:_balance]`} data-grid-style={data.gridStyle}>
             {photos.map((p, i) => (
@@ -918,20 +990,31 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                 <p className="text-xs text-white/40">{t("playAllOf", { n: (lightboxIdx ?? 0) + 1, total: playlist.length })}</p>
               </div>
             ) : current.mediaType === "VIDEO" ? (
-              <video
-                key={current.id}
-                ref={videoRef}
-                src={current.url}
-                poster={current.posterUrl || undefined}
-                controls
-                autoPlay
-                playsInline
-                onTimeUpdate={(e) => setVideoTime(e.currentTarget.currentTime)}
-                onLoadedMetadata={() => setVideoTime(0)}
-                onEnded={onVideoEnded}
-                className="max-h-full max-w-full object-contain"
-                data-testid="lightbox-video"
-              />
+              <div className="w-full h-full min-h-0 flex flex-col items-center justify-center gap-2">
+                <div className="flex-1 min-h-0 w-full flex items-center justify-center">
+                  <video
+                    key={current.id}
+                    ref={videoRef}
+                    src={current.url}
+                    poster={current.posterUrl || undefined}
+                    controls
+                    autoPlay
+                    playsInline
+                    onTimeUpdate={(e) => setVideoTime(e.currentTarget.currentTime)}
+                    onLoadedMetadata={(e) => {
+                      setVideoTime(0);
+                      setVideoDur(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0);
+                    }}
+                    onEnded={onVideoEnded}
+                    className="max-h-full max-w-full object-contain"
+                    data-testid="lightbox-video"
+                  />
+                </div>
+                {/* GLE-172: chapter seek-bar markers + chapter list navigation */}
+                {currentChapters.length > 0 && chapterDuration > 0 && (
+                  <ChapterNav chapters={currentChapters} duration={chapterDuration} time={videoTime} onSeek={seekTo} />
+                )}
+              </div>
             ) : current.mediaType === "RAW" && !current.posterUrl ? (
               <div className="text-center text-white/80 space-y-2">
                 <span className="inline-block text-xs tracking-widest uppercase border border-white/50 px-3 py-1 rounded">
@@ -1066,7 +1149,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
               )}
               {data.downloadEnabled &&
                 data.allowSingle &&
-                (current.mediaType !== "VIDEO" || data.videoDownloadEnabled) && (
+                (current.mediaType !== "VIDEO" || (data.videoDownloadEnabled && !current.downloadDisabled)) && (
                   <button onClick={() => setDownload({ photoId: current.id, all: false })} className="hover:text-white">
                     <DownloadIcon className="inline-block h-4 w-4 align-[-0.125em]" /> {t("download")}
                   </button>
@@ -1254,10 +1337,35 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                   const target = download.photoId
                     ? visibleSets.flatMap((s) => s.photos).find((p) => p.id === download.photoId)
                     : null;
-                  if (target && target.mediaType !== "IMAGE") {
+                  if (target && target.mediaType === "VIDEO") {
+                    // GLE-175: per-film downloads modal — Original vs Mobile-Friendly
                     return (
-                      <p className="text-xs text-neutral-500">{target.mediaType === "VIDEO" ? t("videosOriginal") : t("rawsOriginal")}</p>
+                      <div className="space-y-2" data-testid="film-download-options">
+                        {([
+                          { id: "original" as const, label: t("videoOriginalOption"), hint: formatBytes(target.fileSize) },
+                          { id: "mobile" as const, label: t("videoMobileOption"), hint: "" },
+                        ]).map((opt) => (
+                          <label
+                            key={opt.id}
+                            className={`flex items-center gap-2 rounded border p-2.5 text-sm cursor-pointer ${
+                              dlVariant === opt.id ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-200 hover:border-neutral-400"
+                            }`}
+                          >
+                            <input
+                              type="radio"
+                              name="film-variant"
+                              checked={dlVariant === opt.id}
+                              onChange={() => setDlVariant(opt.id)}
+                            />
+                            <span className="flex-1">{opt.label}</span>
+                            {opt.hint ? <span className="text-xs text-neutral-400">{opt.hint}</span> : null}
+                          </label>
+                        ))}
+                      </div>
                     );
+                  }
+                  if (target && target.mediaType !== "IMAGE") {
+                    return <p className="text-xs text-neutral-500">{t("rawsOriginal")}</p>;
                   }
                   return (
                     <div>
@@ -1481,6 +1589,116 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   );
 }
 
+// GLE-171: one film in the hybrid home's Films section — a wide card with the
+// poster, a play glyph, and the film's title, type and duration.
+function FilmCard({
+  photo,
+  label,
+  videoWord,
+  onOpen,
+}: {
+  photo: GalleryPhoto;
+  label: string;
+  videoWord: string;
+  onOpen: () => void;
+}) {
+  const title = photo.filename.replace(/\.[^.]+$/, "");
+  return (
+    <button type="button" onClick={onOpen} className="group relative block text-left w-full overflow-hidden rounded" data-testid="film-card">
+      <div className="relative aspect-video w-full bg-neutral-900">
+        {photo.posterUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo.posterUrl} alt={title} className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" loading="lazy" />
+        ) : null}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className="h-14 w-14 rounded-full border border-white/70 bg-black/30 flex items-center justify-center text-white text-xl transition-transform group-hover:scale-110">
+            ▶
+          </span>
+        </span>
+        <span className="absolute left-4 right-4 bottom-3 text-white">
+          <span className="gallery-display block text-lg truncate">{title}</span>
+          <span className="block text-[11px] tracking-widest uppercase text-white/70">
+            {label || videoWord}
+            {photo.durationSec ? ` · ${formatDuration(photo.durationSec)}` : ""}
+          </span>
+        </span>
+      </div>
+    </button>
+  );
+}
+
+// GLE-172: chapter navigation under the film — a slim seek bar with one marker
+// per chapter plus a scrollable chapter list. Clicking either seeks the player.
+function ChapterNav({
+  chapters,
+  duration,
+  time,
+  onSeek,
+}: {
+  chapters: { id: string; title: string; startSeconds: number }[];
+  duration: number;
+  time: number;
+  onSeek: (sec: number) => void;
+}) {
+  const active = chapters.reduce<{ id: string } | null>(
+    (acc, c) => (c.startSeconds <= time + 0.25 ? { id: c.id } : acc),
+    null
+  );
+  return (
+    <div className="w-full max-w-3xl px-2 pb-1 select-none" data-testid="chapter-nav">
+      <div
+        className="relative h-6 cursor-pointer group"
+        data-testid="chapter-seekbar"
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          if (r.width <= 0) return;
+          onSeek(Math.max(0, Math.min(duration, ((e.clientX - r.left) / r.width) * duration)));
+        }}
+      >
+        <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 rounded bg-white/25 transition-all group-hover:h-1.5" />
+        <div
+          className="absolute left-0 top-1/2 -translate-y-1/2 h-1 rounded bg-white/80 transition-all group-hover:h-1.5"
+          style={{ width: `${Math.max(0, Math.min(100, (time / duration) * 100))}%` }}
+        />
+        {chapters.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-3.5 w-[3px] rounded-sm bg-white hover:scale-y-125"
+            style={{ left: `${Math.max(0.5, Math.min(99.5, (c.startSeconds / duration) * 100))}%` }}
+            title={`${formatTimecode(c.startSeconds)} · ${c.title}`}
+            aria-label={`${c.title} (${formatTimecode(c.startSeconds)})`}
+            data-testid="chapter-marker"
+            onClick={(e) => {
+              e.stopPropagation();
+              onSeek(c.startSeconds);
+            }}
+          />
+        ))}
+      </div>
+      <div className="flex gap-1.5 overflow-x-auto pb-1" data-testid="chapter-list">
+        {chapters.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => onSeek(c.startSeconds)}
+            className={`shrink-0 text-[11px] px-2 py-1 rounded-full border transition-colors ${
+              active?.id === c.id
+                ? "bg-white text-neutral-900 border-white"
+                : "text-white/80 border-white/30 hover:bg-white/10"
+            }`}
+            data-testid="chapter-item"
+          >
+            <span className="font-mono mr-1 opacity-70">{formatTimecode(c.startSeconds)}</span>
+            {c.title}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Cover({ data, embedUrl }: { data: GalleryData; embedUrl: string }) {
   const { t } = galleryT(data.language);
   const dateLocale = galleryDateLocale(data.language);
@@ -1599,6 +1817,47 @@ function Cover({ data, embedUrl }: { data: GalleryData; embedUrl: string }) {
           <div className="mt-10">
             <p className="text-[11px] tracking-[0.4em] uppercase opacity-60 mb-3">{data.brand}</p>
             {titleBlock(false)}
+          </div>
+        </div>
+      );
+    // GLE-166: five additional curated cover designs (13 total with the originals).
+    case "marco":
+      return (
+        <div className="relative h-[85vh] overflow-hidden flex items-end justify-center text-center">
+          {media}
+          <div className="absolute inset-0 bg-black/25" />
+          <div className="absolute inset-4 md:inset-6 border border-white/70 pointer-events-none" />
+          <div className="relative z-10 pb-14 px-6">{titleBlock(true)}</div>
+        </div>
+      );
+    case "banner":
+      return (
+        <div className="relative h-[55vh] overflow-hidden flex items-center justify-center text-center">
+          {media}
+          <div className="absolute inset-0 bg-black/30" />
+          <div className="relative z-10">{titleBlock(true)}</div>
+        </div>
+      );
+    case "album":
+      return (
+        <div className="grid md:grid-cols-2 min-h-[70vh]">
+          <div className="relative h-[40vh] md:h-auto overflow-hidden">{media}</div>
+          <div className="flex items-center justify-center p-10">{titleBlock(false)}</div>
+        </div>
+      );
+    case "heading":
+      return (
+        <div>
+          <div className="text-center py-12 px-4">{titleBlock(false)}</div>
+          <div className="relative h-[60vh] overflow-hidden">{media}</div>
+        </div>
+      );
+    case "studio":
+      return (
+        <div className="px-6 pt-14 pb-10 md:pt-20 text-center">
+          <div className="mb-10">{titleBlock(false)}</div>
+          <div className="mx-auto max-w-5xl">
+            <div className="relative h-[60vh] overflow-hidden">{media}</div>
           </div>
         </div>
       );
@@ -1742,7 +2001,7 @@ function GridItem({
         )}
         {data.downloadEnabled &&
           data.allowSingle &&
-          (photo.mediaType !== "VIDEO" || data.videoDownloadEnabled) && (
+          (photo.mediaType !== "VIDEO" || (data.videoDownloadEnabled && !photo.downloadDisabled)) && (
             <button
               onClick={(e) => {
                 e.stopPropagation();

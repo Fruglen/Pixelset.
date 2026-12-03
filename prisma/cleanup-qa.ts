@@ -9,6 +9,9 @@ import { deleteStored } from "../src/lib/storage";
 // James wedding gallery, ORD-0001, the seeded starred pair, the submitted
 // "Retouch Requests" list) always survives.
 
+// Junk collection names created during ad-hoc testing that should be removed.
+const JUNK_COLLECTION_NAMES = ["sigala", "test", "test gallery", "test gallery 101", "Audit Test Gallery Dec2"];
+
 export async function cleanupQaArtifacts(db: PrismaClient): Promise<string[]> {
   const log: string[] = [];
 
@@ -20,8 +23,36 @@ export async function cleanupQaArtifacts(db: PrismaClient): Promise<string[]> {
     log.push("could not remove qa-tester@example.com (blocked by related rows)");
   }
 
+  // Throwaway account created by the Dec 2 audit.
+  try {
+    const auditUser = await db.user.deleteMany({ where: { email: "audit.signup@example.com" } });
+    if (auditUser.count) log.push("removed throwaway account audit.signup@example.com");
+  } catch {
+    log.push("could not remove audit.signup@example.com (blocked by related rows)");
+  }
+
   const demo = await db.user.findUnique({ where: { email: "demo@pixelset.app" } });
   if (!demo) return log;
+
+  // Junk collections created during ad-hoc testing.
+  for (const name of JUNK_COLLECTION_NAMES) {
+    const junk = await db.collection.findMany({ where: { userId: demo.id, name }, select: { id: true } });
+    for (const c of junk) {
+      await db.photo.deleteMany({ where: { collectionId: c.id } });
+      await db.photoSet.deleteMany({ where: { collectionId: c.id } });
+      await db.collection.delete({ where: { id: c.id } }).catch(() => undefined);
+      log.push(`removed junk collection '${name}'`);
+    }
+  }
+
+  // Also remove "External Demo Set" photoset from the wedding collection (competitor name exposure).
+  const extSets = await db.photoSet.findMany({ where: { name: "External Demo Set" }, select: { id: true } });
+  for (const s of extSets) {
+    await db.photo.deleteMany({ where: { setId: s.id } });
+    await db.photoSet.delete({ where: { id: s.id } }).catch(() => undefined);
+    log.push("removed 'External Demo Set' photo set");
+  }
+
   const collections = await db.collection.findMany({ where: { userId: demo.id }, select: { id: true, slug: true } });
   const colIds = collections.map((c) => c.id);
   if (colIds.length === 0) return log;

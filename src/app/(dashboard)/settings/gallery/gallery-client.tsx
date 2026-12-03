@@ -33,7 +33,8 @@ export default function GallerySettingsClient({
   const [preview, setPreview] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
-  const now = new Date();
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => setNow(new Date()), []);
 
   // Live preview: the watermark rendered into a sample image by the same
   // server code that renders gallery previews.
@@ -77,7 +78,7 @@ export default function GallerySettingsClient({
 
   let localTime = "";
   try {
-    localTime = now.toLocaleString("en-US", { timeZone: v.timezone, weekday: "short", hour: "numeric", minute: "2-digit" });
+    if (now) localTime = now.toLocaleString("en-US", { timeZone: v.timezone, weekday: "short", hour: "numeric", minute: "2-digit" });
   } catch {}
 
   return (

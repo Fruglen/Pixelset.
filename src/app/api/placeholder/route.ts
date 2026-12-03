@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
   </linearGradient></defs>
   <rect width="100%" height="100%" fill="url(#g)"/>
   ${shapes}
-  ${label ? `<text x="50%" y="52%" font-family="Georgia, serif" font-size="${r * 0.055}" fill="rgba(255,255,255,0.92)" text-anchor="middle" letter-spacing="2">${esc(label)}</text>` : ""}
+  ${label ? `<text x="${Math.round(w * 0.03)}" y="${Math.round(h * 0.965)}" font-family="Georgia, serif" font-size="${r * 0.028}" fill="rgba(255,255,255,0.55)" text-anchor="start" letter-spacing="2">${esc(label)}</text>` : ""}
 </svg>`;
 
   return new NextResponse(svg, {

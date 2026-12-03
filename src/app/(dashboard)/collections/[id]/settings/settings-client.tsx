@@ -103,7 +103,12 @@ export default function SettingsClient({
   const [tvBusy, setTvBusy] = useState(false);
   const [tvMsg, setTvMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [tvHost, setTvHost] = useState("");
-  useEffect(() => setTvHost(window.location.host), []);
+  // Client-only current time for expiry calculation (avoids hydration mismatch)
+  const [clientNow, setClientNow] = useState<Date | null>(null);
+  useEffect(() => {
+    setTvHost(window.location.host);
+    setClientNow(new Date());
+  }, []);
 
   async function updateTvCode(action: "regenerateTvCode" | "clearTvCode") {
     if (action === "clearTvCode" && !confirm("Turn off Watch on TV? TVs already paired with the current code will stop playing.")) return;
@@ -281,10 +286,11 @@ export default function SettingsClient({
   }
 
   // Server truth (photographer timezone) while the date is unchanged.
+  // Use clientNow (set after mount) to avoid hydration mismatch when checking user-edited expiry.
   const expiredNow = c.expiresAt
     ? c.expiresAt === collection.expiresAt
       ? collection.expired
-      : new Date(`${c.expiresAt}T23:59:59`) < new Date()
+      : clientNow ? new Date(`${c.expiresAt}T23:59:59`) < clientNow : collection.expired
     : false;
   const selectedPalette = PALETTES.find((p) => p.id === c.palette) ?? PALETTES[0];
 
@@ -1013,6 +1019,48 @@ function CoverThumb({ style }: { style: string }) {
           <span className={bar} style={{ left: "25%", top: "30%", width: "50%", height: 2 }} />
           <span className={bar} style={{ left: "30%", top: "47%", width: "40%", height: 4 }} />
           <span className={bar} style={{ left: "25%", top: "66%", width: "50%", height: 2 }} />
+        </div>
+      );
+    // GLE-166: previews for the five additional cover designs
+    case "marco":
+      return (
+        <div className={base}>
+          <span className="absolute inset-1 border border-white/90 rounded-[2px]" />
+          <span className={bar} style={{ left: "32%", bottom: 5, width: "36%", height: 4 }} />
+        </div>
+      );
+    case "banner":
+      return (
+        <div className={`${base} !h-12 flex flex-col`}>
+          <div className="h-2/3 bg-neutral-300 relative">
+            <span className={bar} style={{ left: "32%", top: "40%", width: "36%", height: 4 }} />
+          </div>
+          <div className="h-1/3 bg-neutral-100" />
+        </div>
+      );
+    case "album":
+      return (
+        <div className={`${base} flex`}>
+          <div className="w-1/2 bg-neutral-300" />
+          <div className="w-1/2 bg-neutral-100 flex items-center justify-center">
+            <span className="bg-neutral-500/70 rounded-sm" style={{ width: "60%", height: 4 }} />
+          </div>
+        </div>
+      );
+    case "heading":
+      return (
+        <div className={`${base} flex flex-col`}>
+          <div className="h-1/3 bg-neutral-100 flex items-center justify-center">
+            <span className="bg-neutral-500/70 rounded-sm" style={{ width: "50%", height: 3 }} />
+          </div>
+          <div className="h-2/3 bg-neutral-300" />
+        </div>
+      );
+    case "studio":
+      return (
+        <div className={`${base} !bg-neutral-100 flex flex-col items-center justify-center gap-1`}>
+          <span className="bg-neutral-500/70 rounded-sm" style={{ width: "40%", height: 3 }} />
+          <div className="h-6 w-12 bg-neutral-300" />
         </div>
       );
     default:

@@ -1,6 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { randomBytes, randomInt, scryptSync } from "crypto";
-import { mkdir, rm, writeFile } from "fs/promises";
+import { mkdir, stat, writeFile } from "fs/promises";
 import path from "path";
 import { createWebsiteForUser } from "../src/lib/site-service";
 import { seed5b } from "./seed-5b";
@@ -15,17 +15,10 @@ function hashPassword(password: string): string {
   return `${salt}:${hash}`;
 }
 
-// External sample photos (Lorem Picsum — used only in the draft collection to
-// demonstrate the add-by-URL flow; everything else is generated locally).
+// Demo photos are served directly from Lorem Picsum (rights-clean stock photos).
+// Using external URLs avoids download/disk issues on ephemeral filesystems.
+// The SEED_PHOTOS map is the single source of truth for Picsum ID + dimensions.
 const pic = (id: number, w = 1600, h = 1067) => `https://picsum.photos/id/${id}/${w}/${h}`;
-
-// Demo photos are REAL photographs (Lorem Picsum, fixed IDs, rights-clean),
-// downloaded at seed time at exactly the dimensions recorded in the
-// database (one map is the single source of truth for id + size). They
-// used to be generated gradient SVGs with the filename drawn into the
-// image; real photos make the demo galleries read like a photographer's
-// work. Downloads are one file at a time with retries, so the boot seed's
-// memory footprint stays flat (no image pipeline in the seed at all).
 const SEED_DIR = path.join(process.cwd(), "public", "uploads", "seed");
 
 const SEED_PHOTOS: Record<string, { id: number; w: number; h: number }> = {
@@ -59,24 +52,32 @@ const SEED_PHOTOS: Record<string, { id: number; w: number; h: number }> = {
   "blog-prints.jpg": { id: 431, w: 1200, h: 750 },
 };
 
-async function placeImage(name: string) {
-  const meta = SEED_PHOTOS[name];
-  if (!meta) throw new Error(`seed: no Picsum mapping for ${name}`);
-  const url = `https://picsum.photos/id/${meta.id}/${meta.w}/${meta.h}`;
-  let lastError: unknown = null;
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    try {
-      const res = await fetch(url);
+// GLE-154: seeded galleries must serve real, viewable images from this app.
+// Each demo photo is downloaded once into public/uploads/seed and referenced
+// as a local /uploads/seed URL the app actually serves. Only if the download
+// fails (offline build) does the entry fall back to the external URL, so the
+// seed never breaks. Downloads are cached across reseeds.
+const seedAssetUrls = new Map<string, string>();
+async function seedAsset(filename: string, meta?: { id: number; w: number; h: number }): Promise<string> {
+  const cached = seedAssetUrls.get(filename);
+  if (cached) return cached;
+  const m = meta ?? SEED_PHOTOS[filename];
+  const remote = pic(m.id, m.w, m.h);
+  let url = remote;
+  try {
+    const local = path.join(SEED_DIR, filename);
+    const onDisk = await stat(local).catch(() => null);
+    if (!onDisk || onDisk.size === 0) {
+      const res = await fetch(remote, { signal: AbortSignal.timeout(20_000) });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const buf = Buffer.from(await res.arrayBuffer());
-      if (buf.length < 1000) throw new Error("suspiciously small download");
-      await writeFile(path.join(SEED_DIR, name), buf);
-      return;
-    } catch (e) {
-      lastError = e;
+      await writeFile(local, Buffer.from(await res.arrayBuffer()));
     }
+    url = `/uploads/seed/${filename}`;
+  } catch {
+    console.log(`  (could not download ${filename} — using its external URL)`);
   }
-  throw new Error(`seed: could not download demo photo ${name} from ${url}: ${lastError}`);
+  seedAssetUrls.set(filename, url);
+  return url;
 }
 
 async function main() {
@@ -116,9 +117,10 @@ async function main() {
   const storeDownloadToken = randomBytes(24).toString("hex");
   const giftCardCode = `GC-${randomBytes(6).toString("hex").toUpperCase()}`;
 
-  // Idempotent: wipe the demo user and rebuild
+  // Idempotent: wipe the demo user and rebuild. The seed asset directory is
+  // kept (not wiped) so downloaded demo photos survive reseeds — files are
+  // written with fixed names and overwritten when regenerated (GLE-154).
   await db.user.deleteMany({ where: { email: "demo@pixelset.app" } });
-  await rm(SEED_DIR, { recursive: true, force: true });
   await mkdir(SEED_DIR, { recursive: true });
 
   const user = await db.user.create({
@@ -190,14 +192,14 @@ async function main() {
     for (let i = 0; i < count; i++) {
       const filename = `IMG_${String(offset + i).padStart(4, "0")}.jpg`;
       const { w, h } = SEED_PHOTOS[filename];
-      await placeImage(filename);
+      const url = await seedAsset(filename);
       const p = await db.photo.create({
         data: {
           collectionId: wedding.id,
           setId,
           filename,
-          url: `/uploads/seed/${filename}`,
-          isExternal: false,
+          url,
+          isExternal: url.startsWith("http"),
           width: w,
           height: h,
           order: i,
@@ -323,14 +325,14 @@ async function main() {
   for (let i = 0; i < 6; i++) {
     const filename = `RIV_${String(2001 + i)}.jpg`;
     const { w, h } = SEED_PHOTOS[filename];
-    await placeImage(filename);
+    const url = await seedAsset(filename);
     const p = await db.photo.create({
       data: {
         collectionId: portraits.id,
         setId: outdoorSet.id,
         filename,
-        url: `/uploads/seed/${filename}`,
-        isExternal: false,
+        url,
+        isExternal: url.startsWith("http"),
         width: w,
         height: h,
         order: i,
@@ -372,13 +374,15 @@ async function main() {
     data: { collectionId: brandShoot.id, name: "Products", order: 0 },
   });
   for (const [i, id] of [425, 431, 435, 442].entries()) {
+    const filename = `NLC_${String(3001 + i)}.jpg`;
+    const url = await seedAsset(filename, { id, w: 1600, h: 1067 });
     await db.photo.create({
       data: {
         collectionId: brandShoot.id,
         setId: productSet.id,
-        filename: `NLC_${String(3001 + i)}.jpg`,
-        url: pic(id),
-        isExternal: true,
+        filename,
+        url,
+        isExternal: url.startsWith("http"),
         width: 1600,
         height: 1067,
         order: i,
@@ -451,15 +455,12 @@ async function main() {
   }
 
   // Blog posts (stored separately from pages, so they survive template switches).
-  await placeImage("blog-tuscany.jpg");
-  await placeImage("blog-prep.jpg");
-  await placeImage("blog-prints.jpg");
   const posts = [
     {
       title: "Emma & James — a Tuscany wedding",
       slug: "emma-james-tuscany-wedding",
       excerpt: "Three days in the hills above Florence, one thunderstorm, and the calmest couple we've ever photographed.",
-      coverUrl: "/uploads/seed/blog-tuscany.jpg",
+      coverUrl: await seedAsset("blog-tuscany.jpg"),
       coverAlt: "Golden-hour hills above the Tuscany wedding venue",
       publishedAt: new Date("2026-11-02T10:00:00"),
       body: `Some weddings you photograph; this one we lived inside for three days.
@@ -480,7 +481,7 @@ The full gallery is now live in the client area for family and friends.`,
       title: "How to plan your getting-ready photos",
       slug: "plan-getting-ready-photos",
       excerpt: "The morning sets the tone for the whole gallery. Five things that make it effortless.",
-      coverUrl: "/uploads/seed/blog-prep.jpg",
+      coverUrl: await seedAsset("blog-prep.jpg"),
       coverAlt: "Wedding dress hanging in window light during preparations",
       publishedAt: new Date("2026-10-14T09:00:00"),
       body: `The getting-ready hour produces more heirloom photographs per minute than any other part of the day. A little planning goes a long way.
@@ -498,7 +499,7 @@ Ten minutes alone — or with one parent — before you walk out the door. Those
       title: "Why we still believe in prints",
       slug: "why-we-believe-in-prints",
       excerpt: "Hard drives fail and feeds scroll away. A short case for the photograph you can hold.",
-      coverUrl: "/uploads/seed/blog-prints.jpg",
+      coverUrl: await seedAsset("blog-prints.jpg"),
       coverAlt: "Fine-art prints resting on a wooden shelf",
       publishedAt: new Date("2026-09-20T08:30:00"),
       body: `Every year we ask couples what they did with their photographs. The happiest answers are never about files.
@@ -817,6 +818,10 @@ Agreed and accepted by the parties below.`,
         .replace("{{session_price}}", "$4,600.63")
         .replace("{{retainer}}", "$1,380.19"),
       status: "SIGNED",
+      // GLE-154: created/sent/signed on one coherent timeline — the record's
+      // own date must never postdate its signature (createdAt defaulted to the
+      // seed run time before, so the contract looked signed before it existed).
+      createdAt: new Date("2026-11-10T09:15:00"),
       sentAt: new Date("2026-11-10T09:30:00"),
       signerName: "Emma James",
       signedAt: new Date("2026-11-10T19:42:00"),
@@ -842,6 +847,7 @@ Agreed and accepted by the parties below.`,
         .replace("{{session_price}}", "$4,113.50")
         .replace("{{retainer}}", "$1,234.05"),
       status: "SENT",
+      createdAt: new Date("2026-11-16T09:55:00"),
       sentAt: new Date("2026-11-16T10:00:00"),
       secondSignerEmail: "fiance@example.com",
       expiresAt: new Date("2026-12-16T23:59:59"),
@@ -880,7 +886,7 @@ Agreed and accepted by the parties below.`,
         dueDate: new Date(`${instDates[i]}T23:59:59`),
         amountCents: instAmounts[i],
         paidAt: i === 0 ? new Date("2026-11-11T08:15:00") : null,
-        paymentMethod: i === 0 ? "card" : "",
+        paymentMethod: i === 0 ? "Zelle" : "",
         order: i,
       },
     });
@@ -1130,7 +1136,7 @@ Agreed and accepted by the parties below.`,
       taxCents: orderTax,
       totalCents: orderSubtotal - orderDiscount + orderShipping + orderTax,
       couponCode: "PRINTS10",
-      paymentMethod: "card",
+      paymentMethod: "offline",
       fulfillment: "MIXED",
       createdAt: new Date(Date.now() - 2 * 86_400_000),
       items: {
@@ -1243,29 +1249,8 @@ With gratitude,
   });
 
   // ------------------------------------------------------------------
-  // Phase 5A — external demo set, demo video, demo RAW, queued lab order
+  // Phase 5A — demo video, demo RAW, queued lab order
   // ------------------------------------------------------------------
-
-  // External Demo Set: proves external-reference rendering (the Picflow-linking
-  // flow creates photos exactly like these). Deliberately NOT linked to a real
-  // Picflow gallery; picsum URLs stand in for a CDN-hosted gallery.
-  const externalSet = await db.photoSet.create({
-    data: { collectionId: wedding.id, name: "External Demo Set", order: 4 },
-  });
-  const externalIds = [237, 433, 577, 1035];
-  for (let i = 0; i < externalIds.length; i++) {
-    await db.photo.create({
-      data: {
-        collectionId: wedding.id,
-        setId: externalSet.id,
-        filename: `picsum-${externalIds[i]}.jpg`,
-        url: pic(externalIds[i]),
-        isExternal: true,
-        mediaType: "IMAGE",
-        order: i,
-      },
-    });
-  }
 
   // Demo video in the Reception set (generated locally with ffmpeg when
   // available; skipped silently otherwise so the seed never breaks).
@@ -1385,7 +1370,7 @@ With gratitude,
   console.log("  WHCC price sheet on /g/emma-james-wedding (prints, canvas, album, digital), coupons PRINTS10 + FREESHIP, one $50 gift card");
   console.log("  ORD-0001 (processing, digital download link), 2 automations (1 run logged), mobile app at /app/emma-james, 2 team members, custom invoice-reminder template");
   console.log("Phase 5A:");
-  console.log("  External Demo Set (picsum external references), demo video in Reception, RAW badge demo in Family Formals");
+  console.log("  demo video in Reception, RAW badge demo in Family Formals");
   console.log("  ORD-0001 carries a QUEUED WHCC lab order payload (no lab connected)");
 }
 

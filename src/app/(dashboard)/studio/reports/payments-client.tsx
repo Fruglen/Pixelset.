@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { DisputesPanel, PayoutsPanel } from "./money-panels";
+import { PaymentSummaryPanel } from "./money-panels";
 
 interface Row {
   id: string;
@@ -106,11 +106,6 @@ export function PaymentsClient({ rows, outstandingCents, links, from, to }: { ro
 
   return (
     <div className="space-y-8">
-      <p className="text-xs text-neutral-500 bg-neutral-50 border border-neutral-200 rounded-md px-3 py-2">
-        Payments are mocked per the owner&apos;s payments exclusion: pay pages record payments as received, no card is charged and no
-        processor fees apply.
-      </p>
-
       <section className="space-y-4">
         <div className="flex items-end justify-between gap-3 flex-wrap">
           <h2 className="font-display text-lg">Payments and income</h2>
@@ -201,8 +196,6 @@ export function PaymentsClient({ rows, outstandingCents, links, from, to }: { ro
                 <th className="text-left px-4 py-2 font-medium">Description</th>
                 <th className="text-left px-4 py-2 font-medium">Payer</th>
                 <th className="text-left px-4 py-2 font-medium">Method</th>
-                <th className="text-right px-4 py-2 font-medium">Fee</th>
-                <th className="text-right px-4 py-2 font-medium">Net</th>
                 <th className="text-right px-4 py-2 font-medium">Amount</th>
                 <th className="px-4 py-2" />
               </tr>
@@ -215,8 +208,6 @@ export function PaymentsClient({ rows, outstandingCents, links, from, to }: { ro
                   <td className="px-4 py-2">{r.label}</td>
                   <td className="px-4 py-2">{r.payer || "-"}</td>
                   <td className="px-4 py-2 capitalize">{r.method}</td>
-                  <td className="px-4 py-2 text-right text-neutral-500">{r.amountCents > 0 ? money(r.feeCents) : "-"}</td>
-                  <td className="px-4 py-2 text-right text-neutral-600">{r.amountCents > 0 ? money(r.amountCents + r.tipCents - r.feeCents) : "-"}</td>
                   <td className="px-4 py-2 text-right">
                     {money(r.amountCents)}
                     {r.tipCents ? <span className="text-xs text-neutral-500"> + {money(r.tipCents)} tip</span> : null}
@@ -247,14 +238,9 @@ export function PaymentsClient({ rows, outstandingCents, links, from, to }: { ro
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-neutral-400">
-          Fees are the processor's published rate for the method, estimated per payment. A connected processor reports the exact fee on
-          each charge.
-        </p>
       </section>
 
-      <PayoutsPanel rows={rows} />
-      <DisputesPanel />
+      <PaymentSummaryPanel rows={rows} />
 
       <section className="space-y-4">
         <h2 className="font-display text-lg">Payment links</h2>

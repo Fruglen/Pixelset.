@@ -74,7 +74,7 @@ export async function studioChecklist(userId: string): Promise<SetupChecklist> {
     {
       key: "payments",
       label: "Set up payments",
-      detail: "Choose how clients pay (mocked per the owner's payments exclusion, no money moves).",
+      detail: "Choose which payment methods clients see on your invoices — Zelle, Cash App or Venmo.",
       href: "/studio/settings",
       done: !!(profile && (profile.pixelsetPaymentsConnected || profile.stripeConnected || profile.paypalConnected || profile.manualEnabled)),
     },

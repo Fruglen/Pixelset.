@@ -15,11 +15,22 @@ export interface MailResult {
 }
 
 export function resendConnected(): boolean {
-  return Boolean(process.env.RESEND_API_KEY);
+  // Connected means the app can actually deliver: an API key alone is not
+  // enough, because Resend rejects sends without a verified sender address.
+  return Boolean(process.env.RESEND_API_KEY && defaultFrom());
 }
 
 export function defaultFrom(): string {
-  return process.env.MAIL_FROM || "Pixora <onboarding@resend.dev>";
+  // The sender must come from configuration. There is deliberately no built-in
+  // fallback: a placeholder sender cannot deliver to arbitrary addresses, and a
+  // silent default here made every send look configured while failing.
+  return process.env.MAIL_FROM || process.env.RESEND_FROM || "";
+}
+
+/** True when the app can actually deliver mail for this user: API key plus a sender address. */
+export async function mailDeliveryConfigured(userId?: string): Promise<boolean> {
+  if (!process.env.RESEND_API_KEY) return false;
+  return Boolean(await fromFor(userId));
 }
 
 /** Base URL used to build absolute links inside real emails. */
@@ -77,6 +88,9 @@ export async function sendMail(opts: {
   try {
     const resend = new Resend(key);
     const from = opts.from || (await fromFor(opts.userId));
+    if (!from) {
+      return { sent: false, error: "No sender address is configured for this account" };
+    }
     const { data, error } = await resend.emails.send({
       from,
       to,

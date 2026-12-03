@@ -29,6 +29,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     }
     data.filmType = body.filmType;
   }
+  // GLE-175: per-film download switch (videos only)
+  if (typeof body.downloadDisabled === "boolean") {
+    if (photo.mediaType !== "VIDEO") {
+      return NextResponse.json({ error: "Per-file download disable applies to videos only" }, { status: 400 });
+    }
+    data.downloadDisabled = body.downloadDisabled;
+  }
   if (typeof body.filename === "string" && body.filename.trim()) {
     const ext = photo.filename.match(/\.[a-z0-9]+$/i)?.[0] ?? "";
     let next = body.filename.trim().replace(/[^a-zA-Z0-9._ -]+/g, "_").slice(0, 120);

@@ -176,9 +176,8 @@ export function StudioSettings({
           <p className="text-sm text-emerald-600">Google Calendar connected. Your bookings and personal events are syncing.</p>
         ) : null}
         {googleNote === "not-configured" ? (
-          <p className="text-sm text-amber-700 bg-amber-50 border border-amber-100 rounded-md px-3 py-2">
-            Google Calendar is not configured on this server yet (the GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
-            environment variables are missing), so connecting is not available right now.
+          <p className="text-sm text-neutral-500">
+            Google Calendar integration is not available.
           </p>
         ) : null}
         {googleNote === "error" ? (
@@ -186,9 +185,7 @@ export function StudioSettings({
         ) : null}
         {!profile.googleConfigured && !profile.googleConnected ? (
           <p className="text-sm text-neutral-500">
-            Two way sync is built in, but this server has no Google credentials configured, so the Connect button
-            cannot work yet. Once GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set on the server, connecting
-            takes one click.
+            Google Calendar integration is not available.
           </p>
         ) : profile.googleConnected ? (
           <>
@@ -275,17 +272,10 @@ export function StudioSettings({
               {profile.pixelsetPaymentsConnected ? "Disconnect" : "Set up"}
             </button>
           </div>
-          {profile.pixelsetPaymentsConnected ? (
-            processors?.stripe ? (
-              <p className="text-xs text-emerald-600 mt-2">
-                Connected. Card, Apple Pay, Google Pay, Link, Affirm and Klarna run through Stripe Checkout on pay pages.
-              </p>
-            ) : (
-              <p className="text-xs text-amber-600 mt-2">
-                Switched on, but the server has no Stripe key yet (STRIPE_SECRET_KEY), so pay pages use the recorded demo checkout and no
-                card is charged.
-              </p>
-            )
+          {profile.pixelsetPaymentsConnected && processors?.stripe ? (
+            <p className="text-xs text-emerald-600 mt-2">
+              Connected. Card, Apple Pay, Google Pay, Link, Affirm and Klarna run through Stripe Checkout on pay pages.
+            </p>
           ) : null}
         </div>
 
@@ -319,12 +309,9 @@ export function StudioSettings({
                 </a>
               ) : (
                 <p className="text-xs text-neutral-400">
-                  OAuth connect is not configured on this server (STRIPE_PLATFORM_CLIENT_ID), paste your account ID instead.
+                  OAuth connect is not available, paste your account ID instead.
                 </p>
               )}
-              {!processors?.stripe ? (
-                <p className="text-xs text-amber-600">The server has no Stripe key yet, so charges stay in the recorded demo checkout.</p>
-              ) : null}
             </div>
           ) : null}
         </div>
@@ -354,14 +341,9 @@ export function StudioSettings({
               </div>
               {processors?.paypal ? (
                 <p className="text-xs text-emerald-600">
-                  PayPal is configured on this server ({processors.paypalSandbox ? "sandbox" : "live"}), clients pay through PayPal checkout.
+                  PayPal is connected ({processors.paypalSandbox ? "sandbox" : "live"}), clients pay through PayPal checkout.
                 </p>
-              ) : (
-                <p className="text-xs text-amber-600">
-                  Switched on, but the server has no PayPal app credentials yet (PAYPAL_CLIENT_ID and PAYPAL_CLIENT_SECRET), so PayPal
-                  payments stay in the recorded demo checkout.
-                </p>
-              )}
+              ) : null}
             </div>
           ) : null}
         </div>
