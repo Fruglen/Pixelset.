@@ -59,7 +59,7 @@ export function InvoiceEditor({
     featuredPhotoUrl: string;
   };
   contacts: { id: string; name: string }[];
-  photos?: { id: string; url: string; filename: string }[];
+  photos?: { id: string; url: string; filename: string; thumbUrl: string; pickUrl: string }[];
 }) {
   const router = useRouter();
   const locked = invoice.status === "PAID";
@@ -482,13 +482,13 @@ export function InvoiceEditor({
                 type="button"
                 disabled={locked}
                 title={p.filename}
-                onClick={() => setFeaturedPhotoUrl(p.url)}
+                onClick={() => setFeaturedPhotoUrl(p.pickUrl)}
                 className={`rounded-md overflow-hidden border ${
-                  featuredPhotoUrl === p.url ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-200"
+                  featuredPhotoUrl === p.pickUrl ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-200"
                 }`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt={p.filename} className="w-full h-16 object-cover" />
+                <img src={p.thumbUrl} alt={p.filename} className="w-full h-16 object-cover" />
               </button>
             ))}
           </div>

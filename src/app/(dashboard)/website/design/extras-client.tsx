@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ANIMATION_STYLES, ANIMATION_SPEEDS, type CustomFont } from "@/lib/site-ext";
+import { ANIMATION_STYLES, ANIMATION_SPEEDS, type CustomFont } from "@/lib/site-ext-shared";
 
 // Night build (Website): design page extras, entrance animation controls
 // and the font library (Google Fonts catalogue + uploads).

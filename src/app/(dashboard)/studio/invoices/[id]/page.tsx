@@ -23,7 +23,7 @@ export default async function InvoiceEditPage({ params }: { params: { id: string
     where: { collection: { userId: user.id } },
     orderBy: { createdAt: "desc" },
     take: 24,
-    select: { id: true, url: true, filename: true },
+    select: { id: true, url: true, filename: true, mediaType: true, posterUrl: true },
   });
 
   return (
@@ -57,7 +57,21 @@ export default async function InvoiceEditPage({ params }: { params: { id: string
         })),
       }}
       contacts={contacts.map((c) => ({ id: c.id, name: c.name }))}
-      photos={photos.map((p) => ({ id: p.id, url: p.url, filename: p.filename }))}
+      photos={photos.map((p) => ({
+        id: p.id,
+        url: p.url,
+        filename: p.filename,
+        // Picker thumbnails must be small JPEG renditions, never the
+        // original file: originals are multi-MB and RAW (.ARW/.NEF) files
+        // cannot render in a browser at all, which broke this picker.
+        thumbUrl:
+          p.mediaType === "IMAGE"
+            ? `/api/preview/${p.id}?w=320`
+            : p.posterUrl || `/api/preview/${p.id}?w=320`,
+        // What gets stored as the featured photo when this photo is
+        // picked: the original for images, a renderable rendition for RAW.
+        pickUrl: p.mediaType === "RAW" ? p.posterUrl || `/api/preview/${p.id}?w=1600` : p.url,
+      }))}
     />
   );
 }

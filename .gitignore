@@ -4,6 +4,11 @@ prisma/dev.db
 prisma/dev.db-journal
 public/uploads/*
 !public/uploads/.gitkeep
+# Demo seed assets are referenced by seeded data (/uploads/seed/...) and
+# must deploy with the app; without them every seeded gallery renders
+# broken images in production.
+!public/uploads/seed/
+!public/uploads/seed/**
 *.tsbuildinfo
 next-env.d.ts
 .uploads-tmp/
