@@ -24,6 +24,7 @@ export async function PATCH(req: NextRequest) {
   const data: Record<string, unknown> = {};
   const strings = [
     "welcomeText",
+    "homepageAbout",
     "businessEmail",
     "businessPhone",
     "businessAddress",

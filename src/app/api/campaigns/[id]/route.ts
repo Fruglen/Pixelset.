@@ -25,7 +25,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!campaign) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (campaign.status === "SENT") return NextResponse.json({ error: "Sent campaigns cannot be edited" }, { status: 409 });
   const body = await req.json().catch(() => ({}));
-  const data: Record<string, string> = {};
+  const data: Record<string, unknown> = {};
   if (typeof body.name === "string" && body.name.trim()) data.name = body.name.trim().slice(0, 120);
   if (typeof body.subject === "string") data.subject = body.subject.slice(0, 200);
   if (typeof body.body === "string") data.body = body.body.slice(0, 20000);
@@ -33,6 +33,14 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (body.audience !== undefined) {
     if (!validAudience(body.audience)) return NextResponse.json({ error: "Unknown recipient source" }, { status: 400 });
     data.audience = body.audience;
+  }
+  // GLE-225: scheduling — a future time parks the campaign as SCHEDULED,
+  // clearing it (or a time in the past) returns it to DRAFT.
+  if ("scheduledFor" in body) {
+    const when = body.scheduledFor ? new Date(body.scheduledFor) : null;
+    const scheduled = when && !isNaN(when.getTime()) && when.getTime() > Date.now();
+    data.scheduledFor = scheduled ? when : null;
+    data.status = scheduled ? "SCHEDULED" : "DRAFT";
   }
   const updated = await db.campaign.update({ where: { id: campaign.id }, data });
   return NextResponse.json({ campaign: updated });

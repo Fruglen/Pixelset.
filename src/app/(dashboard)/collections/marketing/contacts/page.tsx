@@ -11,11 +11,11 @@ export default async function MarketingContactsPage() {
   const contacts = await db.contact.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: "desc" },
-    select: { id: true, name: true, email: true, createdAt: true, source: true },
+    select: { id: true, name: true, email: true, createdAt: true, source: true, unsubscribedAt: true },
   });
   return (
     <ContactsListClient
-      contacts={contacts.map((c) => ({ id: c.id, name: c.name, email: c.email, source: c.source, createdAt: c.createdAt.toISOString() }))}
+      contacts={contacts.map((c) => ({ id: c.id, name: c.name, email: c.email, source: c.source, createdAt: c.createdAt.toISOString(), unsubscribedAt: c.unsubscribedAt ? c.unsubscribedAt.toISOString() : null }))}
     />
   );
 }

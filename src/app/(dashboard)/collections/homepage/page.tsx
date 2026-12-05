@@ -28,7 +28,7 @@ export default async function HomepagePage() {
         slug: user.galleryHomeSlug || "",
         title: user.galleryHomeTitle,
         businessName: user.businessName || user.name,
-        about: profile.welcomeText,
+        about: profile.homepageAbout || profile.welcomeText,
         email: profile.businessEmail,
         phone: profile.businessPhone,
         address: profile.businessAddress,

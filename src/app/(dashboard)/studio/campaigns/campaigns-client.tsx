@@ -12,6 +12,7 @@ type Campaign = {
   body: string;
   audience: string;
   status: string;
+  scheduledFor: string | null;
   sentAt: string | null;
   sends: Send[];
 };
@@ -50,7 +51,7 @@ export default function CampaignsClient({
 
   function blank(): Campaign {
     const k = KINDS[0];
-    return { id: "", name: "", kind: k.id, subject: k.subject, body: k.body, audience: "OPT_INS", status: "DRAFT", sentAt: null, sends: [] };
+    return { id: "", name: "", kind: k.id, subject: k.subject, body: k.body, audience: "OPT_INS", status: "DRAFT", scheduledFor: null, sentAt: null, sends: [] };
   }
 
   // GLE-210: Client Gallery > Marketing links here with ?new=1 (Create Campaign)
@@ -79,7 +80,7 @@ export default function CampaignsClient({
   async function save(): Promise<string | null> {
     if (!editing) return null;
     setErr("");
-    const payload = { name: editing.name, kind: editing.kind, subject: editing.subject, body: editing.body, audience: editing.audience };
+    const payload = { name: editing.name, kind: editing.kind, subject: editing.subject, body: editing.body, audience: editing.audience, scheduledFor: editing.scheduledFor };
     const res = await fetch(editing.id ? `/api/campaigns/${editing.id}` : "/api/campaigns", {
       method: editing.id ? "PATCH" : "POST",
       headers: { "Content-Type": "application/json" },
@@ -99,7 +100,7 @@ export default function CampaignsClient({
     const id = await save();
     setBusy(false);
     if (id) {
-      setMsg("Draft saved.");
+      setMsg(editing?.scheduledFor ? "Campaign scheduled." : "Draft saved.");
       setEditing(null);
       router.refresh();
     }
@@ -238,15 +239,44 @@ export default function CampaignsClient({
               client who sent it and how to opt out is added at the bottom.
             </p>
           </div>
+          <div>
+            <label className="label">Send timing</label>
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                className="input !w-auto"
+                value={editing.scheduledFor ? "schedule" : "now"}
+                onChange={(e) =>
+                  setEditing({
+                    ...editing,
+                    scheduledFor: e.target.value === "schedule" ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() : null,
+                  })
+                }
+              >
+                <option value="now">Send now</option>
+                <option value="schedule">Schedule</option>
+              </select>
+              {editing.scheduledFor ? (
+                <input
+                  className="input !w-auto"
+                  type="datetime-local"
+                  value={editing.scheduledFor.slice(0, 16)}
+                  onChange={(e) => setEditing({ ...editing, scheduledFor: e.target.value ? new Date(e.target.value).toISOString() : editing.scheduledFor })}
+                />
+              ) : null}
+            </div>
+            {editing.scheduledFor ? (
+              <p className="text-xs text-neutral-500 mt-1">Scheduled campaigns are saved, not sent. They appear under the Scheduled tab in Marketing.</p>
+            ) : null}
+          </div>
           {err ? <p className="text-sm text-red-600" data-testid="campaign-error">{err}</p> : null}
           <div className="flex flex-wrap justify-end gap-2">
             <button className="btn-secondary" onClick={() => { setEditing(null); setErr(""); }} disabled={busy}>
               Cancel
             </button>
             <button className="btn-secondary" onClick={saveDraft} disabled={busy || !editing.name.trim()}>
-              Save draft
+              {editing.scheduledFor ? "Save scheduled" : "Save draft"}
             </button>
-            <button className="btn-primary" onClick={send} disabled={busy || !editing.name.trim() || !editing.subject.trim() || !editing.body.trim() || !preview?.count}>
+            <button className="btn-primary" onClick={send} disabled={busy || !!editing.scheduledFor || !editing.name.trim() || !editing.subject.trim() || !editing.body.trim() || !preview?.count}>
               {busy ? "Working..." : "Send campaign"}
             </button>
           </div>
@@ -268,10 +298,11 @@ export default function CampaignsClient({
                     <p className="text-xs text-neutral-500">
                       {KINDS.find((k) => k.id === c.kind)?.label ?? c.kind} · {sourceName(c.audience)}
                       {c.sentAt ? ` · sent ${new Date(c.sentAt).toLocaleString()}` : ""}
+                      {c.status === "SCHEDULED" && c.scheduledFor ? ` · scheduled for ${new Date(c.scheduledFor).toLocaleString()}` : ""}
                     </p>
                   </div>
                   <span className={`text-xs px-2 py-0.5 rounded-full ${c.status === "SENT" ? "bg-brand-50 text-brand-800" : "bg-neutral-100 text-neutral-600"}`}>
-                    {c.status === "SENT" ? "Sent" : "Draft"}
+                    {c.status === "SENT" ? "Sent" : c.status === "SCHEDULED" ? "Scheduled" : "Draft"}
                   </span>
                   {c.status === "SENT" ? (
                     <button className="text-sm underline text-neutral-600" onClick={() => setOpenLog(openLog === c.id ? null : c.id)}>
@@ -284,7 +315,7 @@ export default function CampaignsClient({
                   )}
                   <button
                     className="text-sm underline text-neutral-600"
-                    onClick={() => { setMsg(""); setErr(""); setEditing({ ...c, id: "", name: `${c.name} (copy)`, status: "DRAFT", sentAt: null, sends: [] }); }}
+                    onClick={() => { setMsg(""); setErr(""); setEditing({ ...c, id: "", name: `${c.name} (copy)`, status: "DRAFT", scheduledFor: null, sentAt: null, sends: [] }); }}
                   >
                     Duplicate
                   </button>

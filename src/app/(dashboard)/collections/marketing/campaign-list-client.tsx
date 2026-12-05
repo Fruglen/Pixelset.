@@ -5,7 +5,7 @@ import Link from "next/link";
 import { formatDate } from "@/lib/utils";
 import { MarketingEmpty, SearchBox, TabRow } from "./marketing-ui";
 
-type Campaign = { id: string; name: string; subject: string; status: string; sentAt: string | null; updatedAt: string; recipients: number };
+type Campaign = { id: string; name: string; subject: string; status: string; scheduledFor: string | null; sentAt: string | null; updatedAt: string; recipients: number };
 type Tab = "all" | "draft" | "scheduled" | "sent";
 
 const CREATE_HREF = "/studio/campaigns?new=1";
@@ -18,8 +18,7 @@ export default function CampaignListClient({ campaigns }: { campaigns: Campaign[
     return campaigns.filter((c) => {
       if (tab === "draft" && c.status !== "DRAFT") return false;
       if (tab === "sent" && c.status !== "SENT") return false;
-      // Campaigns send immediately; nothing is ever scheduled.
-      if (tab === "scheduled") return false;
+      if (tab === "scheduled" && !(c.status === "SCHEDULED" && c.scheduledFor && new Date(c.scheduledFor).getTime() > Date.now())) return false;
       return !needle || c.name.toLowerCase().includes(needle) || c.subject.toLowerCase().includes(needle);
     });
   }, [campaigns, q, tab]);
@@ -65,11 +64,11 @@ export default function CampaignListClient({ campaigns }: { campaigns: Campaign[
                   </div>
                   <div className="flex items-center gap-4 shrink-0 text-xs text-neutral-500">
                     {c.status === "SENT" ? <span>{c.recipients} recipients</span> : null}
-                    <span>{c.status === "SENT" && c.sentAt ? `Sent ${formatDate(new Date(c.sentAt))}` : `Edited ${formatDate(new Date(c.updatedAt))}`}</span>
+                    <span>{c.status === "SENT" && c.sentAt ? `Sent ${formatDate(new Date(c.sentAt))}` : c.status === "SCHEDULED" && c.scheduledFor ? `Scheduled ${formatDate(new Date(c.scheduledFor))}` : `Edited ${formatDate(new Date(c.updatedAt))}`}</span>
                     <span
                       className={`px-2 py-0.5 rounded-full ${c.status === "SENT" ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-600"}`}
                     >
-                      {c.status === "SENT" ? "Sent" : "Draft"}
+                      {c.status === "SENT" ? "Sent" : c.status === "SCHEDULED" ? "Scheduled" : "Draft"}
                     </span>
                   </div>
                 </Link>

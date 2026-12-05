@@ -56,7 +56,9 @@ export async function homeViewData(user: { id: string; name: string; businessNam
     title: user.galleryHomeTitle,
     logoUrl: user.brandLogoUrl,
     collections: collections.filter((c) => !isExpired(c.expiresAt)).map(homeCollection),
-    about: profile.welcomeText,
+    // G10: the homepage About has its own field; fall back to the booking
+    // page welcome text while it is still empty.
+    about: profile.homepageAbout || profile.welcomeText,
     contact: { email: profile.businessEmail, phone: profile.businessPhone, address: profile.businessAddress },
     year: new Date().getFullYear(),
   };

@@ -66,7 +66,7 @@ export default function HomepageClient({ initial, logoUrl, collections }: { init
       fetch("/api/studio/profile", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ welcomeText: v.about, businessEmail: v.email, businessPhone: v.phone, businessAddress: v.address }),
+        body: JSON.stringify({ homepageAbout: v.about, businessEmail: v.email, businessPhone: v.phone, businessAddress: v.address }),
       }),
       ...collections
         .filter((c) => c.show !== show[c.id])
@@ -163,7 +163,7 @@ export default function HomepageClient({ initial, logoUrl, collections }: { init
             )}
           </Panel>
           <Panel id="about" title="About" open={open === "about"} onToggle={toggle}>
-            <Field label="About Text" hint="Also used as the welcome text on your booking page.">
+            <Field label="About Text" hint="Shown on your gallery homepage only. Your booking page has its own welcome text.">
               <textarea className="input h-32" value={v.about} onChange={set("about")} />
             </Field>
           </Panel>

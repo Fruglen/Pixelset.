@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { formatDate } from "@/lib/utils";
 import { MarketingEmpty, SearchBox, TabRow } from "../marketing-ui";
 
-type Contact = { id: string; name: string; email: string; source: string; createdAt: string };
+type Contact = { id: string; name: string; email: string; source: string; createdAt: string; unsubscribedAt: string | null };
 type Tab = "all" | "subscribed" | "unsubscribed";
 
 export default function ContactsListClient({ contacts }: { contacts: Contact[] }) {
@@ -21,10 +21,10 @@ export default function ContactsListClient({ contacts }: { contacts: Contact[] }
   const rows = useMemo(() => {
     const needle = q.trim().toLowerCase();
     return contacts.filter((c) => {
-      // Contacts with an email address receive campaigns. No unsubscribes are
-      // recorded yet, so the Unsubscribed tab stays empty.
-      if (tab === "subscribed" && !c.email) return false;
-      if (tab === "unsubscribed") return false;
+      // Contacts with an email address receive campaigns, unless they have
+      // unsubscribed (recorded by the public /unsubscribe page).
+      if (tab === "subscribed" && (!c.email || c.unsubscribedAt)) return false;
+      if (tab === "unsubscribed" && !c.unsubscribedAt) return false;
       return !needle || c.name.toLowerCase().includes(needle) || c.email.toLowerCase().includes(needle);
     });
   }, [contacts, q, tab]);
@@ -102,8 +102,8 @@ export default function ContactsListClient({ contacts }: { contacts: Contact[] }
               </div>
               <div className="flex items-center gap-4 text-xs text-neutral-500 shrink-0">
                 <span>Added {formatDate(c.createdAt)}</span>
-                <span className={`px-2 py-0.5 rounded-full ${c.email ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"}`}>
-                  {c.email ? "Subscribed" : "No email"}
+                <span className={`px-2 py-0.5 rounded-full ${c.unsubscribedAt ? "bg-red-50 text-red-700" : c.email ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"}`}>
+                  {c.unsubscribedAt ? "Unsubscribed" : c.email ? "Subscribed" : "No email"}
                 </span>
               </div>
             </Link>

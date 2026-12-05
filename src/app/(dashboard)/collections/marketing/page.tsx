@@ -11,7 +11,7 @@ export default async function EmailCampaignsPage() {
   const campaigns = await db.campaign.findMany({
     where: { userId: user.id },
     orderBy: { updatedAt: "desc" },
-    select: { id: true, name: true, subject: true, status: true, sentAt: true, updatedAt: true, _count: { select: { sends: true } } },
+    select: { id: true, name: true, subject: true, status: true, scheduledFor: true, sentAt: true, updatedAt: true, _count: { select: { sends: true } } },
   });
   return (
     <CampaignListClient
@@ -20,6 +20,7 @@ export default async function EmailCampaignsPage() {
         name: c.name,
         subject: c.subject,
         status: c.status,
+        scheduledFor: c.scheduledFor ? c.scheduledFor.toISOString() : null,
         sentAt: c.sentAt ? c.sentAt.toISOString() : null,
         updatedAt: c.updatedAt.toISOString(),
         recipients: c._count.sends,

@@ -403,7 +403,8 @@ model Campaign {
   subject    String
   body       String
   audience   String   @default("ALL_CONTACTS") // ALL_CONTACTS | OPT_INS | GALLERY_CLIENTS | TAG:<tag>
-  status     String   @default("DRAFT") // DRAFT | SENT
+  status     String   @default("DRAFT") // DRAFT | SCHEDULED | SENT
+  scheduledFor DateTime?
   sentAt     DateTime?
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
@@ -592,6 +593,9 @@ model StudioProfile {
   // public booking site: /book/[bookingSlug]
   bookingSlug String @unique
   welcomeText String @default("")
+  // G10: gallery homepage About text, kept separate from the booking-page
+  // welcomeText above; empty = fall back to welcomeText.
+  homepageAbout String @default("")
 
   // business details
   businessEmail   String @default("")
@@ -727,6 +731,8 @@ model Contact {
   // Phase 5B: lead vs client state, where the contact came from
   state   String @default("LEAD") // LEAD | CLIENT
   source  String @default("") // MANUAL | GALLERY | WEBSITE_FORM | LEAD_FORM | BOOKING | IMPORT
+  // GLE-225: set when the contact unsubscribes from marketing email
+  unsubscribedAt DateTime?
 
   createdAt DateTime @default(now())
 

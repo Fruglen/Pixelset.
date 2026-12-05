@@ -23,7 +23,7 @@ export default async function CampaignsPage() {
       select: { id: true, name: true, _count: { select: { registrations: true } } },
     }),
     db.campaignOptIn.count({ where: { collection: { userId: user.id } } }),
-    db.contact.count({ where: { userId: user.id, email: { not: "" } } }),
+    db.contact.count({ where: { userId: user.id, email: { not: "" }, unsubscribedAt: null } }),
   ]);
   return (
     <div>
@@ -49,6 +49,7 @@ export default async function CampaignsPage() {
           body: c.body,
           audience: c.audience,
           status: c.status,
+          scheduledFor: c.scheduledFor ? c.scheduledFor.toISOString() : null,
           sentAt: c.sentAt ? c.sentAt.toISOString() : null,
           sends: c.sends.map((s) => ({ id: s.id, email: s.email, status: s.status, detail: s.detail, createdAt: s.createdAt.toISOString() })),
         }))}

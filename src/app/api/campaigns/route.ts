@@ -33,6 +33,10 @@ export async function POST(req: NextRequest) {
   if (!name) return NextResponse.json({ error: "Give the campaign a name" }, { status: 400 });
   const kind = CAMPAIGN_KINDS.some((k) => k.id === body.kind) ? body.kind : "CUSTOM";
   const audience = validAudience(body.audience) ? body.audience : "OPT_INS";
+  // GLE-225: a future scheduledFor parks the campaign as SCHEDULED; the
+  // immediate-send path refuses SCHEDULED campaigns until the time passes.
+  const scheduledFor = body.scheduledFor ? new Date(body.scheduledFor) : null;
+  const scheduled = scheduledFor && !isNaN(scheduledFor.getTime()) && scheduledFor.getTime() > Date.now();
   const campaign = await db.campaign.create({
     data: {
       userId: user.id,
@@ -41,6 +45,8 @@ export async function POST(req: NextRequest) {
       audience,
       subject: typeof body.subject === "string" ? body.subject.slice(0, 200) : "",
       body: typeof body.body === "string" ? body.body.slice(0, 20000) : "",
+      scheduledFor: scheduled ? scheduledFor : null,
+      status: scheduled ? "SCHEDULED" : "DRAFT",
     },
   });
   return NextResponse.json({ campaign });

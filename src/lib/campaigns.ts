@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { campaignAllowance } from "./plans";
-import { deliveryNote, resendConnected, sendMail } from "./mailer";
+import { appBaseUrl, deliveryNote, resendConnected, sendMail } from "./mailer";
 
 // Fix batch 2026-11-20: built in email campaigns (print sales, mini session
 // announcements, review requests). A campaign has a subject, a body and one
@@ -52,7 +52,7 @@ export async function resolveAudience(userId: string, audience: string): Promise
     return dedupe(rows);
   }
   if (audience === "CONTACTS") {
-    const rows = await db.contact.findMany({ where: { userId }, select: { email: true, name: true }, orderBy: { createdAt: "asc" } });
+    const rows = await db.contact.findMany({ where: { userId, unsubscribedAt: null }, select: { email: true, name: true }, orderBy: { createdAt: "asc" } });
     return dedupe(rows);
   }
   const m = audience.match(/^COLLECTION:([\w-]+)$/);
@@ -94,6 +94,11 @@ export async function sendCampaign(userId: string, campaignId: string): Promise<
   const campaign = await db.campaign.findFirst({ where: { id: campaignId, userId } });
   if (!campaign) return { ok: false, status: 404, error: "Campaign not found" };
   if (campaign.status === "SENT") return { ok: false, status: 409, error: "This campaign was already sent. Duplicate it to send again." };
+  // GLE-225: a scheduled campaign is never sent by the immediate-send path
+  // before its time.
+  if (campaign.scheduledFor && campaign.scheduledFor.getTime() > Date.now()) {
+    return { ok: false, status: 409, error: `This campaign is scheduled for ${campaign.scheduledFor.toLocaleString("en-US")} and has not been sent. Clear the schedule to send it now.` };
+  }
   if (!campaign.subject.trim() || !campaign.body.trim()) return { ok: false, status: 400, error: "Add a subject and a message before sending" };
   const recipients = await resolveAudience(userId, campaign.audience);
   if (recipients.length === 0) return { ok: false, status: 400, error: "That recipient source has no valid email addresses yet" };
@@ -116,7 +121,8 @@ export async function sendCampaign(userId: string, campaignId: string): Promise<
   let failed = 0;
   for (const r of recipients) {
     const subject = personalise(campaign.subject, r, business);
-    const text = `${personalise(campaign.body, r, business)}\n\nYou are receiving this email from ${business}. Reply to this email to stop receiving these messages.`;
+    const unsubscribe = `${appBaseUrl()}/unsubscribe?c=${campaign.id}&e=${encodeURIComponent(r.email)}`;
+    const text = `${personalise(campaign.body, r, business)}\n\nYou are receiving this email from ${business}. Unsubscribe: ${unsubscribe}`;
     const result = await sendMail({ userId, to: r.email, subject, text });
     const status = result.sent ? "DELIVERED" : result.error ? "FAILED" : "LOGGED";
     if (status === "DELIVERED") delivered++;
@@ -124,6 +130,6 @@ export async function sendCampaign(userId: string, campaignId: string): Promise<
     else failed++;
     await db.campaignSend.create({ data: { campaignId: campaign.id, email: r.email, status, detail: deliveryNote(result) } });
   }
-  await db.campaign.update({ where: { id: campaign.id }, data: { status: "SENT", sentAt: new Date() } });
+  await db.campaign.update({ where: { id: campaign.id }, data: { status: "SENT", sentAt: new Date(), scheduledFor: null } });
   return { ok: true, total: recipients.length, delivered, logged, failed, mode: resendConnected() ? "resend" : "logged" };
 }
