@@ -50,10 +50,10 @@ export default function InstallPrompt({ appName = "this gallery" }: { appName?: 
   }, []);
 
   if (standalone) {
-    return <p className="text-center text-xs text-white/40">✓ Installed, you&rsquo;re viewing the app.</p>;
+    return <p className="text-center text-xs text-neutral-400">✓ Installed, you&rsquo;re viewing the app.</p>;
   }
   if (installed) {
-    return <p className="text-center text-xs text-white/60">✓ Added to your home screen.</p>;
+    return <p className="text-center text-xs text-neutral-500">✓ Added to your home screen.</p>;
   }
 
   async function install() {
@@ -67,22 +67,22 @@ export default function InstallPrompt({ appName = "this gallery" }: { appName?: 
   return (
     <div>
       {deferred && (
-        <div className="mb-3 rounded-xl bg-white/10 p-3 text-sm flex items-center gap-3">
+        <div className="mb-3 rounded-xl bg-neutral-100 p-3 text-sm flex items-center gap-3">
           <span className="flex-1">Install {appName} on this device for one tap access.</span>
-          <button onClick={install} className="rounded-full bg-white text-neutral-900 px-4 py-1.5 text-xs font-medium">
+          <button onClick={install} className="rounded-full bg-neutral-900 text-white px-4 py-1.5 text-xs font-medium">
             Install
           </button>
         </div>
       )}
       <button
         onClick={install}
-        className="w-full text-center rounded-full py-3 text-sm border border-white/25 hover:bg-white/10"
+        className="w-full text-center rounded-full py-3 text-sm border border-neutral-300 hover:bg-neutral-50"
       >
         ⊕ Add to Home Screen
       </button>
       {showHint && !deferred && (
-        <div className="mt-3 text-xs text-white/60 bg-white/5 rounded-lg p-3 space-y-1">
-          <p className="font-medium text-white/80">Install this gallery as an app:</p>
+        <div className="mt-3 text-xs text-neutral-500 bg-neutral-50 rounded-lg p-3 space-y-1">
+          <p className="font-medium text-neutral-700">Install this gallery as an app:</p>
           {platform === "ios" && <p>Tap Share ▵ at the bottom of Safari, then &ldquo;Add to Home Screen&rdquo;.</p>}
           {platform === "android" && <p>Open the ⋮ menu in Chrome and choose &ldquo;Install app&rdquo; or &ldquo;Add to Home screen&rdquo;.</p>}
           {platform === "desktop" && <p>Use the install icon in the address bar, or open this link on your phone.</p>}

@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { GalleryPhoto } from "./gallery-view";
 
 // Fullscreen autoplay slideshow with optional music (collection setting).
-// Crossfades between photos every 4 seconds; space pauses, arrows navigate.
+// Pixieset chrome: full-screen black, photo centred, no persistent bars —
+// controls fade out after ~2.5s of inactivity and return on mouse/touch.
+// Crossfades between photos every 4 seconds; Esc closes, space pauses,
+// arrows navigate.
 export default function Slideshow({
   photos,
   musicUrl,
@@ -19,7 +22,22 @@ export default function Slideshow({
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [muted, setMuted] = useState(false);
+  const [controlsVisible, setControlsVisible] = useState(true);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showControls = useCallback(() => {
+    setControlsVisible(true);
+    if (hideTimer.current) clearTimeout(hideTimer.current);
+    hideTimer.current = setTimeout(() => setControlsVisible(false), 2500);
+  }, []);
+
+  useEffect(() => {
+    showControls();
+    return () => {
+      if (hideTimer.current) clearTimeout(hideTimer.current);
+    };
+  }, [showControls]);
 
   useEffect(() => {
     if (!playing) return;
@@ -50,8 +68,17 @@ export default function Slideshow({
 
   if (photos.length === 0) return null;
 
+  const controlsClass = `transition-opacity duration-500 ${
+    controlsVisible ? "opacity-100" : "opacity-0 pointer-events-none"
+  }`;
+
   return (
-    <div className="fixed inset-0 z-[80] bg-black">
+    <div
+      data-testid="slideshow"
+      className="fixed inset-0 z-[80] bg-black"
+      onMouseMove={showControls}
+      onTouchStart={showControls}
+    >
       {musicUrl && (
         <audio ref={audioRef} src={musicUrl} autoPlay loop muted={muted} className="hidden" />
       )}
@@ -66,31 +93,49 @@ export default function Slideshow({
         />
       ))}
 
-      <div className="absolute top-0 inset-x-0 p-4 flex items-center justify-between text-white/80 bg-gradient-to-b from-black/50 to-transparent">
-        <p className="text-sm tracking-widest uppercase">{title}</p>
-        <button onClick={onClose} className="hover:text-white text-xl" title="Close (Esc)">
+      {/* Fading controls layer — nothing is persistent. */}
+      <div className={`absolute inset-0 ${controlsClass}`}>
+        <button
+          onClick={onClose}
+          className="absolute top-4 left-4 text-white/80 hover:text-white text-xl"
+          title="Close (Esc)"
+        >
           ✕
         </button>
-      </div>
+        <p className="absolute top-5 left-14 text-sm tracking-widest uppercase text-white/60">
+          {title}
+        </p>
+        <button
+          data-testid="slideshow-pause"
+          onClick={() => setPlaying((p) => !p)}
+          className="absolute top-4 right-4 text-xs uppercase tracking-widest text-white/80 hover:text-white"
+          title="Play / pause (Space)"
+        >
+          {playing ? "PAUSE" : "PLAY"}
+        </button>
 
-      <div className="absolute bottom-0 inset-x-0 p-4 flex items-center justify-center gap-5 text-white/80 bg-gradient-to-t from-black/50 to-transparent text-sm">
-        <button onClick={() => setIndex((index - 1 + photos.length) % photos.length)} className="hover:text-white text-xl">
-          ‹
-        </button>
-        <button onClick={() => setPlaying((p) => !p)} className="hover:text-white text-xl w-8" title="Play / pause (Space)">
-          {playing ? "⏸" : "▶"}
-        </button>
-        <button onClick={() => setIndex((index + 1) % photos.length)} className="hover:text-white text-xl">
-          ›
-        </button>
-        <span className="text-white/50 text-xs w-14 text-center">
-          {index + 1} / {photos.length}
-        </span>
-        {musicUrl && (
-          <button onClick={() => setMuted((m) => !m)} className="hover:text-white" title="Toggle music">
-            {muted ? "🔇" : "♫"}
+        <div className="absolute bottom-4 inset-x-0 flex items-center justify-center gap-5 text-white/80 text-sm">
+          <button
+            onClick={() => setIndex((index - 1 + photos.length) % photos.length)}
+            className="hover:text-white text-xl"
+          >
+            ‹
           </button>
-        )}
+          <span className="text-white/50 text-xs w-14 text-center">
+            {index + 1} / {photos.length}
+          </span>
+          <button
+            onClick={() => setIndex((index + 1) % photos.length)}
+            className="hover:text-white text-xl"
+          >
+            ›
+          </button>
+          {musicUrl && (
+            <button onClick={() => setMuted((m) => !m)} className="hover:text-white" title="Toggle music">
+              {muted ? "🔇" : "♫"}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

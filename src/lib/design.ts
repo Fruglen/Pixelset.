@@ -21,53 +21,53 @@ export const COVER_STYLES = [
 
 export const FONT_PAIRINGS = [
   {
-    id: "editorial",
-    name: "Editorial",
-    display: "'EB Garamond', Georgia, serif",
-    body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
-  },
-  {
-    id: "elegant",
-    name: "Elegant",
-    display: "'Bodoni Moda', 'EB Garamond', serif",
-    body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
-  },
-  {
-    id: "classicserif",
-    name: "Classic Serif",
-    display: "'EB Garamond', Georgia, serif",
-    body: "'EB Garamond', Georgia, serif",
-  },
-  {
     id: "modern",
+    name: "Sans",
+    display: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
+    body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
+  },
+  {
+    id: "editorial",
+    name: "Serif",
+    display: "'EB Garamond', Georgia, serif",
+    body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
+  },
+  {
+    id: "airy",
     name: "Modern",
     display: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
     body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
   },
   {
-    id: "mono",
-    name: "Gallery Mono",
-    display: "'Courier New', Courier, monospace",
+    id: "elegant",
+    name: "Timeless",
+    display: "'Bodoni Moda', 'EB Garamond', serif",
     body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
   },
   {
-    id: "airy",
-    name: "Airy",
-    display: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
+    id: "classicserif",
+    name: "Bold",
+    display: "'EB Garamond', Georgia, serif",
+    body: "'EB Garamond', Georgia, serif",
+  },
+  {
+    id: "mono",
+    name: "Subtle",
+    display: "'Courier New', Courier, monospace",
     body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
   },
 ] as const;
 
 export const PALETTES = [
-  { id: "paper", name: "Paper", bg: "#ffffff", text: "#1c1c1c", accent: "#8a7357", muted: "#f5f3f0" },
-  { id: "ivory", name: "Ivory", bg: "#faf7f0", text: "#2b2620", accent: "#a08c5b", muted: "#f1ece1" },
-  { id: "sand", name: "Sand", bg: "#f6f1e8", text: "#3d3528", accent: "#b5906b", muted: "#ede5d6" },
-  { id: "sage", name: "Sage", bg: "#f3f5f1", text: "#2c332c", accent: "#71806a", muted: "#e6ebe3" },
+  { id: "paper", name: "Light", bg: "#ffffff", text: "#1c1c1c", accent: "#111111", muted: "#f5f3f0" },
+  { id: "ivory", name: "Gold", bg: "#faf7f0", text: "#2b2620", accent: "#a08c5b", muted: "#f1ece1" },
   { id: "blush", name: "Blush", bg: "#fbf4f2", text: "#3a2e2c", accent: "#c08478", muted: "#f4e7e3" },
-  { id: "ocean", name: "Ocean", bg: "#f2f5f7", text: "#243038", accent: "#4e7187", muted: "#e4ebef" },
-  { id: "slate", name: "Slate", bg: "#eef0f2", text: "#272b30", accent: "#5a6672", muted: "#e2e5e9" },
-  { id: "dusk", name: "Dusk", bg: "#2b2a33", text: "#eceaf2", accent: "#b7a9d6", muted: "#393844" },
-  { id: "noir", name: "Noir", bg: "#121212", text: "#f2f2f2", accent: "#c9a96a", muted: "#1f1f1f" },
+  { id: "dusk", name: "Terracotta", bg: "#faf3ee", text: "#3a2a22", accent: "#c96f4a", muted: "#f1e2d8" },
+  { id: "sand", name: "Sand", bg: "#f6f1e8", text: "#3d3528", accent: "#b5906b", muted: "#ede5d6" },
+  { id: "sage", name: "Olive", bg: "#f3f5f1", text: "#2c332c", accent: "#71806a", muted: "#e6ebe3" },
+  { id: "slate", name: "Agave", bg: "#eef0f2", text: "#272b30", accent: "#5a6672", muted: "#e2e5e9" },
+  { id: "ocean", name: "Sea", bg: "#f2f5f7", text: "#243038", accent: "#4e7187", muted: "#e4ebef" },
+  { id: "noir", name: "Dark", bg: "#121212", text: "#f2f2f2", accent: "#c9a96a", muted: "#1f1f1f" },
 ] as const;
 
 export const GRID_STYLES = [

@@ -79,6 +79,14 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
   const [buyPhoto, setBuyPhoto] = useState<GalleryPhoto | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [toast, setToast] = useState(false);
+
+  // "Item added to cart" toast: auto-clear after 2.5s.
+  useEffect(() => {
+    if (!toast) return;
+    const id = setTimeout(() => setToast(false), 2500);
+    return () => clearTimeout(id);
+  }, [toast]);
 
   // Hydrate cart from localStorage
   useEffect(() => {
@@ -104,6 +112,7 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
   );
 
   const cartCount = cart.reduce((s, l) => s + l.qty, 0);
+  const cartSubtotal = cart.reduce((s, l) => s + l.qty * l.unitCents, 0);
   storeCurrency = store?.currency || "USD";
   const closed = !!store && store.storeOpen === false;
 
@@ -118,7 +127,13 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
           tr={tr}
           store={store}
           photo={buyPhoto}
+          cartSubtotal={cartSubtotal}
+          cartCount={cartCount}
           onClose={() => setBuyPhoto(null)}
+          onViewCart={() => {
+            setBuyPhoto(null);
+            setCartOpen(true);
+          }}
           onAdd={(line) => {
             const existing = cart.find(
               (l) =>
@@ -131,10 +146,16 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
               ? cart.map((l) => (l === existing ? { ...l, qty: l.qty + line.qty } : l))
               : [...cart, line];
             persist(next);
-            setBuyPhoto(null);
-            setCartOpen(true);
+            // Pixieset behaviour: the modal stays open, a toast confirms the
+            // add, and the modal's VIEW CART button opens the cart drawer.
+            setToast(true);
           }}
         />
+      )}
+      {toast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[80] bg-black text-white text-sm rounded-full shadow-lg px-5 py-2.5">
+          {t("itemAdded")}
+        </div>
       )}
       {cartOpen && (
         <CartDrawer
@@ -173,148 +194,247 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
 
 // ---------------------------------------------------------------- buy dialog
 
+// Pixieset's five store tabs, mapped from Pixora's flat product categories.
+type StoreTab = "DIGITAL" | "PRINTS" | "WALL_ART" | "CARDS" | "ALBUMS_BOOKS";
+const TAB_ORDER: StoreTab[] = ["DIGITAL", "PRINTS", "WALL_ART", "CARDS", "ALBUMS_BOOKS"];
+const TAB_FOR_CATEGORY: Record<string, StoreTab> = {
+  DIGITAL: "DIGITAL",
+  PRINT: "PRINTS",
+  CANVAS: "WALL_ART",
+  METAL: "WALL_ART",
+  ACRYLIC: "WALL_ART",
+  WOOD: "WALL_ART",
+  FRAMED: "WALL_ART",
+  CARD: "CARDS",
+  ALBUM: "ALBUMS_BOOKS",
+  PACKAGE: "ALBUMS_BOOKS",
+};
+const tabForProduct = (prod: StoreData["products"][number]): StoreTab => TAB_FOR_CATEGORY[prod.category] ?? "PRINTS";
+const tabLabel = (tr: T, tab: StoreTab) => tr.t(`tab_${tab}` as StoreKey);
+const startingPrice = (prod: StoreData["products"][number]) =>
+  prod.variants.reduce((min, v) => Math.min(min, v.priceCents), prod.variants[0]?.priceCents ?? 0);
+const priceLabel = (tr: T, prod: StoreData["products"][number]) =>
+  prod.variants.length > 1 ? tr.t("fromPrice", { price: money(startingPrice(prod)) }) : money(startingPrice(prod));
+
 function BuyDialog({
   tr,
   store,
   photo,
+  cartSubtotal,
+  cartCount,
   onClose,
+  onViewCart,
   onAdd,
 }: {
   tr: T;
   store: StoreData;
   photo: GalleryPhoto;
+  cartSubtotal: number;
+  cartCount: number;
   onClose: () => void;
+  onViewCart: () => void;
   onAdd: (line: CartLine) => void;
 }) {
-  const grouped = useMemo(() => {
-    const cats = new Map<string, StoreData["products"]>();
-    for (const p of store.products) {
-      if (!cats.has(p.category)) cats.set(p.category, []);
-      cats.get(p.category)!.push(p);
-    }
-    return Array.from(cats.entries());
-  }, [store.products]);
   const { t } = tr;
 
-  const [productId, setProductId] = useState(store.products[0]?.id ?? "");
-  const product = store.products.find((p) => p.id === productId) ?? store.products[0];
-  const [variantId, setVariantId] = useState(product?.variants[0]?.id ?? "");
+  const tabs = useMemo(
+    () => TAB_ORDER.filter((tab) => store.products.some((prod) => tabForProduct(prod) === tab)),
+    [store.products]
+  );
+  const [activeTab, setActiveTab] = useState<StoreTab>(() => tabForProduct(store.products[0]) ?? "PRINTS");
+  const tabProducts = store.products.filter((prod) => tabForProduct(prod) === activeTab);
+
+  const [productId, setProductId] = useState<string | null>(null);
+  const product = productId ? store.products.find((p) => p.id === productId) ?? null : null;
+  const [variantId, setVariantId] = useState("");
   const variant = product?.variants.find((v) => v.id === variantId) ?? product?.variants[0];
   const [qty, setQty] = useState(1);
   const [frameName, setFrameName] = useState("");
+  const [showDetails, setShowDetails] = useState(false);
   const frames = product?.frames ?? [];
   const frame = frames.find((f) => f.name === frameName);
   const unit = (variant?.priceCents ?? 0) + (frame?.priceCents ?? 0);
 
-  useEffect(() => {
-    setVariantId(product?.variants[0]?.id ?? "");
+  const openProduct = (prod: StoreData["products"][number]) => {
+    setProductId(prod.id);
+    setVariantId(prod.variants[0]?.id ?? "");
     setQty(1);
     setFrameName("");
-  }, [productId, product]);
+    setShowDetails(false);
+  };
 
-  if (!product || !variant) return null;
+  const longDescription = !!product && product.description.length > 180;
 
   return (
     <div className="fixed inset-0 z-[70] bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
-      <div className="bg-white rounded-lg w-full max-w-2xl text-ink flex flex-col md:flex-row overflow-hidden max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
-        <div className="md:w-1/2 bg-neutral-100 flex items-center justify-center p-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photo.url} alt={photo.filename} className="max-h-72 md:max-h-96 object-contain" />
-        </div>
-        <div className="md:w-1/2 p-5 space-y-3 overflow-y-auto">
-          <div className="flex items-start justify-between">
-            <h3 className="font-display text-lg">{t("buyPhoto")}</h3>
+      <div className="bg-white rounded-lg w-full max-w-3xl text-ink flex flex-col overflow-hidden max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-5 pt-4">
+          <h3 className="font-display text-lg">{t("buyPhoto")}</h3>
+          <div className="flex items-center gap-4">
+            <a href="/store" target="_blank" rel="noreferrer" className="text-xs tracking-wide text-neutral-500 hover:text-neutral-900">
+              {t("visitStore").toUpperCase()} &gt;
+            </a>
             <button onClick={onClose} className="text-neutral-400 hover:text-neutral-900">✕</button>
           </div>
-          <p className="text-xs text-neutral-400 -mt-2">{photo.filename}</p>
+        </div>
 
-          <div>
-            <label className="label">{t("product")}</label>
-            <select className="input" value={productId} onChange={(e) => setProductId(e.target.value)}>
-              {grouped.map(([cat, products]) => (
-                <optgroup key={cat} label={categoryLabel(tr, cat)}>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
+        <div className="flex flex-col md:flex-row flex-1 min-h-0">
+          <div className="md:w-1/2 bg-[#f5efe3] flex items-center justify-center p-4 shrink-0">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={photo.url} alt={photo.filename} className="max-h-72 md:max-h-96 object-contain" />
+          </div>
+
+          <div className="md:w-1/2 p-5 overflow-y-auto">
+            {product && variant ? (
+              <div className="space-y-3">
+                <button type="button" onClick={() => setProductId(null)} className="text-sm text-neutral-500 hover:text-neutral-900">
+                  ← {t("back")}
+                </button>
+                <div>
+                  <h4 className="font-medium">{product.name}</h4>
+                  <p className="text-sm text-neutral-500">{money(variant.priceCents)}</p>
+                  <p className="text-xs text-neutral-400">{photo.filename}</p>
+                </div>
+                {product.description && (
+                  <div>
+                    <p className="text-sm text-neutral-600">{longDescription && !showDetails ? `${product.description.slice(0, 180)}…` : product.description}</p>
+                    {longDescription && (
+                      <button type="button" onClick={() => setShowDetails(!showDetails)} className="text-xs tracking-wide text-neutral-500 hover:text-neutral-900 mt-1">
+                        {(showDetails ? t("hideDetails") : t("moreDetails")).toUpperCase()} &gt;
+                      </button>
+                    )}
+                  </div>
+                )}
+                {product.includes && product.includes.length > 0 && (
+                  <p className="text-xs text-neutral-600">
+                    <span className="font-medium">{t("includes")}</span> {product.includes.join(", ")}
+                  </p>
+                )}
+
+                <div>
+                  <label className="label">{product.category === "DIGITAL" ? t("option") : t("size")}</label>
+                  <div className="space-y-1.5">
+                    {product.variants.map((v) => (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => setVariantId(v.id)}
+                        className={`w-full flex justify-between items-center border rounded-md px-3 py-2 text-sm ${
+                          v.id === variant.id ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-300 hover:border-neutral-500"
+                        }`}
+                      >
+                        <span>{v.name}</span>
+                        <span className="font-medium">{money(v.priceCents)}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {frames.length > 0 && (
+                  <div>
+                    <label className="label">{t("frame")}</label>
+                    <select className="input" value={frameName} onChange={(e) => setFrameName(e.target.value)}>
+                      <option value="">{product.category === "FRAMED" ? t("chooseFrame") : t("noFrame")}</option>
+                      {frames.map((f) => (
+                        <option key={f.name} value={f.name}>
+                          {f.name}
+                          {f.priceCents ? `, +${money(f.priceCents)}` : ""}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                {product.category !== "DIGITAL" ? (
+                  <div>
+                    <label className="label">{t("quantity")}</label>
+                    <div className="flex items-center gap-2">
+                      <button type="button" className="btn-secondary !px-3" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
+                      <span className="w-8 text-center text-sm">{qty}</span>
+                      <button type="button" className="btn-secondary !px-3" onClick={() => setQty(Math.min(50, qty + 1))}>+</button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-neutral-400">{t("digitalDelivery")}</p>
+                )}
+
+                <button
+                  className="btn-primary w-full"
+                  disabled={product.category === "FRAMED" && frames.length > 0 && !frame}
+                  onClick={() => {
+                    onAdd({
+                      productId: product.id,
+                      variantId: variant.id,
+                      photoId: photo.id,
+                      qty: product.category === "DIGITAL" ? 1 : qty,
+                      frame: frame?.name,
+                      productName: product.name,
+                      variantName: frame ? `${variant.name}, ${frame.name}` : variant.name,
+                      unitCents: unit,
+                      photoUrl: photo.url,
+                      photoName: photo.filename,
+                    });
+                    setProductId(null);
+                  }}
+                >
+                  {t("addToCartPlain")}
+                </button>
+              </div>
+            ) : (
+              <div>
+                <p className="text-xs text-neutral-400 mb-3">{photo.filename}</p>
+                <div className="flex flex-wrap gap-x-4 gap-y-2 border-b border-neutral-200 pb-2 mb-2">
+                  {tabs.map((tab) => (
+                    <button
+                      key={tab}
+                      type="button"
+                      onClick={() => setActiveTab(tab)}
+                      className={`text-xs tracking-wide pb-1 ${
+                        tab === activeTab ? "text-neutral-900 font-medium border-b-2 border-neutral-900 -mb-[9px]" : "text-neutral-400 hover:text-neutral-700"
+                      }`}
+                    >
+                      {tabLabel(tr, tab).toUpperCase()}
+                    </button>
                   ))}
-                </optgroup>
-              ))}
-            </select>
-            {product.description && <p className="text-xs text-neutral-500 mt-1">{product.description}</p>}
-            {product.includes && product.includes.length > 0 && (
-              <p className="text-xs text-neutral-600 mt-1">
-                <span className="font-medium">{t("includes")}</span> {product.includes.join(", ")}
-              </p>
+                </div>
+                <div>
+                  {tabProducts.map((prod) => (
+                    <button
+                      key={prod.id}
+                      type="button"
+                      onClick={() => openProduct(prod)}
+                      className="w-full flex items-center justify-between gap-3 border-b border-neutral-100 py-2.5 text-sm text-left hover:bg-neutral-50"
+                    >
+                      <span>{prod.name}</span>
+                      <span className="flex items-center gap-2 shrink-0">
+                        <span className="font-medium">{priceLabel(tr, prod)}</span>
+                        <span className="text-neutral-400">›</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <h4 className="text-sm font-medium mt-5 mb-3">{t("shopAll", { category: tabLabel(tr, activeTab) })}</h4>
+                <div className="grid grid-cols-3 gap-3">
+                  {tabProducts.map((prod) => (
+                    <button key={prod.id} type="button" onClick={() => openProduct(prod)} className="text-left">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={photo.url} alt="" className="aspect-square w-full object-cover rounded bg-[#f5efe3]" />
+                      <span className="block text-xs mt-1.5 truncate">{prod.name}</span>
+                      <span className="block text-xs text-neutral-500">{priceLabel(tr, prod)}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
           </div>
+        </div>
 
-          <div>
-            <label className="label">{product.category === "DIGITAL" ? t("option") : t("size")}</label>
-            <div className="space-y-1.5">
-              {product.variants.map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  onClick={() => setVariantId(v.id)}
-                  className={`w-full flex justify-between items-center border rounded-md px-3 py-2 text-sm ${
-                    v.id === variant.id ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-300 hover:border-neutral-500"
-                  }`}
-                >
-                  <span>{v.name}</span>
-                  <span className="font-medium">{money(v.priceCents)}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {frames.length > 0 && (
-            <div>
-              <label className="label">{t("frame")}</label>
-              <select className="input" value={frameName} onChange={(e) => setFrameName(e.target.value)}>
-                <option value="">{product.category === "FRAMED" ? t("chooseFrame") : t("noFrame")}</option>
-                {frames.map((f) => (
-                  <option key={f.name} value={f.name}>
-                    {f.name}
-                    {f.priceCents ? `, +${money(f.priceCents)}` : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {product.category !== "DIGITAL" ? (
-            <div>
-              <label className="label">{t("quantity")}</label>
-              <div className="flex items-center gap-2">
-                <button type="button" className="btn-secondary !px-3" onClick={() => setQty(Math.max(1, qty - 1))}>−</button>
-                <span className="w-8 text-center text-sm">{qty}</span>
-                <button type="button" className="btn-secondary !px-3" onClick={() => setQty(Math.min(50, qty + 1))}>+</button>
-              </div>
-            </div>
-          ) : (
-            <p className="text-xs text-neutral-400">{t("digitalDelivery")}</p>
-          )}
-
-          <button
-            className="btn-primary w-full"
-            disabled={product.category === "FRAMED" && frames.length > 0 && !frame}
-            onClick={() =>
-              onAdd({
-                productId: product.id,
-                variantId: variant.id,
-                photoId: photo.id,
-                qty: product.category === "DIGITAL" ? 1 : qty,
-                frame: frame?.name,
-                productName: product.name,
-                variantName: frame ? `${variant.name}, ${frame.name}` : variant.name,
-                unitCents: unit,
-                photoUrl: photo.url,
-                photoName: photo.filename,
-              })
-            }
-          >
-            {t("addToCart", { price: money(unit * (product.category === "DIGITAL" ? 1 : qty)) })}
+        <div className="flex items-center justify-between border-t border-neutral-200 px-5 py-3">
+          <span className="text-sm tracking-wide">
+            {t("subtotal").toUpperCase()}: <span className="font-medium">{money(cartSubtotal)}</span>
+          </span>
+          <button type="button" onClick={onViewCart} className="bg-black text-white text-sm tracking-wide px-5 py-2.5 rounded hover:bg-neutral-800">
+            {t("viewCart", { count: cartCount }).toUpperCase()}
           </button>
         </div>
       </div>

@@ -299,7 +299,7 @@ export default async function SuiteHomeDashboard() {
   return (
     <div>
       {/* Welcome message */}
-      <h1 className="text-3xl font-medium text-neutral-800 mb-10">
+      <h1 className="text-2xl font-medium text-neutral-800 mb-10">
         Welcome, {user.businessName || user.name}
       </h1>
 

@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { purgeExpiredPhotoTrash } from "@/lib/photo-trash";
+import { purgeExpiredCollectionTrash, purgeExpiredPhotoTrash } from "@/lib/photo-trash";
 import TrashClient from "./trash-client";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +10,7 @@ export default async function TrashPage({ searchParams }: { searchParams: { tab?
   const user = (await getCurrentUser())!;
   const tab = searchParams.tab === "photos" ? "photos" : "collections";
   await purgeExpiredPhotoTrash(user.id);
+  await purgeExpiredCollectionTrash(user.id);
 
   const [collections, photos] = await Promise.all([
     db.collection.findMany({

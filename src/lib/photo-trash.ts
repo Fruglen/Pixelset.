@@ -1,5 +1,7 @@
+import { rm } from "fs/promises";
+import path from "path";
 import { db } from "./db";
-import { deleteStored, isStoredUrl } from "./storage";
+import { deletePrefix, deleteStored, isStoredUrl } from "./storage";
 
 // GLE-213: Trash > Photos. Deleting a photo sets deletedAt; it stays
 // restorable for 30 days, then is removed for good (files included).
@@ -30,4 +32,31 @@ export async function purgeExpiredPhotoTrash(userId: string) {
     take: 200,
   });
   for (const p of expired) await hardDeletePhoto(p);
+}
+
+/** Permanently remove a collection row and its uploaded files. This is the
+ *  same delete-forever path the Trash "Delete" button uses via
+ *  DELETE /api/collections/[id]. */
+export async function hardDeleteCollection(collection: { id: string }) {
+  await db.collection.delete({ where: { id: collection.id } });
+  // Remove uploaded files for this collection (local disk and B2)
+  try {
+    await rm(path.join(process.cwd(), "public", "uploads", collection.id), {
+      recursive: true,
+      force: true,
+    });
+  } catch {}
+  await deletePrefix(`uploads/${collection.id}/`).catch(() => undefined);
+}
+
+/** GLE-226: Remove this account's collections that have sat in Trash past
+ *  the window, with their photos/files, like photos already are. */
+export async function purgeExpiredCollectionTrash(userId: string) {
+  const cutoff = new Date(Date.now() - TRASH_DAYS * 24 * 60 * 60 * 1000);
+  const expired = await db.collection.findMany({
+    where: { userId, deletedAt: { lt: cutoff } },
+    select: { id: true },
+    take: 200,
+  });
+  for (const c of expired) await hardDeleteCollection(c);
 }

@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeLang } from "@/lib/gallery-i18n";
-import { rm } from "fs/promises";
-import path from "path";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { hashSecret } from "@/lib/gallery-secrets";
 import { slugify, generatePin, endOfDay } from "@/lib/utils";
 import { permissionError } from "@/lib/team";
-import { deletePrefix } from "@/lib/storage";
+import { hardDeleteCollection } from "@/lib/photo-trash";
 import { generateTvCode } from "@/lib/tv-code";
 
 async function ownedCollection(id: string) {
@@ -141,14 +139,6 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   if (!collection) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const denied = await permissionError("delete");
   if (denied) return NextResponse.json({ error: denied }, { status: 403 });
-  await db.collection.delete({ where: { id: collection.id } });
-  // Remove uploaded files for this collection (local disk and B2)
-  try {
-    await rm(path.join(process.cwd(), "public", "uploads", collection.id), {
-      recursive: true,
-      force: true,
-    });
-  } catch {}
-  await deletePrefix(`uploads/${collection.id}/`).catch(() => undefined);
+  await hardDeleteCollection(collection);
   return NextResponse.json({ ok: true });
 }

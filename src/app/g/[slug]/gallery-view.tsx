@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatTimecode } from "@/lib/utils";
 import { galleryDateLocale, galleryT } from "@/lib/gallery-i18n";
 import { FILM_TYPE_KEYS, isFilmType } from "@/lib/film-types";
-import { CreditCardIcon, DownloadIcon, HeartIcon } from "@/components/icons";
+import { ArrowLeftIcon, CartIcon, CreditCardIcon, DownloadIcon, HeartIcon, PlayIcon, ShareIcon } from "@/components/icons";
 import { useRouter } from "next/navigation";
 import { useGalleryStore, type StoreData } from "./store-client";
 import Slideshow from "./slideshow";
@@ -226,6 +226,12 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   const [assistOff, setAssistOff] = useState(true);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
+  // GLE-227 batch (Part E): Pixieset PRINT STORE header menu, lightbox comments
+  // toggle (comments live behind it now, not a persistent sidebar), and the
+  // download dialog's auth-first step (email + PIN before size choices).
+  const [storeMenuOpen, setStoreMenuOpen] = useState(false);
+  const [lbCommentsOpen, setLbCommentsOpen] = useState(false);
+  const [dlAuthed, setDlAuthed] = useState(false);
   useEffect(() => {
     try {
       setAssistOff(localStorage.getItem(`px-assist-${data.id}`) === "1");
@@ -546,6 +552,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     setDlParts(null);
     setDlQueued("");
     setPin("");
+    setDlAuthed(false);
   }
 
   async function savePrepared() {
@@ -701,10 +708,12 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   const gridStills = useMemo(() => photos.filter((p) => p.mediaType !== "VIDEO"), [photos]);
   const hybridHome = gridFilms.length > 0 && gridStills.length > 0;
 
-  const gapClass = data.gridSpacing === "large" ? "gap-6" : "gap-2";
+  const gapClass = data.gridSpacing === "large" ? "gap-6" : "gap-1";
   // GLE-149: both grid styles use column masonry so every tile keeps the
   // photo's original aspect ratio (portrait stays portrait, landscape stays landscape).
-  const colClass = data.thumbSize === "large" ? "columns-2 md:columns-3" : "columns-2 md:columns-4";
+  // GLE-229 (E3): Pixieset metrics — full-width grid, 5 columns on wide
+  // screens, ~4px gutters at Regular spacing.
+  const colClass = data.thumbSize === "large" ? "columns-2 md:columns-3 xl:columns-4" : "columns-2 md:columns-4 xl:columns-5";
   const embedUrl = data.coverVideoUrl ? videoEmbedUrl(data.coverVideoUrl) : "";
   const current = lightboxIdx !== null ? lbItems[lightboxIdx] ?? null : null;
   const currentFilm = current ? filmLabel(t, current) : "";
@@ -772,111 +781,127 @@ export default function GalleryView({ data }: { data: GalleryData }) {
       </div>
 
       {/* ---------- NAV ---------- */}
-      <div className="sticky top-0 z-30 border-b" style={{ background: "var(--g-bg)", borderColor: "var(--g-muted)" }}>
-        <div className="max-w-6xl mx-auto px-4 flex items-center gap-5 h-12 overflow-x-auto">
-          {data.brandLogoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={data.brandLogoUrl} alt={data.brand} className="h-6 max-w-[120px] object-contain shrink-0" />
-          ) : (
-            <span className="gallery-display text-sm shrink-0 opacity-80">{data.brand}</span>
-          )}
-          <span className="opacity-20">|</span>
-          <button
-            onClick={() => setActiveSet("all")}
-            className={`text-sm shrink-0 ${activeSet === "all" ? "underline underline-offset-4" : "opacity-60 hover:opacity-100"}`}
-          >
-            {t("all")}
-          </button>
-          {visibleSets.map((s) => (
-            <button
-              key={s.id}
-              onClick={() => setActiveSet(s.id)}
-              className={`text-sm shrink-0 ${activeSet === s.id ? "underline underline-offset-4" : "opacity-60 hover:opacity-100"}`}
-            >
-              {s.name}
-              {s.clientExclusive ? " ✦" : ""}
-            </button>
-          ))}
+      {/* GLE-228 (E2): Pixieset sticky header — collection title in bold black
+          caps over the studio name in small grey caps; right side, in order:
+          PRINT STORE menu, cart with count badge, heart, download, share,
+          play. Icons only. Set tabs move to a slim row under the header. */}
+      <div className="sticky top-0 z-30 border-b bg-white" style={{ borderColor: "var(--g-muted)" }}>
+        <div className="px-4 md:px-8 flex items-center gap-5 h-16">
+          <div className="min-w-0">
+            <p className="font-bold uppercase tracking-wide text-[15px] leading-tight truncate text-neutral-900">{data.name}</p>
+            <p className="text-[11px] uppercase tracking-widest text-neutral-500 leading-tight truncate">{data.brand}</p>
+          </div>
           <span className="flex-1" />
-          {data.slideshowEnabled && photos.length > 0 && (
-            <button onClick={() => setSlideshowOpen(true)} className="text-sm shrink-0 opacity-70 hover:opacity-100">
-              ▶{iconsOnly ? "" : ` ${t("slideshow")}`}
-            </button>
-          )}
-          {playlist.length > 0 && (
-            <button onClick={startPlayAll} className="text-sm shrink-0 opacity-70 hover:opacity-100" title={t("playAll")} data-testid="play-all">
-              ⏵⏵{iconsOnly ? "" : ` ${t("playAll")}`}
-            </button>
-          )}
-          {storeApi.enabled && (
-            <button onClick={storeApi.openCart} className="text-sm shrink-0 opacity-70 hover:opacity-100">
-              ⬡{iconsOnly ? "" : ` ${t("cart")}`}{storeApi.cartCount > 0 ? ` (${storeApi.cartCount})` : ""}
-            </button>
-          )}
-          {!data.isQuickShare && data.favoritesEnabled && (
-            <button onClick={() => setShowFavorites(true)} className="text-sm shrink-0 opacity-70 hover:opacity-100">
-              ♥{iconsOnly ? "" : ` ${t("favorites")}`}{lists.length > 0 ? ` (${lists.reduce((n, l) => n + l.favorites.length, 0)})` : ""}
-            </button>
-          )}
-          {data.hasExclusiveSets && !data.isOwner && !data.isQuickShare && (
-            <button onClick={() => setExclusiveOpen(true)} className="text-sm shrink-0 opacity-70 hover:opacity-100">
-              ✦{iconsOnly ? "" : ` ${t("clientAccess")}`}
-            </button>
-          )}
-          {data.hasAccessGroups && !data.isOwner && !data.isQuickShare && (
-            <button onClick={() => setGroupOpen(true)} className="text-sm shrink-0 opacity-70 hover:opacity-100">
-              {iconsOnly ? "⚿" : data.accessGroup ? t("viewingAs", { name: data.accessGroup.name }) : t("accessCode")}
-            </button>
-          )}
-          {data.downloadEnabled && data.allowZip && (
-            <button
-              onClick={() => setDownload({ photoId: null, all: true })}
-              className="text-sm shrink-0 opacity-70 hover:opacity-100"
-            >
-              ⬇{iconsOnly ? "" : ` ${t("downloadAll")}`}
-            </button>
-          )}
-          {data.socialSharing && !data.isQuickShare && (
+          {storeApi.enabled && data.store && (
             <span className="relative shrink-0">
-              <button onClick={() => setShareOpen((v) => !v)} className="text-sm opacity-70 hover:opacity-100">
-                ↗{iconsOnly ? "" : ` ${t("share")}`}
+              <button
+                onClick={() => setStoreMenuOpen((v) => !v)}
+                className="text-xs font-medium uppercase tracking-widest text-neutral-800 hover:text-black"
+                data-testid="print-store-menu"
+              >
+                {t("printStore")}
               </button>
-              {shareOpen && (
-                <span className="absolute right-0 top-full mt-1 block w-44 rounded border border-neutral-200 bg-white py-1 text-left shadow-lg z-40" style={{ color: "#262626" }}>
-                  <a className="block px-3 py-1.5 text-sm hover:bg-neutral-100" target="_blank" rel="noreferrer" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(typeof window !== "undefined" ? window.location.href : "")}`}>
-                    Facebook
-                  </a>
-                  <a className="block px-3 py-1.5 text-sm hover:bg-neutral-100" target="_blank" rel="noreferrer" href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(typeof window !== "undefined" ? window.location.href : "")}&text=${encodeURIComponent(data.name)}`}>
-                    X (Twitter)
-                  </a>
-                  <a className="block px-3 py-1.5 text-sm hover:bg-neutral-100" target="_blank" rel="noreferrer" href={`https://pinterest.com/pin/create/button/?url=${encodeURIComponent(typeof window !== "undefined" ? window.location.href : "")}&description=${encodeURIComponent(data.name)}`}>
-                    Pinterest
-                  </a>
-                  <a className="block px-3 py-1.5 text-sm hover:bg-neutral-100" href={`mailto:?subject=${encodeURIComponent(data.name)}&body=${encodeURIComponent(typeof window !== "undefined" ? window.location.href : "")}`}>
-                    {t("email")}
-                  </a>
-                  <button
-                    className="block w-full px-3 py-1.5 text-left text-sm hover:bg-neutral-100"
-                    onClick={async () => {
-                      try {
-                        await navigator.clipboard.writeText(window.location.href);
-                        setShareCopied(true);
-                      } catch {}
-                    }}
-                  >
-                    {shareCopied ? `${t("linkCopied")} ✓` : t("copyLink")}
-                  </button>
+              {storeMenuOpen && (
+                <span className="absolute right-0 top-full mt-2 block w-52 rounded border border-neutral-200 bg-white py-1 text-left shadow-lg z-40 normal-case tracking-normal">
+                  {Array.from(new Set(data.store.products.map((p) => p.category))).map((cat) => (
+                    <button
+                      key={cat}
+                      className="block w-full px-3 py-1.5 text-sm text-neutral-800 hover:bg-neutral-100 text-left"
+                      onClick={() => {
+                        setStoreMenuOpen(false);
+                        document.getElementById("grid")?.scrollIntoView({ behavior: "smooth" });
+                      }}
+                    >
+                      {cat.charAt(0) + cat.slice(1).toLowerCase().replace(/_/g, " ")}
+                    </button>
+                  ))}
                 </span>
               )}
             </span>
           )}
+          {storeApi.enabled && (
+            <button onClick={storeApi.openCart} className="relative shrink-0 text-neutral-700 hover:text-black" title={t("cart")} data-testid="header-cart">
+              <CartIcon className="h-5 w-5" />
+              {storeApi.cartCount > 0 && (
+                <span className="absolute -top-1.5 -right-2 min-w-4 h-4 px-0.5 rounded-full bg-black text-white text-[10px] leading-4 text-center">
+                  {storeApi.cartCount}
+                </span>
+              )}
+            </button>
+          )}
+          {!data.isQuickShare && data.favoritesEnabled && (
+            <button
+              onClick={() => setShowFavorites(true)}
+              className="shrink-0 text-neutral-700 hover:text-black"
+              title={t("favorites")}
+              data-testid="header-favorites"
+            >
+              <HeartIcon className="h-5 w-5" />
+            </button>
+          )}
+          {data.downloadEnabled && data.allowZip && (
+            <button
+              onClick={() => window.open(`/g/${data.slug}/download`, "_blank")}
+              className="shrink-0 text-neutral-700 hover:text-black"
+              title={t("downloadAll")}
+              data-testid="header-download"
+            >
+              <DownloadIcon className="h-5 w-5" />
+            </button>
+          )}
+          {data.socialSharing && !data.isQuickShare && (
+            <button onClick={() => setShareOpen(true)} className="shrink-0 text-neutral-700 hover:text-black" title={t("share")} data-testid="header-share">
+              <ShareIcon className="h-5 w-5" />
+            </button>
+          )}
+          {data.slideshowEnabled && photos.length > 0 && (
+            <button onClick={() => setSlideshowOpen(true)} className="shrink-0 text-neutral-700 hover:text-black" title={t("slideshow")} data-testid="header-play">
+              <PlayIcon className="h-5 w-5" />
+            </button>
+          )}
+          {playlist.length > 0 && (
+            <button onClick={startPlayAll} className="shrink-0 text-neutral-700 hover:text-black text-sm" title={t("playAll")} data-testid="play-all">
+              ⏵⏵
+            </button>
+          )}
         </div>
+        {(visibleSets.length > 1 || data.hasExclusiveSets || data.hasAccessGroups) && (
+          <div className="px-4 md:px-8 flex items-center gap-5 h-10 overflow-x-auto border-t border-neutral-100">
+            <button
+              onClick={() => setActiveSet("all")}
+              className={`text-sm shrink-0 ${activeSet === "all" ? "underline underline-offset-4" : "opacity-60 hover:opacity-100"}`}
+            >
+              {t("all")}
+            </button>
+            {visibleSets.map((s) => (
+              <button
+                key={s.id}
+                onClick={() => setActiveSet(s.id)}
+                className={`text-sm shrink-0 ${activeSet === s.id ? "underline underline-offset-4" : "opacity-60 hover:opacity-100"}`}
+              >
+                {s.name}
+                {s.clientExclusive ? " ✦" : ""}
+              </button>
+            ))}
+            <span className="flex-1" />
+            {data.hasExclusiveSets && !data.isOwner && !data.isQuickShare && (
+              <button onClick={() => setExclusiveOpen(true)} className="text-sm shrink-0 opacity-70 hover:opacity-100">
+                ✦ {t("clientAccess")}
+              </button>
+            )}
+            {data.hasAccessGroups && !data.isOwner && !data.isQuickShare && (
+              <button onClick={() => setGroupOpen(true)} className="text-sm shrink-0 opacity-70 hover:opacity-100">
+                ⚿ {data.accessGroup ? t("viewingAs", { name: data.accessGroup.name }) : t("accessCode")}
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* ---------- GRID ---------- */}
-      <div className="max-w-6xl mx-auto px-4 py-10">
+      <div className="px-1 py-6" id="grid">
         {data.galleryAssist && !data.isOwner && !data.isQuickShare && !assistOff && (
-          <div className="mb-8">
+          <div className="mb-8 max-w-6xl mx-auto px-4">
             <div className="grid gap-3 sm:grid-cols-3">
               <div className="rounded border p-4" style={{ borderColor: "var(--g-muted)" }}>
                 <p className="gallery-display text-base mb-1">⤢ {t("assistFullTitle")}</p>
@@ -908,7 +933,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
           // GLE-171: hybrid collections (films + photos) split the home into a
           // Films section of film cards above the photo grid.
           <>
-            <section className="mb-14" data-testid="films-home">
+            <section className="mb-14 max-w-6xl mx-auto px-4" data-testid="films-home">
               <p className="text-[11px] tracking-[0.3em] uppercase opacity-60 mb-4">{t("films")}</p>
               <div className="grid gap-6 sm:grid-cols-2">
                 {gridFilms.map((p) => (
@@ -934,6 +959,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                   onFavorite={() => toggleFavorite(p.id)}
                   onDownload={() => setDownload({ photoId: p.id, all: false })}
                   onBuy={storeApi.enabled ? () => storeApi.buy({ ...p, url: displaySrc(p) || p.url }) : null}
+                  onShare={() => setShareOpen(true)}
                   spacing={data.gridSpacing}
                 />
               ))}
@@ -951,6 +977,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                 onFavorite={() => toggleFavorite(p.id)}
                 onDownload={() => setDownload({ photoId: p.id, all: false })}
                 onBuy={storeApi.enabled ? () => storeApi.buy({ ...p, url: displaySrc(p) || p.url }) : null}
+                onShare={() => setShareOpen(true)}
                 spacing={data.gridSpacing}
               />
             ))}
@@ -971,23 +998,136 @@ export default function GalleryView({ data }: { data: GalleryData }) {
       </footer>
 
       {/* ---------- LIGHTBOX ---------- */}
+      {/* GLE-227 (E5): Pixieset lightbox — WHITE background, photo centred,
+          filename centred below in small grey, back arrow top-left, controls
+          top-right in order heart / download / share / play, then a solid
+          black BUY PHOTO button. Thin grey edge chevrons. Pixora extras with
+          no Pixieset counterpart (comments, Play All, owner tools) stay but
+          move out of the chrome: comments behind a toggle under the photo,
+          owner tools as a compact row beside the back arrow. */}
       {current && (
-        <div className="fixed inset-0 z-50 bg-black/95 flex">
-          <div className="flex-1 relative flex items-center justify-center p-6">
+        <div className="fixed inset-0 z-50 bg-white flex flex-col text-neutral-900" data-testid="lightbox">
+          <div className="flex items-center gap-1.5 px-3 h-14 shrink-0">
+            <button onClick={closeLightbox} className="p-2 text-neutral-700 hover:text-black" data-testid="lightbox-close" title={t("close")}>
+              <ArrowLeftIcon className="h-5 w-5" />
+            </button>
+            {data.isOwner && !data.isQuickShare && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs text-neutral-700 ml-1">
+                <button
+                  className="border border-neutral-300 rounded px-2 py-1 hover:bg-neutral-100"
+                  disabled={ownerBusy}
+                  onClick={() => ownerAction(current, "star", { value: !current.starred })}
+                >
+                  {current.starred ? "★ Starred" : "☆ Star"}
+                </button>
+                <button className="border border-neutral-300 rounded px-2 py-1 hover:bg-neutral-100" disabled={ownerBusy} onClick={() => ownerAction(current, "cover")}>
+                  Set as cover
+                </button>
+                <button
+                  className="border border-neutral-300 rounded px-2 py-1 hover:bg-neutral-100"
+                  disabled={ownerBusy}
+                  onClick={() => {
+                    const base = current.filename.replace(/\.[^.]+$/, "");
+                    const next = prompt("New file name (the extension is kept):", base);
+                    if (next && next.trim() && next.trim() !== base) ownerAction(current, "rename", { pattern: next.trim() });
+                  }}
+                >
+                  Rename
+                </button>
+                <select
+                  className="bg-white border border-neutral-300 rounded px-1 py-1"
+                  value=""
+                  disabled={ownerBusy}
+                  onChange={(e) => e.target.value && ownerAction(current, "move", { setId: e.target.value })}
+                  title="Move to another set"
+                >
+                  <option value="">Move to…</option>
+                  {data.sets.map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="bg-white border border-neutral-300 rounded px-1 py-1"
+                  value=""
+                  disabled={ownerBusy}
+                  onChange={(e) => e.target.value && ownerAction(current, "copy", { setId: e.target.value })}
+                  title="Copy into a set"
+                >
+                  <option value="">Copy to…</option>
+                  {data.sets.map((st) => (
+                    <option key={st.id} value={st.id}>
+                      {st.name}
+                    </option>
+                  ))}
+                </select>
+                <a
+                  className="border border-neutral-300 rounded px-2 py-1 hover:bg-neutral-100"
+                  href={`/api/download?slug=${encodeURIComponent(data.slug)}&photo=${current.id}&size=original`}
+                >
+                  Download original
+                </a>
+                {ownerMsg && <span className="text-emerald-600">{ownerMsg}</span>}
+              </div>
+            )}
+            <span className="flex-1" />
+            {playAll && (
+              <button onClick={() => exitPlayAll()} className="border border-neutral-300 rounded px-2 py-1 text-xs hover:bg-neutral-100 mr-1" data-testid="exit-play-all">
+                {t("exitPlayAll")}
+              </button>
+            )}
+            {currentFilm && (
+              <span className="text-[10px] tracking-wide uppercase border border-neutral-300 text-neutral-500 px-1.5 py-0.5 rounded mr-1" data-testid="lightbox-film-type">
+                {currentFilm}
+              </span>
+            )}
+            {!data.isQuickShare && data.favoritesEnabled && (
+              <button onClick={() => toggleFavorite(current.id)} className="p-2 text-neutral-700 hover:text-black" title={t("favorite")} data-testid="lightbox-favorite">
+                {currentFav ? <HeartIcon className="h-5 w-5 fill-current" /> : <HeartIcon className="h-5 w-5" />}
+              </button>
+            )}
+            {data.downloadEnabled &&
+              data.allowSingle &&
+              (current.mediaType !== "VIDEO" || (data.videoDownloadEnabled && !current.downloadDisabled)) && (
+                <button onClick={() => setDownload({ photoId: current.id, all: false })} className="p-2 text-neutral-700 hover:text-black" title={t("download")} data-testid="lightbox-download">
+                  <DownloadIcon className="h-5 w-5" />
+                </button>
+              )}
+            {!data.isQuickShare && data.socialSharing && (
+              <button onClick={() => setShareOpen(true)} className="p-2 text-neutral-700 hover:text-black" title={t("share")} data-testid="lightbox-share">
+                <ShareIcon className="h-5 w-5" />
+              </button>
+            )}
+            {data.slideshowEnabled && (
+              <button onClick={() => setSlideshowOpen(true)} className="p-2 text-neutral-700 hover:text-black" title={t("slideshow")} data-testid="lightbox-play">
+                <PlayIcon className="h-5 w-5" />
+              </button>
+            )}
+            {storeApi.enabled && (
+              <button
+                onClick={() => storeApi.buy({ ...current, url: displaySrc(current) || current.url })}
+                className="ml-1 bg-black text-white text-xs font-medium uppercase tracking-widest px-4 py-2.5 flex items-center gap-2 hover:bg-neutral-800"
+                data-testid="lightbox-buy"
+              >
+                <CartIcon className="h-4 w-4" /> {t("buyPhotoShort")}
+              </button>
+            )}
+          </div>
+
+          <div className="flex-1 relative flex items-center justify-center min-h-0 px-12 pb-2">
             {current.mediaType === "VIDEO" && !current.url ? (
-              // GLE-115: visitors get the poster, the original video URL is owner only.
               current.posterUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={current.posterUrl} alt={current.filename} className="max-h-full max-w-full object-contain" data-testid="lightbox-video-poster" />
               ) : (
-                <span className="inline-block text-xs tracking-widest uppercase border border-white/50 text-white/80 px-3 py-1 rounded">{t("video")}</span>
+                <span className="inline-block text-xs tracking-widest uppercase border border-neutral-300 text-neutral-500 px-3 py-1 rounded">{t("video")}</span>
               )
             ) : playAll && titleCard ? (
-              // GLE-144: title card between Play All items
-              <div className="text-center text-white space-y-3 px-6" data-testid="play-all-title-card">
-                <p className="text-xs tracking-[0.3em] uppercase text-white/60">{currentFilm || t("video")}</p>
+              <div className="text-center space-y-3 px-6" data-testid="play-all-title-card">
+                <p className="text-xs tracking-[0.3em] uppercase text-neutral-400">{currentFilm || t("video")}</p>
                 <p className="gallery-display text-2xl md:text-4xl break-all">{current.filename.replace(/\.[^.]+$/, "")}</p>
-                <p className="text-xs text-white/40">{t("playAllOf", { n: (lightboxIdx ?? 0) + 1, total: playlist.length })}</p>
+                <p className="text-xs text-neutral-400">{t("playAllOf", { n: (lightboxIdx ?? 0) + 1, total: playlist.length })}</p>
               </div>
             ) : current.mediaType === "VIDEO" ? (
               <div className="w-full h-full min-h-0 flex flex-col items-center justify-center gap-2">
@@ -1010,19 +1150,18 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                     data-testid="lightbox-video"
                   />
                 </div>
-                {/* GLE-172: chapter seek-bar markers + chapter list navigation */}
                 {currentChapters.length > 0 && chapterDuration > 0 && (
                   <ChapterNav chapters={currentChapters} duration={chapterDuration} time={videoTime} onSeek={seekTo} />
                 )}
               </div>
             ) : current.mediaType === "RAW" && !current.posterUrl ? (
-              <div className="text-center text-white/80 space-y-2">
-                <span className="inline-block text-xs tracking-widest uppercase border border-white/50 px-3 py-1 rounded">
+              <div className="text-center text-neutral-500 space-y-2">
+                <span className="inline-block text-xs tracking-widest uppercase border border-neutral-300 px-3 py-1 rounded">
                   {t("rawFile")}
                 </span>
                 <p className="text-sm break-all">{current.filename}</p>
-                {current.fileSize ? <p className="text-xs text-white/50">{formatBytes(current.fileSize)}</p> : null}
-                <p className="text-xs text-white/50">{t("rawNoPreview")}</p>
+                {current.fileSize ? <p className="text-xs text-neutral-400">{formatBytes(current.fileSize)}</p> : null}
+                <p className="text-xs text-neutral-400">{t("rawNoPreview")}</p>
               </div>
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
@@ -1033,76 +1172,9 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                 <span>{data.watermarkText}</span>
               </div>
             )}
-            {data.isOwner && !data.isQuickShare && (
-              <div className="absolute top-4 left-4 right-16 flex flex-wrap items-center gap-2 text-xs text-white/90">
-                <span className="uppercase tracking-widest text-[10px] text-white/50 mr-1">Photographer</span>
-                <button
-                  className="border border-white/30 rounded px-2 py-1 hover:bg-white/10"
-                  disabled={ownerBusy}
-                  onClick={() => ownerAction(current, "star", { value: !current.starred })}
-                >
-                  {current.starred ? "★ Starred" : "☆ Star"}
-                </button>
-                <button className="border border-white/30 rounded px-2 py-1 hover:bg-white/10" disabled={ownerBusy} onClick={() => ownerAction(current, "cover")}>
-                  Set as cover
-                </button>
-                <button
-                  className="border border-white/30 rounded px-2 py-1 hover:bg-white/10"
-                  disabled={ownerBusy}
-                  onClick={() => {
-                    const base = current.filename.replace(/\.[^.]+$/, "");
-                    const next = prompt("New file name (the extension is kept):", base);
-                    if (next && next.trim() && next.trim() !== base) ownerAction(current, "rename", { pattern: next.trim() });
-                  }}
-                >
-                  Rename
-                </button>
-                <select
-                  className="bg-black/60 border border-white/30 rounded px-1 py-1"
-                  value=""
-                  disabled={ownerBusy}
-                  onChange={(e) => e.target.value && ownerAction(current, "move", { setId: e.target.value })}
-                  title="Move to another set"
-                >
-                  <option value="">Move to…</option>
-                  {data.sets.map((st) => (
-                    <option key={st.id} value={st.id}>
-                      {st.name}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className="bg-black/60 border border-white/30 rounded px-1 py-1"
-                  value=""
-                  disabled={ownerBusy}
-                  onChange={(e) => e.target.value && ownerAction(current, "copy", { setId: e.target.value })}
-                  title="Copy into a set"
-                >
-                  <option value="">Copy to…</option>
-                  {data.sets.map((st) => (
-                    <option key={st.id} value={st.id}>
-                      {st.name}
-                    </option>
-                  ))}
-                </select>
-                <a
-                  className="border border-white/30 rounded px-2 py-1 hover:bg-white/10"
-                  href={`/api/download?slug=${encodeURIComponent(data.slug)}&photo=${current.id}&size=original`}
-                >
-                  Download original
-                </a>
-                {ownerMsg && <span className="text-emerald-300">{ownerMsg}</span>}
-              </div>
-            )}
-            <button
-              className="absolute top-4 right-4 text-white/70 hover:text-white text-2xl"
-              onClick={closeLightbox}
-            >
-              ✕
-            </button>
             {lightboxIdx !== null && lightboxIdx > 0 && (
               <button
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-white/60 hover:text-white text-3xl"
+                className="absolute left-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 text-4xl font-light px-2"
                 onClick={() => setLightboxIdx(lightboxIdx - 1)}
                 data-testid="lightbox-prev"
               >
@@ -1111,101 +1183,67 @@ export default function GalleryView({ data }: { data: GalleryData }) {
             )}
             {lightboxIdx !== null && lightboxIdx < lbItems.length - 1 && (
               <button
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-white/60 hover:text-white text-3xl"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 text-4xl font-light px-2"
                 onClick={() => setLightboxIdx(lightboxIdx + 1)}
                 data-testid="lightbox-next"
               >
                 ›
               </button>
             )}
-            <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-4 text-white/80 text-sm whitespace-nowrap">
-              {playAll && (
-                <button onClick={() => exitPlayAll()} className="border border-white/30 rounded px-2 py-0.5 text-xs hover:bg-white/10" data-testid="exit-play-all">
-                  {t("exitPlayAll")}
-                </button>
-              )}
-              {currentFilm && (
-                <span className="text-[10px] tracking-wide uppercase border border-white/40 text-white/90 px-1.5 py-0.5 rounded" data-testid="lightbox-film-type">
-                  {currentFilm}
-                </span>
-              )}
-              {!data.isQuickShare && data.favoritesEnabled && (
-                <button onClick={() => toggleFavorite(current.id)} className="hover:text-white">
-                  {currentFav ? (
-                    <>
-                      <HeartIcon className="inline-block h-4 w-4 align-[-0.125em] fill-current" /> {t("favorited")}
-                    </>
-                  ) : (
-                    <>
-                      <HeartIcon className="inline-block h-4 w-4 align-[-0.125em]" /> {t("favorite")}
-                    </>
-                  )}
-                </button>
-              )}
-              {storeApi.enabled && (
-                <button onClick={() => storeApi.buy({ ...current, url: displaySrc(current) || current.url })} className="hover:text-white">
-                  <CreditCardIcon className="inline-block h-4 w-4 align-[-0.125em]" /> {t("buy")}
-                </button>
-              )}
-              {data.downloadEnabled &&
-                data.allowSingle &&
-                (current.mediaType !== "VIDEO" || (data.videoDownloadEnabled && !current.downloadDisabled)) && (
-                  <button onClick={() => setDownload({ photoId: current.id, all: false })} className="hover:text-white">
-                    <DownloadIcon className="inline-block h-4 w-4 align-[-0.125em]" /> {t("download")}
-                  </button>
-                )}
-              <span className="text-white/40">
-                {playAll
-                  ? t("playAllOf", { n: (lightboxIdx ?? 0) + 1, total: lbItems.length })
-                  : `${(lightboxIdx ?? 0) + 1} / ${lbItems.length}`}
-              </span>
-            </div>
           </div>
 
-          {/* Comments / notes sidebar */}
-          {!data.isQuickShare && (
-            <aside className="w-80 bg-white flex flex-col max-h-screen">
-              <div className="p-4 border-b border-neutral-200">
-                <p className="text-sm font-medium truncate">{current.filename}</p>
-                {currentFilm && <p className="text-[11px] uppercase tracking-wide text-neutral-500 mt-0.5">{currentFilm}</p>}
-                {currentFav && activeList && (
-                  <div className="mt-2">
-                    <p className="label">{t("noteFor", { list: activeList.name })}</p>
-                    {noteDraftFor === current.id ? (
-                      <div className="flex gap-1">
-                        <input
-                          className="input !py-1 text-xs"
-                          value={noteDraft}
-                          onChange={(e) => setNoteDraft(e.target.value)}
-                          placeholder={t("notePlaceholder")}
-                          autoFocus
-                        />
-                        <button
-                          className="btn-primary !py-1 !px-2 text-xs"
-                          onClick={() => {
-                            saveNote(activeList.id, current.id, noteDraft);
-                            setNoteDraftFor(null);
-                          }}
-                        >
-                          {t("save")}
-                        </button>
-                      </div>
-                    ) : (
+          <div className="shrink-0 pb-3 pt-1 px-4 flex items-baseline justify-center gap-4">
+            <p className="text-sm text-neutral-500 text-center">{current.filename}</p>
+            {!data.isQuickShare && (
+              <button onClick={() => setLbCommentsOpen((v) => !v)} className="text-xs text-neutral-400 hover:text-neutral-700 underline underline-offset-2" data-testid="lightbox-comments-toggle">
+                {t("comments", { n: currentComments.length })}
+              </button>
+            )}
+            <p className="text-xs text-neutral-300">
+              {playAll
+                ? t("playAllOf", { n: (lightboxIdx ?? 0) + 1, total: lbItems.length })
+                : `${(lightboxIdx ?? 0) + 1} / ${lbItems.length}`}
+            </p>
+          </div>
+
+          {lbCommentsOpen && !data.isQuickShare && (
+            <div className="shrink-0 border-t border-neutral-200 max-h-[45vh] flex flex-col bg-white" data-testid="lightbox-comments">
+              {currentFav && activeList && (
+                <div className="px-4 pt-3">
+                  <p className="label">{t("noteFor", { list: activeList.name })}</p>
+                  {noteDraftFor === current.id ? (
+                    <div className="flex gap-1">
+                      <input
+                        className="input !py-1 text-xs"
+                        value={noteDraft}
+                        onChange={(e) => setNoteDraft(e.target.value)}
+                        placeholder={t("notePlaceholder")}
+                        autoFocus
+                      />
                       <button
-                        className="text-xs text-neutral-600 underline"
+                        className="btn-primary !py-1 !px-2 text-xs"
                         onClick={() => {
-                          setNoteDraft(currentNote);
-                          setNoteDraftFor(current.id);
+                          saveNote(activeList.id, current.id, noteDraft);
+                          setNoteDraftFor(null);
                         }}
                       >
-                        {currentNote ? t("editNote", { note: currentNote }) : t("addNote")}
+                        {t("save")}
                       </button>
-                    )}
-                  </div>
-                )}
-              </div>
-              <div className="flex-1 overflow-y-auto p-4 space-y-3">
-                <p className="label">{t("comments", { n: currentComments.length })}</p>
+                    </div>
+                  ) : (
+                    <button
+                      className="text-xs text-neutral-600 underline"
+                      onClick={() => {
+                        setNoteDraft(currentNote);
+                        setNoteDraftFor(current.id);
+                      }}
+                    >
+                      {currentNote ? t("editNote", { note: currentNote }) : t("addNote")}
+                    </button>
+                  )}
+                </div>
+              )}
+              <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
                 {currentComments.map((cm) => (
                   <div key={cm.id} className="text-sm" data-testid="lightbox-comment">
                     <p className="font-medium text-xs">
@@ -1224,12 +1262,9 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                     <p className="text-neutral-700">{cm.body}</p>
                   </div>
                 ))}
-                {currentComments.length === 0 && (
-                  <p className="text-xs text-neutral-400">{t("noComments")}</p>
-                )}
+                {currentComments.length === 0 && <p className="text-xs text-neutral-400">{t("noComments")}</p>}
               </div>
-              <div className="p-4 border-t border-neutral-200">
-                {/* GLE-146: pin a note to the current playback time */}
+              <div className="px-4 pb-4 pt-1">
                 {currentIsVideo && !titleCard ? (
                   noteTime === null ? (
                     <button
@@ -1249,22 +1284,84 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                     </div>
                   )
                 ) : null}
-                <textarea
-                  ref={commentRef}
-                  className="input h-16 text-sm"
-                  placeholder={t("commentPlaceholder")}
-                  value={commentDraft}
-                  onChange={(e) => setCommentDraft(e.target.value)}
-                />
-                <button
-                  className="btn-primary w-full mt-2 !py-1.5"
-                  onClick={() => postComment(current.id, currentIsVideo ? noteTime : null)}
-                >
-                  {t("postComment")}
-                </button>
+                <div className="flex gap-2 items-start">
+                  <textarea
+                    ref={commentRef}
+                    className="input h-12 text-sm flex-1"
+                    placeholder={t("commentPlaceholder")}
+                    value={commentDraft}
+                    onChange={(e) => setCommentDraft(e.target.value)}
+                  />
+                  <button className="btn-primary !py-2" onClick={() => postComment(current.id, currentIsVideo ? noteTime : null)}>
+                    {t("postComment")}
+                  </button>
+                </div>
               </div>
-            </aside>
+            </div>
           )}
+        </div>
+      )}
+
+      {/* ---------- SHARE MODAL ---------- */}
+      {/* GLE-230 (E7): Pixieset share — centred modal, read-only link field,
+          black COPY button, grey circular channel buttons in two rows:
+          Messenger, WhatsApp, Facebook, Email / X, Pinterest, Threads. */}
+      {shareOpen && (
+        <div className="fixed inset-0 z-[65] bg-black/50 flex items-center justify-center p-4" onClick={() => setShareOpen(false)}>
+          <div className="bg-white rounded-lg w-full max-w-md text-ink p-6" onClick={(e) => e.stopPropagation()} data-testid="share-modal">
+            <div className="flex items-start justify-between mb-4">
+              <h3 className="text-sm font-semibold tracking-[0.2em] uppercase">{t("share")}</h3>
+              <button onClick={() => setShareOpen(false)} className="text-neutral-400 hover:text-neutral-900">✕</button>
+            </div>
+            {(() => {
+              const url = typeof window !== "undefined" ? window.location.href : "";
+              const enc = encodeURIComponent(url);
+              const channels: { name: string; href: string; glyph: string }[] = [
+                { name: "Messenger", href: `https://www.facebook.com/dialog/send?link=${enc}&app_id=966242223397117`, glyph: "M" },
+                { name: "WhatsApp", href: `https://wa.me/?text=${enc}`, glyph: "W" },
+                { name: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${enc}`, glyph: "f" },
+                { name: "Email", href: `mailto:?subject=${encodeURIComponent(data.name)}&body=${enc}`, glyph: "✉" },
+                { name: "X (Twitter)", href: `https://twitter.com/intent/tweet?url=${enc}&text=${encodeURIComponent(data.name)}`, glyph: "𝕏" },
+                { name: "Pinterest", href: `https://pinterest.com/pin/create/button/?url=${enc}&description=${encodeURIComponent(data.name)}`, glyph: "P" },
+                { name: "Threads", href: `https://www.threads.net/intent/post?text=${enc}`, glyph: "@" },
+              ];
+              return (
+                <>
+                  <div className="flex gap-2 mb-5">
+                    <input className="input flex-1" readOnly value={url} onFocus={(e) => e.target.select()} />
+                    <button
+                      className="bg-black text-white text-xs font-medium uppercase tracking-widest px-4 shrink-0 hover:bg-neutral-800"
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard.writeText(url);
+                          setShareCopied(true);
+                        } catch {}
+                      }}
+                    >
+                      {shareCopied ? `✓ ${t("linkCopied")}` : "Copy"}
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap justify-center gap-3">
+                    {channels.map((c) => (
+                      <a
+                        key={c.name}
+                        href={c.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex flex-col items-center gap-1.5 w-16"
+                        title={c.name}
+                      >
+                        <span className="h-11 w-11 rounded-full bg-neutral-200 hover:bg-neutral-300 flex items-center justify-center text-neutral-700 text-base font-semibold">
+                          {c.glyph}
+                        </span>
+                        <span className="text-[11px] text-neutral-500">{c.name}</span>
+                      </a>
+                    ))}
+                  </div>
+                </>
+              );
+            })()}
+          </div>
         </div>
       )}
 
@@ -1327,6 +1424,35 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                   </button>
                 </div>
               </div>
+            ) : data.pinEnabled && !viewerEmail && !dlAuthed ? (
+              // GLE-232 (E9): Pixieset single download is auth-first — a
+              // DOWNLOAD PHOTO sign-in (email + PIN) before any size choice.
+              // The PIN is still validated server-side by /api/download.
+              <form
+                className="space-y-3"
+                data-testid="download-auth"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setDlAuthed(true);
+                }}
+              >
+                <h3 className="text-sm font-semibold tracking-[0.2em] uppercase">{t("dlOneTitle")}</h3>
+                <p className="text-sm text-neutral-600">{t("dlAuthBody", { brand: data.brand })}</p>
+                <div>
+                  <label className="label">{t("yourEmail")}</label>
+                  <input className="input" type="email" required value={dlEmail} onChange={(e) => setDlEmail(e.target.value)} placeholder="you@example.com" autoFocus />
+                </div>
+                <div>
+                  <label className="label">{t("pinLabel")}</label>
+                  <input className="input" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••" />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <button type="button" className="btn-secondary" onClick={closeDownload}>
+                    {t("cancel")}
+                  </button>
+                  <button className="bg-black text-white text-xs font-medium uppercase tracking-widest px-5 py-2.5 hover:bg-neutral-800">{t("signInBtn")}</button>
+                </div>
+              </form>
             ) : !data.downloadEnabled ? (
               <p className="text-sm text-neutral-600">
                 {data.accessGroup ? t("downloadsNotIncluded", { group: data.accessGroup.name }) : t("downloadsDisabled")}
@@ -1452,20 +1578,26 @@ export default function GalleryView({ data }: { data: GalleryData }) {
       )}
 
       {/* ---------- IDENTIFY DIALOG ---------- */}
+      {/* GLE-231 (E8): Pixieset FAVORITES dialog — fixed copy, email ONLY,
+          black SIGN IN button. This is the gallery email-registration wall
+          for favorites, comments and downloads alike. */}
       {identify.open && (
         <div className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4">
-          <form onSubmit={submitIdentify} className="bg-white rounded-lg p-6 w-full max-w-sm text-ink space-y-3">
-            <h3 className="font-display text-lg">{t("whoChoosing")}</h3>
-            <p className="text-xs text-neutral-500">{t("identifyBody", { brand: data.brand })}</p>
-            <input className="input" placeholder={t("yourName")} value={idName} onChange={(e) => setIdName(e.target.value)} />
-            <input
-              className="input"
-              type="email"
-              placeholder="you@example.com"
-              value={idEmail}
-              onChange={(e) => setIdEmail(e.target.value)}
-              required
-            />
+          <form onSubmit={submitIdentify} className="bg-white rounded-lg p-6 w-full max-w-sm text-ink space-y-3" data-testid="favorites-dialog">
+            <h3 className="text-sm font-semibold tracking-[0.2em] uppercase">{t("favorites")}</h3>
+            <p className="text-sm text-neutral-600">{t("favDialogBody")}</p>
+            <div>
+              <label className="label">{t("yourEmail")}</label>
+              <input
+                className="input"
+                type="email"
+                placeholder="you@example.com"
+                value={idEmail}
+                onChange={(e) => setIdEmail(e.target.value)}
+                required
+                autoFocus
+              />
+            </div>
             {data.campaignOptIn && (
               <label className="flex items-start gap-2 text-xs text-neutral-600">
                 <input type="checkbox" className="mt-0.5 accent-neutral-900" checked={idOptIn} onChange={(e) => setIdOptIn(e.target.checked)} />
@@ -1476,7 +1608,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
               <button type="button" className="btn-secondary" onClick={() => setIdentify({ open: false, then: null })}>
                 {t("cancel")}
               </button>
-              <button className="btn-primary">{t("continue")}</button>
+              <button className="bg-black text-white text-xs font-medium uppercase tracking-widest px-5 py-2.5 hover:bg-neutral-800">{t("signInBtn")}</button>
             </div>
           </form>
         </div>
@@ -1656,16 +1788,16 @@ function ChapterNav({
           onSeek(Math.max(0, Math.min(duration, ((e.clientX - r.left) / r.width) * duration)));
         }}
       >
-        <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 rounded bg-white/25 transition-all group-hover:h-1.5" />
+        <div className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-1 rounded bg-neutral-300 transition-all group-hover:h-1.5" />
         <div
-          className="absolute left-0 top-1/2 -translate-y-1/2 h-1 rounded bg-white/80 transition-all group-hover:h-1.5"
+          className="absolute left-0 top-1/2 -translate-y-1/2 h-1 rounded bg-neutral-800 transition-all group-hover:h-1.5"
           style={{ width: `${Math.max(0, Math.min(100, (time / duration) * 100))}%` }}
         />
         {chapters.map((c) => (
           <button
             key={c.id}
             type="button"
-            className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-3.5 w-[3px] rounded-sm bg-white hover:scale-y-125"
+            className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-3.5 w-[3px] rounded-sm bg-neutral-800 hover:scale-y-125"
             style={{ left: `${Math.max(0.5, Math.min(99.5, (c.startSeconds / duration) * 100))}%` }}
             title={`${formatTimecode(c.startSeconds)} · ${c.title}`}
             aria-label={`${c.title} (${formatTimecode(c.startSeconds)})`}
@@ -1685,8 +1817,8 @@ function ChapterNav({
             onClick={() => onSeek(c.startSeconds)}
             className={`shrink-0 text-[11px] px-2 py-1 rounded-full border transition-colors ${
               active?.id === c.id
-                ? "bg-white text-neutral-900 border-white"
-                : "text-white/80 border-white/30 hover:bg-white/10"
+                ? "bg-neutral-900 text-white border-neutral-900"
+                : "text-neutral-600 border-neutral-300 hover:bg-neutral-100"
             }`}
             data-testid="chapter-item"
           >
@@ -1745,7 +1877,9 @@ function Cover({ data, embedUrl }: { data: GalleryData; embedUrl: string }) {
 
   const titleBlock = (dark: boolean) => (
     <div className={dark ? "text-white" : ""}>
-      <h1 className="gallery-display text-4xl md:text-6xl leading-tight">{data.name}</h1>
+      {/* GLE-227 (E1): Pixieset cover titles are uppercase sans, and the title
+          fades in shortly after load. */}
+      <h1 className="gallery-display uppercase text-4xl md:text-6xl leading-tight gallery-title-anim">{data.name}</h1>
       {dateStr && <p className="text-sm tracking-widest uppercase mt-3 opacity-80">{dateStr}</p>}
       <a
         href="#grid"
@@ -1830,12 +1964,15 @@ function Cover({ data, embedUrl }: { data: GalleryData; embedUrl: string }) {
           <div className="relative z-10 pb-14 px-6">{titleBlock(true)}</div>
         </div>
       );
-    case "banner": // GLE-223: Pixieset "Center" — full-height, title centered over the photo.
+    case "banner": // GLE-223: Pixieset "Center" — full-bleed full screen, title centered over the photo.
       return (
-        <div className="relative h-[85vh] overflow-hidden flex items-center justify-center text-center">
+        <div className="relative h-screen overflow-hidden flex items-center justify-center text-center">
           {media}
           <div className="absolute inset-0 bg-black/30" />
           <div className="relative z-10">{titleBlock(true)}</div>
+          {/* GLE-227 (E1): studio name in small caps at bottom centre over a foot gradient. */}
+          <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/50 to-transparent pointer-events-none" />
+          <p className="absolute bottom-5 inset-x-0 z-10 text-white/90 text-xs tracking-[0.3em] uppercase">{data.brand}</p>
         </div>
       );
     case "album": // GLE-223: Pixieset "Left" — title panel left, photo right.
@@ -1880,6 +2017,7 @@ function GridItem({
   onFavorite,
   onDownload,
   onBuy,
+  onShare,
   spacing,
 }: {
   photo: GalleryPhoto;
@@ -1889,6 +2027,7 @@ function GridItem({
   onFavorite: () => void;
   onDownload: () => void;
   onBuy: (() => void) | null;
+  onShare: () => void;
   spacing: string;
 }) {
   const { t } = galleryT(data.language);
@@ -1901,7 +2040,7 @@ function GridItem({
   return (
     <div
       className={`relative group cursor-pointer overflow-hidden break-inside-avoid ${
-        spacing === "large" ? "mb-6" : "mb-2"
+        spacing === "large" ? "mb-6" : "mb-1"
       }`}
       onClick={onOpen}
     >
@@ -1968,13 +2107,27 @@ function GridItem({
           <span>{data.watermarkText}</span>
         </div>
       )}
+      {/* GLE-229 (E4): Pixieset hover — dark gradient at the foot with 4
+          CENTRED icons: cart, heart, download, share. */}
       <div
         className={`absolute inset-x-0 ${
           photo.mediaType === "VIDEO"
             ? "top-0 bg-gradient-to-b" // keep the native video controls at the bottom usable
             : "bottom-0 bg-gradient-to-t"
-        } from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex justify-end gap-3 p-3 text-white text-lg`}
+        } from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex justify-center gap-5 p-3 text-white text-lg`}
       >
+        {onBuy && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onBuy();
+            }}
+            title={t("buyPhoto")}
+            className="transition-opacity hover:opacity-70"
+          >
+            <CartIcon className="h-5 w-5" />
+          </button>
+        )}
         {!data.isQuickShare && data.favoritesEnabled && (
           <button
             onClick={(e) => {
@@ -1985,18 +2138,6 @@ function GridItem({
             className="transition-opacity hover:opacity-70"
           >
             {favorited ? <HeartIcon className="h-5 w-5 fill-current" /> : <HeartIcon className="h-5 w-5" />}
-          </button>
-        )}
-        {onBuy && (
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onBuy();
-            }}
-            title={t("buyPhoto")}
-            className="transition-opacity hover:opacity-70"
-          >
-            <CreditCardIcon className="h-5 w-5" />
           </button>
         )}
         {data.downloadEnabled &&
@@ -2013,6 +2154,18 @@ function GridItem({
               <DownloadIcon className="h-5 w-5" />
             </button>
           )}
+        {!data.isQuickShare && data.socialSharing && (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onShare();
+            }}
+            title={t("share")}
+            className="transition-opacity hover:opacity-70"
+          >
+            <ShareIcon className="h-5 w-5" />
+          </button>
+        )}
       </div>
       {favorited && (
         <span className="absolute top-2 right-2 text-white drop-shadow">
