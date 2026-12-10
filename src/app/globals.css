@@ -424,3 +424,140 @@ input[type="range"] {
     color: #171717 !important;
   }
 }
+
+/* Landing hero: Image Accordion (named effect, style reference 2026-12-07).
+   Panels ease open via flex-grow; the open photo is full colour, closed
+   panels sit slightly quiet. Paper grain gives the hero its tactile surface. */
+.img-accordion-panel {
+  flex-basis: 0%;
+  transition: flex-grow 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.img-accordion-panel img {
+  transition: filter 0.6s ease, transform 1.4s ease;
+}
+.img-accordion-img-closed {
+  filter: saturate(0.82) brightness(0.94);
+}
+.img-accordion-img-open {
+  filter: none;
+  transform: scale(1.02);
+}
+.hero-grain {
+  position: relative;
+}
+.hero-grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@media (prefers-reduced-motion: reduce) {
+  .img-accordion-panel,
+  .img-accordion-panel img {
+    transition: none;
+  }
+  .img-accordion-img-open {
+    transform: none;
+  }
+}
+
+
+/* ------------------------------------------------------------------------
+   Pixora public pages design system (landing, pricing, features, auth).
+   Scoped under .mkt so the dashboard and client galleries are untouched.
+   Palette: warm paper + ink, one bronze accent. Type: EB Garamond display,
+   Nunito Sans body (Georgia / Helvetica fallbacks when fonts are blocked).
+   ------------------------------------------------------------------------ */
+.mkt {
+  --mk-paper: #f7f4ef;
+  --mk-paper-2: #efe9e0;
+  --mk-ink: #1b1916;
+  --mk-ink-2: #3a3530;
+  --mk-muted: #6e665c;
+  --mk-line: #e2dbd0;
+  --mk-accent: #8a7357;
+  --mk-accent-deep: #6c5940;
+  --mk-danger: #a03a2c;
+  --mk-ok: #3f6b4a;
+  --mk-serif: "EB Garamond", Georgia, "Times New Roman", serif;
+  --mk-sans: "Nunito Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mk-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--mk-paper);
+  color: var(--mk-ink);
+  font-family: var(--mk-sans);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.mkt ::selection { background: #e6d9c6; color: var(--mk-ink); }
+.mkt .mk-serif { font-family: var(--mk-serif); font-weight: 400; letter-spacing: -0.01em; }
+/* Type scale (fluid). */
+.mkt .mk-display { font-family: var(--mk-serif); font-size: clamp(2.6rem, 6.2vw, 5.4rem); line-height: 1.02; letter-spacing: -0.025em; font-weight: 400; }
+.mkt .mk-h2 { font-family: var(--mk-serif); font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.08; letter-spacing: -0.02em; font-weight: 400; }
+.mkt .mk-h3 { font-family: var(--mk-serif); font-size: clamp(1.4rem, 2.2vw, 1.75rem); line-height: 1.2; font-weight: 400; }
+.mkt .mk-lead { font-size: clamp(1.05rem, 1.4vw, 1.2rem); line-height: 1.65; color: var(--mk-ink-2); }
+.mkt .mk-eyebrow { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--mk-accent-deep); }
+.mkt .mk-muted { color: var(--mk-muted); }
+.mkt .mk-rule { height: 1px; background: var(--mk-line); }
+.mkt .mk-container { width: 100%; max-width: 1200px; margin: 0 auto; padding-left: 1.25rem; padding-right: 1.25rem; }
+@media (min-width: 768px) { .mkt .mk-container { padding-left: 2rem; padding-right: 2rem; } }
+.mkt .mk-section { padding-top: clamp(4.5rem, 9vw, 8rem); padding-bottom: clamp(4.5rem, 9vw, 8rem); }
+
+/* Buttons */
+.mkt .mk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 46px; padding: 0 1.4rem; border-radius: 999px; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.01em; transition: background-color .25s var(--mk-ease), color .25s var(--mk-ease), border-color .25s var(--mk-ease), transform .25s var(--mk-ease); white-space: nowrap; }
+.mkt .mk-btn:active { transform: translateY(1px); }
+.mkt .mk-btn:focus-visible, .mkt .mk-link:focus-visible, .mkt .mk-focus:focus-visible { outline: 2px solid var(--mk-accent); outline-offset: 3px; }
+.mkt .mk-btn-dark { background: var(--mk-ink); color: #fff; }
+.mkt .mk-btn-dark:hover { background: #34302b; }
+.mkt .mk-btn-light { background: #fff; color: var(--mk-ink); }
+.mkt .mk-btn-light:hover { background: var(--mk-paper-2); }
+.mkt .mk-btn-ghost { border: 1px solid #cfc6b8; color: var(--mk-ink); background: transparent; }
+.mkt .mk-btn-ghost:hover { border-color: var(--mk-ink); }
+.mkt .mk-btn[disabled] { opacity: .55; cursor: not-allowed; }
+.mkt .mk-link { text-decoration: underline; text-decoration-color: #c9bda9; text-underline-offset: 3px; transition: text-decoration-color .2s; }
+.mkt .mk-link:hover { text-decoration-color: currentColor; }
+
+/* Forms */
+.mkt .mk-field label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--mk-ink-2); margin-bottom: 0.4rem; }
+.mkt .mk-input { width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid #d6cdbf; background: #fff; padding: 0 0.95rem; font-size: 16px; color: var(--mk-ink); transition: border-color .2s, box-shadow .2s; }
+.mkt .mk-input::placeholder { color: #a59c8f; }
+.mkt .mk-input:hover { border-color: #bcb09e; }
+.mkt .mk-input:focus { outline: none; border-color: var(--mk-ink); box-shadow: 0 0 0 3px rgba(138,115,87,.22); }
+.mkt .mk-input[aria-invalid="true"] { border-color: var(--mk-danger); }
+.mkt .mk-input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgba(160,58,44,.18); }
+.mkt .mk-hint { font-size: 0.8rem; color: var(--mk-muted); margin-top: 0.35rem; }
+.mkt .mk-error-text { font-size: 0.8rem; color: var(--mk-danger); margin-top: 0.35rem; }
+
+/* Cards */
+.mkt .mk-card { background: #fff; border: 1px solid var(--mk-line); border-radius: 20px; }
+
+/* Scroll reveal (progressive: content is visible without JS). */
+.mkt .mk-reveal { opacity: 1; transform: none; }
+.mkt.mk-js .mk-reveal { opacity: 0; transform: translateY(18px); transition: opacity .9s var(--mk-ease), transform .9s var(--mk-ease); }
+.mkt.mk-js .mk-reveal.mk-in { opacity: 1; transform: none; }
+
+/* Hero entrance */
+@keyframes mkRise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.mkt .mk-rise { animation: mkRise 1s var(--mk-ease) both; }
+.mkt .mk-rise-2 { animation: mkRise 1s var(--mk-ease) .12s both; }
+.mkt .mk-rise-3 { animation: mkRise 1s var(--mk-ease) .24s both; }
+.mkt .mk-rise-4 { animation: mkRise 1.1s var(--mk-ease) .36s both; }
+
+
+/* FAQ disclosure */
+.mkt details.mk-faq > summary { list-style: none; cursor: pointer; }
+.mkt details.mk-faq > summary::-webkit-details-marker { display: none; }
+.mkt details.mk-faq .mk-faq-icon { transition: transform .35s var(--mk-ease); }
+.mkt details.mk-faq[open] .mk-faq-icon { transform: rotate(45deg); }
+
+/* Marquee-free logo-less proof strip and gallery mock tiles */
+.mkt .mk-tile img { transition: transform 1.2s var(--mk-ease); }
+.mkt .mk-tile:hover img { transform: scale(1.035); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mkt .mk-rise, .mkt .mk-rise-2, .mkt .mk-rise-3, .mkt .mk-rise-4 { animation: none; }
+  .mkt.mk-js .mk-reveal { opacity: 1; transform: none; transition: none; }
+  .img-accordion-panel, .img-accordion-panel img, .mkt .mk-tile img, .mkt details.mk-faq .mk-faq-icon { transition: none; }
+  .img-accordion-img-open { transform: none; }
+}
