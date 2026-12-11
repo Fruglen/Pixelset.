@@ -26,7 +26,7 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: "Unknown timezone" }, { status: 400 });
     }
   }
-  if (typeof body.locale === "string" && ["auto", "en", "es", "pt"].includes(body.locale)) data.locale = body.locale;
+  if (typeof body.locale === "string" && ["auto", "en", "es", "pt", "fr"].includes(body.locale)) data.locale = body.locale;
   if (typeof body.galleryGaId === "string") {
     const ga = body.galleryGaId.trim();
     if (ga && !/^(G|UA)-[A-Z0-9-]{4,}$/i.test(ga)) return NextResponse.json({ error: "Google Analytics ID looks like G-XXXXXXX" }, { status: 400 });
@@ -94,4 +94,44 @@ export async function PATCH(req: NextRequest) {
 
   await db.user.update({ where: { id: user.id }, data });
   return NextResponse.json({ ok: true });
+}
+
+// Plans build 2026-12-11 (P21): delete my account, for good. Owner only; the
+// password is asked again, plus the two-step code when that is switched on.
+export async function DELETE(req: NextRequest) {
+  const session = await getCurrentSession();
+  if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  const login = await db.user.findUnique({ where: { id: session.userId } });
+  if (!login) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  if (login.teamOwnerId || session.role !== "OWNER") {
+    return NextResponse.json({ error: "Only the account owner can delete the account." }, { status: 403 });
+  }
+  const { clearFailures, rateLimitKey, recordFailure, retryAfterSeconds, tooManyAttempts } = await import("@/lib/rate-limit");
+  const key = rateLimitKey("delete-account", req.headers, login.id);
+  const wait = retryAfterSeconds(key);
+  if (wait > 0) return tooManyAttempts(wait);
+  const body = await req.json().catch(() => ({}));
+  if (typeof body.confirm !== "string" || body.confirm.trim().toLowerCase() !== login.email.toLowerCase()) {
+    return NextResponse.json({ error: "Type your account email address exactly to confirm." }, { status: 400 });
+  }
+  if (typeof body.password !== "string" || !verifyPassword(body.password, login.passwordHash)) {
+    recordFailure(key);
+    return NextResponse.json({ error: "That password is not right. Nothing was deleted." }, { status: 403 });
+  }
+  if (login.totpEnabledAt) {
+    const { checkSecondStep } = await import("@/lib/totp");
+    const proof = await checkSecondStep(login.id, typeof body.code === "string" ? body.code : "");
+    if (!proof.ok) {
+      recordFailure(key);
+      return NextResponse.json({ error: "Enter the newest code from your authenticator app, or a recovery code. Nothing was deleted.", needsCode: true }, { status: 403 });
+    }
+  }
+  clearFailures(key);
+  const { deleteAccount } = await import("@/lib/account-delete");
+  const out = await deleteAccount(login.id);
+  if (!out.ok) return NextResponse.json({ error: out.error }, { status: 409 });
+  const { cookies } = await import("next/headers");
+  const { SESSION_COOKIE } = await import("@/lib/auth");
+  cookies().delete(SESSION_COOKIE);
+  return NextResponse.json({ ok: true, galleries: out.galleries, planCancelled: out.planCancelled });
 }

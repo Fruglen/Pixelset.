@@ -55,6 +55,8 @@ export async function startFakeLab(port: number): Promise<FakeLab> {
         return send(200, { id: cs[1], payment_status: x.paid ? "paid" : "unpaid", amount_total: x.amount, payment_intent: x.paid ? `pi_${cs[1]}` : null, metadata: x.metadata });
       }
       // ---- Stripe Tax
+      // ---- Stripe customer balance credit (referral credits)
+      if (/^\/v1\/customers\/[^/]+\/balance_transactions$/.test(url) && req.method === "POST") return send(200, { id: `cbtxn_${run}_${++n}`, amount: Number(body.amount) });
       if (url === "/v1/tax/calculations") return send(200, { id: `taxcalc_${++n}`, tax_amount_exclusive: 206 });
       if (url === "/v1/tax/transactions/create_from_calculation") return send(200, { id: `tax_txn_${++n}` });
       if (url.startsWith("/v1/")) {

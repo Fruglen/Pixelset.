@@ -8,7 +8,15 @@ const STEPS = [
   { n: 3, title: "You both get $20", body: "You each receive $20 in credit, applied to your accounts." },
 ];
 
-export function ReferClient({ link }: { link: string }) {
+export function ReferClient({
+  link,
+  summary,
+  creditsReady,
+}: {
+  link: string;
+  summary: { count: number; earnedCents: number; waitingCents: number; rows: { id: string; name: string; joined: string; status: string }[] };
+  creditsReady: boolean;
+}) {
   const [copied, setCopied] = useState(false);
   const shareText = "I use Pixora for my client galleries and studio. Sign up with my link:";
 
@@ -56,16 +64,33 @@ export function ReferClient({ link }: { link: string }) {
 
       <section className="grid grid-cols-2 gap-4">
         <div className="card p-4">
-          <div className="text-lg font-display">Referrals: 0</div>
+          <div className="text-lg font-display">Referrals: {summary.count}</div>
         </div>
         <div className="card p-4">
-          <div className="text-lg font-display">Earned: $0</div>
+          <div className="text-lg font-display">Earned: ${(summary.earnedCents / 100).toFixed(0)}</div>
+          {summary.waitingCents > 0 && <p className="text-xs text-neutral-500 mt-1">${(summary.waitingCents / 100).toFixed(0)} more is waiting until you are on a paid plan.</p>}
         </div>
       </section>
 
       <section>
         <h3 className="text-xs font-semibold uppercase tracking-wider text-neutral-500 border-b border-neutral-200 pb-2 mb-3">Your Referrals</h3>
-        <p className="text-sm text-neutral-500">You have no referrals yet.</p>
+        {summary.rows.length === 0 ? (
+          <p className="text-sm text-neutral-500">You have no referrals yet.</p>
+        ) : (
+          <ul className="divide-y divide-neutral-100 text-sm" data-testid="referral-list">
+            {summary.rows.map((r) => (
+              <li key={r.id} className="py-2">
+                <p className="font-medium">{r.name}</p>
+                <p className="text-neutral-600">
+                  Joined {r.joined}. {r.status}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!creditsReady && (
+          <p className="text-xs text-neutral-500 mt-3">Payments not connected yet. Referrals are being counted, and credits are added once plan billing is switched on.</p>
+        )}
       </section>
 
       <section>

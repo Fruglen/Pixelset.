@@ -15,6 +15,8 @@ const TABS: { href: string; label: DashKey }[] = [
   { href: "/settings/security", label: "tab_security" },
   { href: "/settings/notifications", label: "tab_notifications" },
   { href: "/settings/refer", label: "tab_refer" },
+  { href: "/settings/integrations", label: "tab_integrations" },
+  { href: "/settings/privacy", label: "tab_privacy" },
 ];
 
 export function SettingsTabs() {

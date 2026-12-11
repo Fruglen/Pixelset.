@@ -331,6 +331,8 @@ export async function recordSubscriptionInvoice(inv: StripeObj, paid: boolean): 
     await notify(u.id, "SYSTEM", "Your plan payment did not go through", "Update your card in Settings > Plan > Manage billing so your plan stays active.", "/settings/plan");
   }
   await save(u.id, state);
+  // Plans build (P20): the first paid invoice also settles refer-a-friend credit (safe to repeat).
+  if (paid && inv.billing_reason === "subscription_create") await import("./referrals").then((m) => m.onSubscribed(u.id)).catch(() => undefined);
   return paid ? "invoice recorded" : "failed payment recorded";
 }
 
@@ -523,6 +525,8 @@ export async function activateStripeCheckout(userId: string, sessionId: string, 
   // Pick up the exact period and line items when Stripe has them ready.
   if (subId) await syncStripeMirror(state).catch(() => undefined);
   await save(userId, state);
+  // Plans build (P20): first paid plan. Refer-a-friend credit for both sides.
+  await import("./referrals").then((m) => m.onSubscribed(userId)).catch(() => undefined);
   return true;
 }
 

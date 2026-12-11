@@ -15,3 +15,9 @@ export function useDashT() {
   const lang = useContext(DashLangContext);
   return useMemo(() => dashT(lang), [lang]);
 }
+
+/** Plans build (P16): translate one fixed label of the dashboard shell, e.g. <L>Orders</L>. Falls back to the English text. */
+export function L({ children }: { children: string }) {
+  const { nav } = useDashT();
+  return <>{nav(children)}</>;
+}

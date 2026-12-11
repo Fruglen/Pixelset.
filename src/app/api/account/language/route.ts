@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 
 // Build pack 2026-11-20: dashboard language. "auto" follows the browser language.
-const ALLOWED = ["auto", "en", "es", "pt"];
+const ALLOWED = ["auto", "en", "es", "pt", "fr"];
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -16,7 +16,7 @@ export async function PATCH(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json().catch(() => ({}));
   const locale = typeof body.locale === "string" ? body.locale : "";
-  if (!ALLOWED.includes(locale)) return NextResponse.json({ error: "Choose auto, English, Spanish or Portuguese" }, { status: 400 });
+  if (!ALLOWED.includes(locale)) return NextResponse.json({ error: "Choose auto, English, Spanish, Portuguese or French" }, { status: 400 });
   await db.user.update({ where: { id: user.id }, data: { locale } });
   return NextResponse.json({ ok: true, locale });
 }

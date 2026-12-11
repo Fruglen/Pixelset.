@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { createSession, verifyPassword } from "@/lib/auth";
-import { clientIp, loginIpAllowed } from "@/lib/ip-guard";
+import { verifyPassword } from "@/lib/auth";
 import { clearFailures, rateLimitKey, recordFailure, retryAfterSeconds, tooManyAttempts } from "@/lib/rate-limit";
+import { finishFirstStep } from "@/lib/sign-in";
 
 export async function POST(req: NextRequest) {
   const { email, password } = await req.json();
@@ -21,21 +21,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
   }
   clearFailures(attemptKey);
-  // Night build (Pricing lane): Studio Manager Volume plan IP whitelisting.
-  // Enforced only while a Volume plan is active and a list is saved.
-  if (!(await loginIpAllowed(user.id, clientIp(req.headers)))) {
-    return NextResponse.json(
-      { error: "This account only allows sign-in from approved IP addresses. Ask the account owner to add this address in Settings > Security." },
-      { status: 403 },
-    );
-  }
-  // Team member logins bind their TeamMember role to the session; the data
-  // account stays the owner's (getCurrentUser resolves teamOwnerId).
-  let role = "OWNER";
-  if (user.teamOwnerId) {
-    const member = await db.teamMember.findFirst({ where: { loginUserId: user.id } });
-    role = member?.role ?? "ASSISTANT";
-  }
-  await createSession(user.id, role);
+  // Night build (Pricing lane): Studio Manager Volume plan IP whitelisting,
+  // then (plans build, P13) the authenticator code when two-step sign-in is on.
+  const out = await finishFirstStep(user, req.headers);
+  if ("error" in out) return NextResponse.json({ error: out.error }, { status: out.status });
+  // No session yet when a code is still needed: the client asks for it next.
+  if ("twoFactor" in out) return NextResponse.json({ ok: false, twoFactor: true });
   return NextResponse.json({ ok: true });
 }

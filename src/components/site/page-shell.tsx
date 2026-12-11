@@ -9,6 +9,7 @@ import { siteExt, ANIMATION_SPEEDS } from "@/lib/site-ext";
 import { resolveSiteFonts, googleFontsHref, fontFaceCss } from "@/lib/fonts";
 import { withRealHeroPhotos } from "@/lib/site-photos";
 import { CookieBanner } from "./cookie-banner";
+import { AnalyticsConsent, CookieNotice } from "@/components/cookie-consent";
 
 export function SiteShell({
   website,
@@ -47,18 +48,22 @@ export function SiteShell({
         </>
       ) : null}
       {fonts.faces.length > 0 ? <style>{fontFaceCss(fonts.faces)}</style> : null}
+      {/* Plans build (P21): analytics wait for the visitor's OK. */}
+      {(gaId || pixelId) && !(ext.cookieBannerEnabled && !isOwner) ? <CookieNotice /> : null}
       {gaId ? (
-        <>
+        <AnalyticsConsent>
           <Script src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} strategy="afterInteractive" />
           <Script id="pxs-ga" strategy="afterInteractive">
             {`window.dataLayer = window.dataLayer || []; function gtag(){dataLayer.push(arguments);} gtag('js', new Date()); gtag('config', '${gaId}');`}
           </Script>
-        </>
+        </AnalyticsConsent>
       ) : null}
       {pixelId ? (
+        <AnalyticsConsent>
         <Script id="pxs-fbpixel" strategy="afterInteractive">
           {`!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window, document,'script','https://connect.facebook.net/en_US/fbevents.js'); fbq('init', '${pixelId}'); fbq('track', 'PageView');`}
         </Script>
+        </AnalyticsConsent>
       ) : null}
       {isOwner ? <OwnerPreviewBanner published={website.published} draftMode={draftMode} slug={website.slug} /> : null}
       <SiteHeader site={website} pages={navPages} activeSlug={activeSlug} basePath={basePath} />

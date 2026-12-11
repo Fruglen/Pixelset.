@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AuthShell, PasswordToggleIcon, Spinner } from "@/components/marketing/auth-shell";
@@ -18,6 +18,38 @@ export default function SignupPage() {
   const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // Plans build (P20, P15): a friend's referral link, and Sign in with Apple when it is set up.
+  const [referral, setReferral] = useState("");
+  const [invitedBy, setInvitedBy] = useState("");
+  const [apple, setApple] = useState(false);
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    let code = q.get("ref") || q.get("referral") || "";
+    try {
+      // The link may have been opened days ago on the home page: keep it for 30 days.
+      if (code) localStorage.setItem("pxl_ref", JSON.stringify({ code, at: Date.now() }));
+      else {
+        const saved = JSON.parse(localStorage.getItem("pxl_ref") || "null");
+        if (saved && Date.now() - saved.at < 30 * 86400000) code = saved.code;
+      }
+    } catch {}
+    if (code) {
+      fetch(`/api/auth/referrer?code=${encodeURIComponent(code)}`)
+        .then((r) => r.json())
+        .then((d) => {
+          if (d.valid) {
+            setReferral(code);
+            setInvitedBy(d.name);
+          }
+        })
+        .catch(() => undefined);
+    }
+    fetch("/api/auth/providers")
+      .then((r) => r.json())
+      .then((d) => setApple(!!d.apple))
+      .catch(() => undefined);
+  }, []);
 
   const errors: Record<Field, string> = {
     name: name.trim() ? "" : "Enter your name.",
@@ -41,7 +73,7 @@ export default function SignupPage() {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, businessName, email, password }),
+        body: JSON.stringify({ name, businessName, email, password, referral }),
       });
       if (res.ok) {
         router.push("/welcome"); // Phase 5B: guided first gallery walkthrough
@@ -195,6 +227,22 @@ export default function SignupPage() {
             "Create free account"
           )}
         </button>
+        {apple && (
+          <a
+            href={`/api/auth/apple/start${referral ? `?ref=${encodeURIComponent(referral)}` : ""}`}
+            className="mk-focus flex items-center justify-center gap-2 w-full min-h-[50px] rounded-xl bg-black text-white text-[1rem] font-medium"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M16.37 1.43c0 1.14-.47 2.22-1.21 3-.8.84-2.1 1.48-3.14 1.4-.13-1.1.42-2.27 1.13-3.01.8-.84 2.17-1.46 3.22-1.39zM20.5 17.4c-.55 1.27-.81 1.83-1.52 2.95-.99 1.56-2.38 3.5-4.1 3.52-1.53.01-1.93-1-4.01-.99-2.08.01-2.51 1.01-4.05.99-1.72-.02-3.04-1.77-4.03-3.33C.02 16.2-.27 11.1 1.45 8.4c1.22-1.92 3.15-3.04 4.96-3.04 1.85 0 3 1.01 4.53 1.01 1.48 0 2.38-1.01 4.52-1.01 1.61 0 3.32.88 4.54 2.4-3.99 2.19-3.34 7.89.5 9.64z" />
+            </svg>
+            Sign up with Apple
+          </a>
+        )}
+        {invitedBy && (
+          <p className="mk-hint" data-testid="invited-by">
+            Invited by {invitedBy}. You both get $20 of credit when you move to a paid plan.
+          </p>
+        )}
       </form>
 
       <p className="mt-8 text-[0.95rem] text-[var(--mk-ink-2)]">

@@ -1,3 +1,5 @@
+import { parsePolicies, policySections } from "@/lib/gallery-policies";
+import { storeExtraT } from "@/lib/gallery-i18n-extra";
 import { notFound } from "next/navigation";
 import { cookies } from "next/headers";
 import { galleryT } from "@/lib/gallery-i18n";
@@ -41,7 +43,7 @@ export default async function GalleryPage({
   const collection = await db.collection.findUnique({
     where: { slug: params.slug },
     include: {
-      user: { select: { id: true, businessName: true, name: true, watermarkText: true, previewSize: true, previewQuality: true } },
+      user: { select: { id: true, businessName: true, name: true, watermarkText: true, previewSize: true, previewQuality: true, galleryPolicies: true } },
       accessGroups: true,
       sets: {
         orderBy: { order: "asc" },
@@ -307,6 +309,10 @@ export default async function GalleryPage({
   const needsVerification = !isOwner && (await needsEmailVerification(collection.id, access));
 
   // Storefront: assigned price sheet + store settings (Phase 4)
+  // Plans build (P18): the studio's terms and policies, linked from every gallery.
+  const galleryPolicies = parsePolicies(collection.user.galleryPolicies);
+  const policyKeys = policySections(galleryPolicies);
+  const policyX = storeExtraT(lang);
   let store: GalleryData["store"] = null;
   if (collection.storeEnabled && collection.priceSheet && collection.priceSheet.products.length > 0) {
     const { getStoreProfile } = await import("@/lib/store");
@@ -351,6 +357,8 @@ export default async function GalleryPage({
       taxRate: storeProfile.taxRate,
       digitalLicense: storeProfile.digitalLicense,
       termsOfSale: storeProfile.termsOfSale,
+      policiesUrl: policyKeys.length ? `/g/${collection.slug}/policies` : "",
+      policiesRequired: policyKeys.length > 0 && galleryPolicies.requireAccept,
     };
   }
 
@@ -516,6 +524,15 @@ export default async function GalleryPage({
   return (
     <div className="gallery-root" lang={langTag} style={themeVars as unknown as React.CSSProperties}>
       <GalleryView data={data} />
+      {policyKeys.length > 0 && (
+        <nav aria-label={policyX("policyTerms")} data-testid="gallery-policies" className="flex flex-wrap justify-center gap-x-5 px-4 pb-6 text-xs opacity-70">
+          {policyKeys.map((k) => (
+            <a key={k} href={`/g/${collection.slug}/policies#${k}`} className="underline min-h-[44px] inline-flex items-center">
+              {policyX(k === "terms" ? "policyTerms" : k === "privacy" ? "policyPrivacy" : "policyRefunds")}
+            </a>
+          ))}
+        </nav>
+      )}
     </div>
   );
 }

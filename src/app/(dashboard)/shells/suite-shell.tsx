@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { NotificationBell } from "@/components/notification-bell";
 import { PIXORA_WORDMARK } from "@/lib/brand-assets";
-import { useDashT } from "@/components/dash-lang";
+import { L, useDashT } from "@/components/dash-lang";
 import { ChevronDownIcon, DashboardIcon, GalleryIcon, WebsiteIcon, StoreIcon, StudioIcon, EditorIcon, MobileIcon, HelpIcon } from "@/components/icons";
 
 // Suite home shell: top bar only, no sidebar.
@@ -45,13 +45,13 @@ function ProductSwitcherSuite() {
         aria-expanded={open}
       >
         <DashboardIcon className="h-4 w-4 text-neutral-500" />
-        <span>Dashboard</span>
+        <span><L>Dashboard</L></span>
         <ChevronDownIcon className="h-3.5 w-3.5 text-neutral-400" />
       </button>
       {open && (
         <div role="menu" className="absolute left-0 mt-2 w-56 rounded-lg border border-neutral-200 bg-white shadow-lift py-1 z-50">
           <Link href="/dashboard" className="flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-neutral-50 transition-colors font-medium text-neutral-900">
-            <DashboardIcon className="h-4 w-4 text-brand-600" /> Dashboard
+            <DashboardIcon className="h-4 w-4 text-brand-600" /> <L>Dashboard</L>
           </Link>
           <div className="h-px bg-neutral-100 my-1" />
           {PRODUCTS.map((p) => {
@@ -62,7 +62,7 @@ function ProductSwitcherSuite() {
                 href={p.href}
                 className="flex items-center gap-2.5 px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-50 transition-colors"
               >
-                <Icon className="h-4 w-4 text-neutral-400" /> {p.label}
+                <Icon className="h-4 w-4 text-neutral-400" /> <L>{p.label}</L>
               </Link>
             );
           })}
