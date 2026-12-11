@@ -5,6 +5,7 @@ import { sendBookingConfirmation, sessionDateLabel } from "@/lib/studio-flow";
 import { computeSlots, isSlotOpen } from "@/lib/availability";
 import { syncBookingToGoogle } from "@/lib/google-calendar";
 import { notify } from "@/lib/notify";
+import { claimWaitlistOffer, offerFreedSpot } from "@/lib/studio-scheduling";
 
 // Phase 5B: the client side of an Awaiting Client booking. The client answers
 // the questionnaire, signs the contract (via /api/sign), has the retainer
@@ -55,6 +56,20 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
   const b = await load(params.token);
   if (!b) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   const body = await req.json();
+
+  // Studio builder M17: a waitlister claims an offered spot, or leaves the waitlist.
+  if (body.action === "claim-spot") {
+    const out = await claimWaitlistOffer(b.id);
+    if ("error" in out) return NextResponse.json({ error: out.error }, { status: 409 });
+    await sendBookingConfirmation(b.id);
+    return NextResponse.json({ ok: true, status: "CONFIRMED" });
+  }
+  if (body.action === "leave-waitlist") {
+    if (b.status !== "WAITLIST") return NextResponse.json({ error: "You are not on the waitlist for this session." }, { status: 400 });
+    await db.booking.update({ where: { id: b.id }, data: { status: "CANCELLED", offerExpiresAt: null } });
+    if (b.slotId && b.offerExpiresAt && b.offerExpiresAt.getTime() > Date.now()) await offerFreedSpot(b.slotId).catch(() => null);
+    return NextResponse.json({ ok: true, status: "CANCELLED" });
+  }
 
   // Night build: reschedule + request-another-time work on live bookings too,
   // not only Awaiting Client ones.

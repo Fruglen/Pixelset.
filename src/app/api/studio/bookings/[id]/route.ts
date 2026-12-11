@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
 import { syncBookingToGoogle } from "@/lib/google-calendar";
+import { offerFreedSpot } from "@/lib/studio-scheduling";
 
 const STATUSES = ["PENDING", "AWAITING_CLIENT", "CONFIRMED", "CANCELLED", "WAITLIST", "COMPLETED"];
 const PAY_STATUSES = ["UNPAID", "RETAINER_PAID", "PAID"];
@@ -46,6 +47,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   await db.booking.update({ where: { id: booking.id }, data });
   // Mirror status changes (confirm, cancel, complete) to Google Calendar.
   if (data.status) await syncBookingToGoogle(booking.id);
+  // Studio builder M17: a cancelled mini booking frees a spot for the waitlist.
+  if (data.status === "CANCELLED" && booking.slotId && booking.status !== "WAITLIST") {
+    await offerFreedSpot(booking.slotId).catch(() => null);
+  }
 
   // Keep the kanban roughly in sync: confirming a waitlist/pending booking files it under Booked.
   if (data.status === "CONFIRMED") {
@@ -74,5 +79,8 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   const denied = await permissionError("delete");
   if (denied) return NextResponse.json({ error: denied }, { status: 403 });
   await db.booking.delete({ where: { id: booking.id } });
+  if (booking.slotId && booking.status !== "WAITLIST" && booking.status !== "CANCELLED") {
+    await offerFreedSpot(booking.slotId).catch(() => null);
+  }
   return NextResponse.json({ ok: true });
 }

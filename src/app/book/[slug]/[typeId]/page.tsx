@@ -103,6 +103,8 @@ export default async function BookSessionPage({
             showBookedSpots: sessionType.showBookedSpots,
             waitlistEnabled: sessionType.waitlistEnabled,
             hasContract: !!sessionType.contractTemplate,
+            marketingOptInText: profile.marketingOptInText,
+            acceptsTimeRequests: profile.acceptAvailabilityRequests && !sessionType.isMini,
           }}
           addOns={sessionType.addOns.map((a) => ({
             id: a.id,

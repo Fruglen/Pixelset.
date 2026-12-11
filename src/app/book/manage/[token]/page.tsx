@@ -8,6 +8,7 @@ import { whereLabel } from "@/lib/availability";
 import { sessionDateLabel } from "@/lib/studio-flow";
 import { ManageClient } from "./manage-client";
 import { ReschedulePanel } from "./reschedule-panel";
+import { WaitlistPanel } from "./waitlist-panel";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your booking" };
@@ -94,6 +95,14 @@ export default async function ManageBookingPage({ params }: { params: { token: s
 
         {(b.status === "CONFIRMED" || b.status === "PENDING") && b.startsAt.getTime() > Date.now() ? (
           <ReschedulePanel token={params.token} currentLabel={sessionDateLabel(b.startsAt)} />
+        ) : null}
+
+        {b.status === "WAITLIST" && b.startsAt.getTime() > Date.now() ? (
+          <WaitlistPanel
+            token={params.token}
+            offerOpen={!!b.offerExpiresAt && b.offerExpiresAt.getTime() > Date.now()}
+            expiresLabel={b.offerExpiresAt ? sessionDateLabel(b.offerExpiresAt) : ""}
+          />
         ) : null}
 
         {b.status === "AWAITING_CLIENT" ? (
