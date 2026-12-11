@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getCurrentSession, getCurrentUser } from "./auth";
 import { absoluteUrl } from "./mailer";
-import { calcTotals, invoiceEffectiveStatus, parseItems } from "./studio";
+import { invoiceEffectiveStatus, parseItems } from "./studio";
+import { invoiceMoney as storedInvoiceMoney } from "./invoices";
 import { zonedTimeToUtc } from "./utils";
 
 // Studio build 2026-12-11 (D06-D11): shared pieces of the Studio Manager
@@ -108,30 +109,32 @@ export interface InvoiceLike {
   dueDate: Date | null;
   items: string;
   taxRate: number;
+  taxLines?: string; // one row per tax rate (Dec 11 invoices build)
+  currency?: string;
   discountType: string;
   discountValue: number;
   tipCents: number;
   token: string;
   paidAt: Date | null;
-  currency?: string;
   installments: { id: string; label: string; dueDate: Date; amountCents: number; paidAt: Date | null; paymentMethod: string; order: number }[];
   contact?: ContactLite;
 }
 
 /** Totals and what is still owed, the same way the dashboard counts them. */
 export function invoiceMoney(inv: InvoiceLike) {
-  const totals = calcTotals(parseItems(inv.items), inv.taxRate, inv.discountType, inv.discountValue, inv.tipCents);
+  // Same maths as the dashboard: several tax rates and the invoice's own currency.
+  const totals = storedInvoiceMoney({ items: inv.items, taxRate: inv.taxRate, taxLines: inv.taxLines ?? "", discountType: inv.discountType, discountValue: inv.discountValue, tipCents: inv.tipCents, currency: inv.currency || "USD" });
   // The invoice's own due date counts too, so one with no payment schedule also turns overdue.
   const status = invoiceEffectiveStatus(inv.status, inv.installments, inv.dueDate);
   let balanceCents = 0;
   if (status !== "PAID" && status !== "CANCELLED" && status !== "DRAFT") {
     balanceCents = inv.installments.length ? inv.installments.filter((i) => !i.paidAt).reduce((n, i) => n + i.amountCents, 0) : totals.total;
   }
-  return { totals, status, balanceCents };
+  return { totals, status, balanceCents, currency: totals.currency };
 }
 
 export function invoiceOut(inv: InvoiceLike, detail = false) {
-  const { totals, status, balanceCents } = invoiceMoney(inv);
+  const { totals, status, balanceCents, currency } = invoiceMoney(inv);
   return {
     id: inv.id,
     number: inv.number,
@@ -139,7 +142,7 @@ export function invoiceOut(inv: InvoiceLike, detail = false) {
     status,
     issueDate: inv.issueDate.toISOString(),
     dueDate: inv.dueDate ? inv.dueDate.toISOString() : null,
-    currency: inv.currency || "USD",
+    currency,
     totalCents: totals.total,
     balanceCents,
     contact: contactOut(inv.contact),
@@ -149,6 +152,7 @@ export function invoiceOut(inv: InvoiceLike, detail = false) {
           subtotalCents: totals.subtotal,
           discountCents: totals.discount,
           taxCents: totals.tax,
+          taxes: totals.taxes,
           tipCents: totals.tip,
           items: parseItems(inv.items),
           payments: [...inv.installments]

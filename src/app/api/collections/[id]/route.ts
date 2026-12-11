@@ -69,7 +69,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     data.password = await hashSecret(body.password);
     data.passwordEnc = sealForOwner(body.password);
   }
-  for (const key of ["emailRegistration", "watermark", "downloadEnabled", "pinEnabled", "allowSingle", "allowZip", "videoDownloadEnabled", "expiryReminder"]) {
+  for (const key of ["emailRegistration", "watermark", "downloadEnabled", "pinEnabled", "allowSingle", "allowZip", "videoDownloadEnabled", "expiryReminder", "salesEmails"]) {
     if (typeof body[key] === "boolean") data[key] = body[key];
   }
 

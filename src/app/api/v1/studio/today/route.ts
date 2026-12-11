@@ -45,5 +45,6 @@ export async function GET(req: NextRequest) {
     },
     // Money totals only for logins that may handle payments, like the web dashboard.
     outstandingCents: canSeeMoney ? await outstandingCents(user.id) : null,
+    currency: user.currency, // the studio's own currency (complaint fix 5)
   });
 }

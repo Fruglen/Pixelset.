@@ -6,6 +6,7 @@ import { formatStorage, storageUsage } from "@/lib/storage-meter";
 import { db } from "@/lib/db";
 import { getBillingState, stripeBillingConnected } from "@/lib/billing";
 import { PlanSwitcher } from "./plan-switcher";
+import { approxInCurrency, usdRates } from "@/lib/fx";
 import { SubscriptionCard } from "./subscription-card";
 import { AddOnsCard } from "./addons-card";
 
@@ -22,6 +23,10 @@ export default async function PlanSettingsPage() {
     db.sessionType.count({ where: { userId: user.id } }),
   ]);
   const sessionLimit = STUDIO_LIMITS[plan.studio].sessionTypes;
+  // Complaint fix 5: plan prices in the photographer's own currency, as an estimate.
+  const fx = user.currency && user.currency !== "USD" ? await usdRates() : null;
+  const localPrice = approxInCurrency(PLAN_PRICE_CENTS, user.currency, fx?.rates ?? null);
+  const localStorage = approxInCurrency(ADD_ON_PRICES.storageBlock, user.currency, fx?.rates ?? null);
   const meters = [
     { label: "Storage", used: formatStorage(usage.usedBytes), limit: formatStorage(usage.limitBytes), pct: usage.percent, href: "/collections/storage" },
     { label: "Campaign emails this month", used: sends.used.toLocaleString("en-US"), limit: sends.limit.toLocaleString("en-US"), pct: sends.limit > 0 ? Math.min(100, Math.round((sends.used / sends.limit) * 100)) : 100, href: "/studio/campaigns" },
@@ -85,6 +90,11 @@ export default async function PlanSettingsPage() {
             Pixora is one plan at ${PLAN_PRICE_CENTS / 100} a month with {PLAN_STORAGE_LABEL} of storage and every
             feature included. Extra storage is ${ADD_ON_PRICES.storageBlock / 100} a month per 1 TB.
           </p>
+          {localPrice && (
+            <p className="text-sm text-neutral-600 mt-1" data-testid="plan-local-price">
+              In {user.currency} that is {localPrice} a month{localStorage ? `, and ${localStorage} per extra 1 TB` : ""}. Billing is in US dollars, so your bank may show a slightly different amount{fx?.date ? ` (rate of ${fx.date})` : ""}.
+            </p>
+          )}
         </div>
         <Link href="/pricing" target="_blank" className="btn-secondary shrink-0">
           View the pricing page

@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { unsubscribeEmail } from "@/lib/subscribers";
+import { checkUnsubscribeSig } from "@/lib/sales-emails";
 
 export const dynamic = "force-dynamic";
 
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 // /unsubscribe?t=<token> (one per recipient); older ones used
 // ?c=<campaignId>&e=<email>. Either way the address is taken off the
 // photographer's marketing list and marked on their contact record.
-export default async function UnsubscribePage({ searchParams }: { searchParams: { c?: string; e?: string; t?: string } }) {
+export default async function UnsubscribePage({ searchParams }: { searchParams: { c?: string; e?: string; t?: string; u?: string; s?: string } }) {
   let message = "You have been unsubscribed and will no longer receive these emails.";
   let userId = "";
   let email = "";
@@ -18,6 +19,19 @@ export default async function UnsubscribePage({ searchParams }: { searchParams: 
       userId = send.campaign.userId;
       email = send.email;
       await db.campaignSend.update({ where: { id: send.id }, data: { unsubscribedAt: new Date() } });
+    }
+  } else if (searchParams.u && searchParams.e && searchParams.s) {
+    // Complaint fix 1: the signed link in automatic sales emails.
+    const e = searchParams.e.trim().toLowerCase();
+    if (checkUnsubscribeSig(searchParams.u, e, searchParams.s)) {
+      const owner = await db.user.findUnique({ where: { id: searchParams.u }, select: { id: true } });
+      if (owner) {
+        userId = owner.id;
+        email = e;
+        // A contact row makes the opt-out stick even for someone who never joined the list.
+        const sub = await db.subscriber.findUnique({ where: { userId_email: { userId, email } } });
+        if (!sub) await db.subscriber.create({ data: { userId, email, source: "REGISTRATION", status: "UNSUBSCRIBED", unsubscribedAt: new Date() } });
+      }
     }
   } else if (searchParams.c && searchParams.e) {
     const campaign = await db.campaign.findUnique({ where: { id: searchParams.c }, select: { userId: true } });

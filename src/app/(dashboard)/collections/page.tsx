@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import { requirePageUser } from "@/lib/auth";
 import CollectionsClient from "./collections-client";
 import { processExpiryReminders } from "@/lib/expiry-reminders";
+import { processSalesEmails } from "@/lib/sales-emails";
 import { loadGalleryDefaults } from "@/lib/gallery-prefs-server";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ export default async function CollectionsPage() {
   const user = (await requirePageUser());
   // Phase 5B: due expiry reminder emails go out lazily when the dashboard loads.
   await processExpiryReminders(user.id).catch(() => []);
+  await processSalesEmails(user.id).catch(() => []);
   const [collections, folders, presets, favoriteLists, defaults] = await Promise.all([
     db.collection.findMany({
       where: {

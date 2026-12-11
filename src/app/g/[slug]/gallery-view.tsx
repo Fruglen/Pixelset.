@@ -677,6 +677,66 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     }
   }
 
+  // Complaint fix 4: one big "Save to Photos" button on phones. It fetches the
+  // photo at the gallery's first download size and hands it straight to the
+  // phone's share sheet (Save Image puts it in Photos on iPhone, Gallery on
+  // Android). If the gallery needs a PIN or email first, or the browser wants
+  // a second tap, it falls back to the normal download sheet.
+  const [quickSaving, setQuickSaving] = useState(false);
+  async function quickSave(photo: GalleryPhoto) {
+    const needsAuth = (data.pinEnabled && data.pinSingle) || data.emailSingle;
+    if (needsAuth && !viewerEmail && !dlAuthed) {
+      setDownload({ photoId: photo.id, all: false });
+      return;
+    }
+    setQuickSaving(true);
+    setDlError("");
+    try {
+      const params = new URLSearchParams({ slug: data.slug, photo: photo.id, size: data.downloadSizes[0] ?? "original" });
+      if (data.isQuickShare) params.set("qs", data.quickShareToken);
+      const res = await fetch(`/api/download?${params.toString()}`);
+      if (!res.ok) {
+        // Let the full download sheet explain what is needed (limits, PIN, email).
+        setDownload({ photoId: photo.id, all: false });
+        const err = await res.json().catch(() => ({}));
+        if (err.needsVerification) {
+          setDownload(null);
+          openVerify();
+          return;
+        }
+        setDlError(te(err.error, t("downloadFailed")));
+        return;
+      }
+      const blob = await res.blob();
+      const cd = res.headers.get("content-disposition") || "";
+      const name = cd.match(/filename="?([^";]+)"?/)?.[1] || photo.filename || "photo.jpg";
+      const file = new File([blob], name, { type: blob.type || "image/jpeg" });
+      if (!downloadedIds.has(photo.id)) {
+        setDownloadedIds((prev) => new Set(prev).add(photo.id));
+        setDlLeft((n) => (n === null ? n : Math.max(0, n - 1)));
+      }
+      if (canShareFiles()) {
+        try {
+          await navigator.share({ files: [file], title: name });
+          return;
+        } catch (e) {
+          if ((e as Error)?.name === "AbortError") return;
+          // The browser wants a fresh tap: show the ready sheet with its own button.
+          setPrepared({ file, url: URL.createObjectURL(blob), share: true });
+          setDownload({ photoId: photo.id, all: false });
+          return;
+        }
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } finally {
+      setQuickSaving(false);
+    }
+  }
+
   async function unlockGroup(e: React.FormEvent) {
     e.preventDefault();
     setGroupError("");
@@ -1389,6 +1449,25 @@ export default function GalleryView({ data }: { data: GalleryData }) {
               </button>
             )}
           </div>
+
+          {/* Complaint fix 4: a big Save to Photos button on phones. */}
+          {device !== "desktop" &&
+            data.downloadEnabled &&
+            data.allowSingle &&
+            current.mediaType === "IMAGE" &&
+            !noDlPhotoIds.has(current.id) && (
+              <div className="shrink-0 px-4 pt-2" data-testid="lightbox-save-phone-wrap">
+                <button
+                  onClick={() => quickSave(current)}
+                  disabled={quickSaving}
+                  className="w-full min-h-[52px] bg-black text-white text-base font-semibold flex items-center justify-center gap-2 disabled:opacity-60"
+                  data-testid="lightbox-save-phone"
+                >
+                  <DownloadIcon className="h-5 w-5" />
+                  {quickSaving ? t("savingToPhone") : device === "ios" ? t("saveToPhotos") : t("saveToGallery")}
+                </button>
+              </div>
+            )}
 
           <div className="shrink-0 pb-3 pt-1 px-4 flex items-baseline justify-center gap-4">
             {(data.showFilenames || data.isOwner) && <p className="text-sm text-neutral-500 text-center" data-testid="lightbox-filename">{current.filename}</p>}

@@ -6,6 +6,7 @@ import AccessGroupsSection from "./access-groups";
 import MoreOptions from "./more-options";
 import { dateInZone } from "@/lib/utils";
 import { resendConnected } from "@/lib/mailer";
+import { salesSchedule } from "@/lib/sales-emails";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +82,8 @@ export default async function SettingsTab({
         coverImageUrl: collection.coverImageUrl,
         campaignOptIn: collection.campaignOptIn,
         expiryReminder: collection.expiryReminder,
+        salesEmails: collection.salesEmails,
+        salesSchedule: salesSchedule({ publishedAt: collection.publishedAt, expiresAt: collection.expiresAt, storeOn: collection.storeEnabled && !!collection.priceSheetId, sent: collection.salesEmailsSent }),
         storeEnabled: collection.storeEnabled,
         priceSheetId: collection.priceSheetId,
         slideshowEnabled: collection.slideshowEnabled,

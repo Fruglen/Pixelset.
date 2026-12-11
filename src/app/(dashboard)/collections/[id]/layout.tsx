@@ -7,6 +7,7 @@ import PublishButton from "./publish-button";
 import ShareButton from "./share-button";
 import { resendConnected } from "@/lib/mailer";
 import { processExpiryReminders } from "@/lib/expiry-reminders";
+import { processSalesEmails } from "@/lib/sales-emails";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function CollectionLayout({
 }) {
   const user = (await requirePageUser());
   await processExpiryReminders(user.id).catch(() => []);
+  await processSalesEmails(user.id).catch(() => []);
   const collection = await db.collection.findFirst({
     where: { id: params.id, userId: user.id },
     include: {
