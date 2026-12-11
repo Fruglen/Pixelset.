@@ -102,7 +102,8 @@ export function InvoiceEditor({
   timezone?: string;
 }) {
   const router = useRouter();
-  const locked = invoice.status === "PAID" || invoice.status === "CANCELLED";
+  // M45: a paid invoice can still be edited; a higher total reopens the difference for payment.
+  const locked = invoice.status === "CANCELLED";
   const draft = invoice.status === "DRAFT";
   const [showQr, setShowQr] = useState(false);
   const [methods, setMethods] = useState<string[]>(invoice.paymentMethods ?? []);

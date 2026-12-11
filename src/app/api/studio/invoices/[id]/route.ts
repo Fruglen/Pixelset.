@@ -202,6 +202,38 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
   if (scheduledNote) return NextResponse.json({ ok: true, scheduled: true, scheduledFor: scheduledNote, schedulerConnected: Boolean(process.env.CRON_SECRET) });
 
+  // M45: editing a paid invoice so it costs more opens the difference as a
+  // new payment (and an unpaid row added to its schedule reopens it), so the
+  // extra amount can be collected instead of the invoice staying PAID.
+  if (invoice.status === "PAID" && !body.action) {
+    const after = await db.invoice.findUnique({ where: { id: invoice.id }, include: { installments: { orderBy: { order: "asc" } } } });
+    if (after && after.status === "PAID") {
+      const oldTotal = invoiceMoney(invoice).total;
+      const extra = invoiceMoney(after).total - oldTotal;
+      let open = after.installments.some((i) => !i.paidAt);
+      if (!open && extra > 0) {
+        let order = after.installments.reduce((m, i) => Math.max(m, i.order + 1), 0);
+        if (after.installments.length === 0) {
+          // What was paid before becomes the first, paid row of a schedule.
+          const last = await db.studioPayment.findFirst({ where: { userId: ctx.user.id, source: "INVOICE", sourceId: invoice.id }, orderBy: { createdAt: "desc" }, select: { method: true } });
+          const paidAt = invoice.paidAt ?? new Date();
+          await db.invoiceInstallment.create({
+            data: { invoiceId: invoice.id, label: "Paid", dueDate: paidAt, amountCents: oldTotal, paidAt, paymentMethod: last?.method || "manual", order: 0 },
+          });
+          order = 1;
+        }
+        const due = new Date();
+        due.setDate(due.getDate() + 7);
+        due.setHours(23, 59, 59, 0);
+        await db.invoiceInstallment.create({
+          data: { invoiceId: invoice.id, label: "Balance after changes", dueDate: due, amountCents: extra, order },
+        });
+        open = true;
+      }
+      if (open) await db.invoice.update({ where: { id: invoice.id }, data: { status: "SENT", paidAt: null } });
+    }
+  }
+
   // Recompute whether the invoice is fully paid after schedule edits.
   const fresh = await db.invoice.findUnique({ where: { id: invoice.id }, include: { installments: true } });
   if (fresh && fresh.status === "SENT" && fresh.installments.length > 0 && fresh.installments.every((i) => i.paidAt)) {
