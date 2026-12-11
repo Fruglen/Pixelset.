@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-// GLE-215: Pixieset's two-item sub-nav shown at the top of Coupons and Gift Cards.
+// GLE-215: Two-item sub-nav shown at the top of Coupons and Gift Cards.
 export function DiscountsSubnav({ active }: { active: "coupons" | "gift-cards" }) {
   const items = [
     { id: "coupons", href: "/store/coupons", label: "Coupons" },

@@ -26,7 +26,7 @@ export default async function StudioSettingsPage({
         businessAddress: p.businessAddress,
         taxId: p.taxId,
         defaultTaxRate: p.defaultTaxRate,
-        pixelsetPaymentsConnected: p.pixelsetPaymentsConnected,
+        pixoraPaymentsConnected: p.pixoraPaymentsConnected,
         stripeConnected: p.stripeConnected,
         stripeAccount: p.stripeAccount,
         paypalConnected: p.paypalConnected,

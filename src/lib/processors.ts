@@ -36,14 +36,14 @@ export function processorFeeCents(amountCents: number, method: string): number {
 
 /** Payment methods a client can be offered, given settings + server keys. */
 export function clientPaymentMethods(profile: {
-  pixelsetPaymentsConnected: boolean;
+  pixoraPaymentsConnected: boolean;
   stripeConnected: boolean;
   stripeAccount: string;
   paypalConnected: boolean;
   manualEnabled: boolean;
 }) {
   const st = processorStatus();
-  const stripeLive = st.stripe && (profile.pixelsetPaymentsConnected || (profile.stripeConnected && !!profile.stripeAccount));
+  const stripeLive = st.stripe && (profile.pixoraPaymentsConnected || (profile.stripeConnected && !!profile.stripeAccount));
   const paypalLive = st.paypal && profile.paypalConnected;
   return {
     stripeLive,

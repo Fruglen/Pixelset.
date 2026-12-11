@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import LibraryClient from "./library-client";
 import { loadGalleryDefaults } from "@/lib/gallery-prefs-server";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // GLE-202 / GLE-213: Library — every live photo across the account's collections.
 export default async function LibraryPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
 
   const [photos, latest, defaults] = await Promise.all([
     db.photo.findMany({

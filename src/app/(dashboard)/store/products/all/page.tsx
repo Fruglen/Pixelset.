@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { PRODUCT_CATEGORIES, getStoreProfile } from "@/lib/store";
 import { formatStoreMoney, parseFrames } from "@/lib/store-rates";
@@ -7,9 +7,9 @@ import { formatStoreMoney, parseFrames } from "@/lib/store-rates";
 export const dynamic = "force-dynamic";
 
 // Phase 5B: every product across every price sheet. GLE-215 moved this off
-// /store/products (now the Pixieset-style price sheet list) to a secondary view.
+// /store/products (now the price sheet list) to a secondary view.
 export default async function StoreProductsPage({ searchParams }: { searchParams: { category?: string } }) {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const profile = await getStoreProfile(user.id);
   const money = (c: number) => formatStoreMoney(c, profile.currency);
   const products = await db.product.findMany({

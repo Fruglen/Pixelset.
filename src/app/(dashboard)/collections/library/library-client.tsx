@@ -6,7 +6,7 @@ import { formatDate } from "@/lib/utils";
 import { GalleryToolbar } from "../gallery-toolbar";
 import { PHOTO_SORTS, type PhotoSort } from "@/lib/gallery-prefs";
 
-// GLE-202 / GLE-213: Library (Pixieset §3c).
+// GLE-202 / GLE-213: Library.
 type PhotoItem = {
   id: string;
   url: string;

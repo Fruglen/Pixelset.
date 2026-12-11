@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getStoreProfile } from "@/lib/store";
 import { formatStoreMoney } from "@/lib/store-rates";
@@ -17,7 +17,7 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 export default async function OrdersPage({ searchParams }: { searchParams: { status?: string; q?: string; email?: string } }) {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const filter = searchParams.status;
   const q = (searchParams.q ?? "").trim();
   const email = (searchParams.email ?? "").trim();

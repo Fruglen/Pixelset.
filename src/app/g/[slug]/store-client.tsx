@@ -146,7 +146,7 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
               ? cart.map((l) => (l === existing ? { ...l, qty: l.qty + line.qty } : l))
               : [...cart, line];
             persist(next);
-            // Pixieset behaviour: the modal stays open, a toast confirms the
+            // The modal stays open, a toast confirms the
             // add, and the modal's VIEW CART button opens the cart drawer.
             setToast(true);
           }}
@@ -194,7 +194,7 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
 
 // ---------------------------------------------------------------- buy dialog
 
-// Pixieset's five store tabs, mapped from Pixora's flat product categories.
+// The five store tabs, mapped from Pixora's flat product categories.
 type StoreTab = "DIGITAL" | "PRINTS" | "WALL_ART" | "CARDS" | "ALBUMS_BOOKS";
 const TAB_ORDER: StoreTab[] = ["DIGITAL", "PRINTS", "WALL_ART", "CARDS", "ALBUMS_BOOKS"];
 const TAB_FOR_CATEGORY: Record<string, StoreTab> = {

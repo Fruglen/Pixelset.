@@ -1,6 +1,6 @@
 "use client";
 
-// Run 3 wave A: Pixieset Client Gallery page header — title, search, "Sort by",
+// Run 3 wave A: Client Gallery page header — title, search, "Sort by",
 // grid/list toggles and the primary action.
 export function GalleryToolbar({
   title,

@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { defaultFrom, mailDeliveryConfigured } from "@/lib/mailer";
 import AccountSettingsClient from "./settings-client";
 import { BrandSettings } from "./brand-settings";
@@ -8,7 +8,7 @@ import { DashboardLanguage } from "./dashboard-language";
 export const dynamic = "force-dynamic";
 
 export default async function AccountSettingsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   return (
     <>
     <AccountSettingsClient

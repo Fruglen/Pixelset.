@@ -1,5 +1,5 @@
 // Website templates, preset bundles of pages/blocks/fonts/palettes in
-// Pixieset's named families. Switching templates rebuilds the page set and
+// four families. Switching templates rebuilds the page set and
 // applies the template's palette/font/header; blog posts are stored separately
 // and always survive the switch.
 
@@ -20,7 +20,7 @@ export const TEMPLATE_FAMILIES: { id: TemplateFamily; name: string; desc: string
   { id: "portfolio", name: "Portfolio", desc: "Image led sites for showing the work" },
   { id: "business", name: "Business", desc: "Service, pricing and booking led studio sites" },
   { id: "onepage", name: "One page", desc: "Everything on one scrolling page with anchor navigation" },
-  { id: "classic", name: "Classic", desc: "The original Pixieset-style lines: simple page sets, timeless layouts" },
+  { id: "classic", name: "Classic", desc: "Simple page sets and timeless layouts" },
 ];
 
 export interface TemplateDef {
@@ -260,9 +260,9 @@ function standardPages(c: TplConfig, home: Block[]): TemplatePage[] {
 
 export const TEMPLATES: TemplateDef[] = [
   {
-    id: "berlin",
+    id: "shutter",
     family: "portfolio",
-    name: "Berlin",
+    name: "Shutter",
     tagline: "Bold, typographic, black on white",
     desc: "A statement opener and strict grids. For photographers whose work does the talking.",
     palette: "paper",
@@ -270,7 +270,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "minimal",
     pages: () => {
       const c: TplConfig = {
-        hue: 210, studio: "Berlin Studio", voiceHeading: "Photographs that don't whisper", voiceSub: "Weddings and editorial portraits, shot with intent.", galleryStyle: "grid",
+        hue: 210, studio: "Shutter Studio", voiceHeading: "Photographs that don't whisper", voiceSub: "Weddings and editorial portraits, shot with intent.", galleryStyle: "grid",
         copy: {
           aboutHeading: "Direct. Deliberate. There when it matters.",
           aboutBody: "I shoot with hard intention and soft light. Eleven years of weddings, editorial commissions and portraits taught me one thing: the honest frame always outlives the posed one.\n\nBased in the city, booked everywhere.",
@@ -289,9 +289,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "vienna",
+    id: "lumen",
     family: "portfolio",
-    name: "Vienna",
+    name: "Lumen",
     tagline: "Elegant, editorial, timeless serif",
     desc: "Ivory space and refined serif display. The classic fine-art wedding presence.",
     palette: "ivory",
@@ -299,7 +299,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "center",
     pages: () => {
       const c: TplConfig = {
-        hue: 36, studio: "Atelier Vienna", voiceHeading: "For love stories told slowly", voiceSub: "Fine-art wedding photography for the quietly romantic.", galleryStyle: "masonry",
+        hue: 36, studio: "Atelier Lumen", voiceHeading: "For love stories told slowly", voiceSub: "Fine-art wedding photography for the quietly romantic.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "A calm presence on the loudest day of your life",
           aboutBody: "I came to photography through painting, and it shows: I wait for composed light, honest gestures, and the in-between seconds everyone else misses.\n\nMy couples tend to love long dinners, handwritten notes and each other, enormously.",
@@ -308,7 +308,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Vienna", variant: "photo" }), imageAlt: "Bride and groom in golden evening light", kicker: "Fine-art wedding photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "View the portfolio", buttonLink: "/portfolio", height: "tall", align: "center", overlay: true }),
+        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Lumen", variant: "photo" }), imageAlt: "Bride and groom in golden evening light", kicker: "Fine-art wedding photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "View the portfolio", buttonLink: "/portfolio", height: "tall", align: "center", overlay: true }),
         b("heading", { kicker: "The studio", heading: "Photographs as heirlooms", intro: "Quiet, intentional imagery for weddings and families, made to be printed, framed and handed down.", align: "center" }),
         b("galleryMasonry", { images: imgs(c.hue, "photo", ["The vows", "First dance", "Golden hour", "The letter", "Champagne", "Portraits"]), cols: "3" }),
         b("testimonialSingle", { quote: "Looking at our gallery feels like being inside the day again, the nerves, the laughter, all of it.", name: "Clara & Henrik", detail: "Wedding, Lake Como", image: "", imageAlt: "" }),
@@ -319,9 +319,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "sedona",
+    id: "ember",
     family: "business",
-    name: "Sedona",
+    name: "Ember",
     tagline: "Warm, earthy, sun-washed",
     desc: "Desert warmth and generous imagery for adventurous couples and golden light.",
     palette: "terracotta",
@@ -329,7 +329,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "left",
     pages: () => {
       const c: TplConfig = {
-        hue: 20, studio: "Sedona & Co.", voiceHeading: "Love, under open sky", voiceSub: "Elopements and weddings in wild, warm places.", galleryStyle: "masonry",
+        hue: 20, studio: "Ember & Co.", voiceHeading: "Love, under open sky", voiceSub: "Elopements and weddings in wild, warm places.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "Happiest at the edge of the map",
           aboutBody: "Red rock, alpine meadow, coastline at dawn, I photograph people who'd rather climb to the view than rent the ballroom.\n\nPermits, trails, sunrise times: handled. You just show up in love.",
@@ -338,7 +338,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("heroSplit", { image: ph({ w: 1300, h: 1500, hue: c.hue, label: "Sedona", variant: "photo" }), imageAlt: "Couple embracing at a desert overlook at sunset", side: "left", kicker: "Elopement & wedding photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Plan your day", buttonLink: "/experience" }),
+        b("heroSplit", { image: ph({ w: 1300, h: 1500, hue: c.hue, label: "Ember", variant: "photo" }), imageAlt: "Couple embracing at a desert overlook at sunset", side: "left", kicker: "Elopement & wedding photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Plan your day", buttonLink: "/experience" }),
         b("heading", { kicker: "Recent adventures", heading: "Dust on the dress, light in the frame", intro: "", align: "center" }),
         b("imageGrid", { images: imgs(c.hue, "photo", ["Canyon vows", "Desert dance", "Mesa sunrise"]) }),
         b("services", { cols: "3", items: [
@@ -355,18 +355,18 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "onyx",
+    id: "halide",
     family: "portfolio",
-    name: "Onyx",
+    name: "Halide",
     tagline: "Dark, dramatic, gallery-grade",
     desc: "A black canvas that makes imagery glow. For editorial and after-dark work.",
     palette: "noir",
     fontTheme: "modern",
     headerStyle: "minimal",
     pages: () => {
-      // GLE-197: Onyx uses slideshow hero + masonry gallery for structural distinctness from Berlin
+      // Halide uses a slideshow hero and a masonry gallery so it differs in structure from Shutter.
       const c: TplConfig = {
-        hue: 44, studio: "Onyx Atelier", voiceHeading: "Shot in the dark", voiceSub: "Editorial portraits and weddings with cinematic nerve.", galleryStyle: "masonry",
+        hue: 44, studio: "Halide Atelier", voiceHeading: "Shot in the dark", voiceSub: "Editorial portraits and weddings with cinematic nerve.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "Trained in the studio, loose in the wild",
           aboutBody: "Commercial lighting chops, documentary instincts. The work lives where flash meets dusk, receptions, stages, city nights.\n\nSelect commissions only.",
@@ -376,7 +376,7 @@ export const TEMPLATES: TemplateDef[] = [
       };
       return standardPages(c, [
         b("slideshow", { slides: imgs(c.hue, "photo", ["Noir I", "Noir II", "Noir III"], 2000, 1250).map((s) => ({ image: s.url, imageAlt: s.alt, caption: "" })), heading: "Shot in the dark", height: "full" }),
-        b("heading", { kicker: "Onyx Atelier", heading: "Cinematic by design", intro: "Editorial portraits, after-dark weddings, stage and studio work.", align: "center" }),
+        b("heading", { kicker: "Halide Atelier", heading: "Cinematic by design", intro: "Editorial portraits, after-dark weddings, stage and studio work.", align: "center" }),
         b("galleryMasonry", { images: imgs(c.hue, "photo", ["Frame 01", "Frame 02", "Frame 03", "Frame 04", "Frame 05", "Frame 06", "Frame 07", "Frame 08"]), cols: "4" }),
         b("stats", { items: [{ value: "14", label: "Editorial covers" }, { value: "9", label: "Years in studio" }, { value: "∞", label: "Patience for perfect light" }] }),
         b("quote", { quote: "Shadow is not the absence of a photograph. It is half of one.", attribution: "Studio notes" }),
@@ -385,9 +385,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "marlow",
+    id: "aperture",
     family: "business",
-    name: "Marlow",
+    name: "Aperture",
     tagline: "Airy, soft, romantic",
     desc: "Light type, blush tones and gentle pacing for family and maternity studios.",
     palette: "blush",
@@ -395,7 +395,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "center",
     pages: () => {
       const c: TplConfig = {
-        hue: 8, studio: "Marlow & Light", voiceHeading: "The soft years, kept", voiceSub: "Maternity, newborn and family photography in natural light.", galleryStyle: "masonry",
+        hue: 8, studio: "Aperture & Light", voiceHeading: "The soft years, kept", voiceSub: "Maternity, newborn and family photography in natural light.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "Gentle with people, obsessive about light",
           aboutBody: "Mother of two, photographer of hundreds. The studio is warm, the pace is slow, and nobody has to say cheese.\n\nSessions are relaxed on purpose, real snuggles photograph better than stiff smiles.",
@@ -404,7 +404,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1150, hue: c.hue, label: "Marlow", variant: "photo" }), imageAlt: "Mother holding newborn by a bright window", kicker: "Family · Newborn · Maternity", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Book a session", buttonLink: "/contact", height: "medium", align: "center", overlay: false }),
+        b("hero", { image: ph({ w: 2000, h: 1150, hue: c.hue, label: "Aperture", variant: "photo" }), imageAlt: "Mother holding newborn by a bright window", kicker: "Family · Newborn · Maternity", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Book a session", buttonLink: "/contact", height: "medium", align: "center", overlay: false }),
         b("heading", { kicker: "Hello", heading: "They won't be this small tomorrow", intro: "Window-light sessions in the studio or at home, designed around nap time, not against it.", align: "center" }),
         b("galleryMasonry", { images: imgs(c.hue, "photo", ["Ten days new", "Big sister", "The bump", "Sunday morning", "Tiny toes", "First birthday"]), cols: "3" }),
         b("testimonialSingle", { quote: "She made a newborn session with a toddler feel easy. I didn't know that was possible.", name: "Laura M.", detail: "Newborn session", image: "", imageAlt: "" }),
@@ -414,9 +414,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "montana",
+    id: "summit",
     family: "business",
-    name: "Montana",
+    name: "Summit",
     tagline: "Rustic, grounded, wide open",
     desc: "Big landscapes and plainspoken warmth for outdoor and ranch photography.",
     palette: "forest",
@@ -424,7 +424,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "stacked",
     pages: () => {
       const c: TplConfig = {
-        hue: 140, studio: "Montana Pines Photo", voiceHeading: "Big skies, honest stories", voiceSub: "Weddings, families and working ranches across the mountain west.", galleryStyle: "grid",
+        hue: 140, studio: "Summit Pines Photo", voiceHeading: "Big skies, honest stories", voiceSub: "Weddings, families and working ranches across the mountain west.", galleryStyle: "grid",
         copy: {
           aboutHeading: "Raised on a ranch, fluent in weather",
           aboutBody: "I grew up where the nearest neighbor was a mile off, and I photograph the same way people out here live: patiently, honestly, in all conditions.\n\nMud, snow, wind, the photos are better for it.",
@@ -433,7 +433,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Montana", variant: "photo" }), imageAlt: "Couple on horseback beneath mountain range", kicker: "Mountain west photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "See the land", buttonLink: "/portfolio", height: "full", align: "center", overlay: true }),
+        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Summit", variant: "photo" }), imageAlt: "Couple on horseback beneath mountain range", kicker: "Mountain west photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "See the land", buttonLink: "/portfolio", height: "full", align: "center", overlay: true }),
         b("imageText", { image: ph({ w: 1200, h: 1000, hue: c.hue + 15, label: "The valley", variant: "photo" }), imageAlt: "Ranch valley at dusk", side: "right", kicker: "The work", heading: "Weather-proof memories", body: "Weddings in hayfields, brandings at dawn, four generations on the porch. If it matters to your family, it's worth photographing properly.", buttonLabel: "Portfolio", buttonLink: "/portfolio" }),
         b("list", { heading: "What I photograph", items: [
           { text: "Ranch & backyard weddings" }, { text: "Family land & legacy sessions" },
@@ -449,9 +449,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "oslo",
+    id: "frost",
     family: "portfolio",
-    name: "Oslo",
+    name: "Frost",
     tagline: "Clean, Scandinavian, quietly modern",
     desc: "Cool grays, generous whitespace, strict grids. For minimalists and brand work.",
     palette: "dove",
@@ -459,7 +459,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "left",
     pages: () => {
       const c: TplConfig = {
-        hue: 205, studio: "Studio Oslo", voiceHeading: "Less, but better", voiceSub: "Brand, product and portrait photography with a clean Nordic eye.", galleryStyle: "grid",
+        hue: 205, studio: "Studio Frost", voiceHeading: "Less, but better", voiceSub: "Brand, product and portrait photography with a clean Nordic eye.", galleryStyle: "grid",
         copy: {
           aboutHeading: "Form follows feeling",
           aboutBody: "A background in design, a decade in photography. The studio works with founders, makers and small brands that care about restraint.\n\nEvery commission ships with a usage guide and a tidy, named archive.",
@@ -468,7 +468,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("heroSplit", { image: ph({ w: 1300, h: 1400, hue: c.hue, label: "Oslo", variant: "photo" }), imageAlt: "Minimal still life in soft daylight", side: "right", kicker: "Brand & portrait studio", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "View work", buttonLink: "/portfolio" }),
+        b("heroSplit", { image: ph({ w: 1300, h: 1400, hue: c.hue, label: "Frost", variant: "photo" }), imageAlt: "Minimal still life in soft daylight", side: "right", kicker: "Brand & portrait studio", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "View work", buttonLink: "/portfolio" }),
         b("heading", { kicker: "Selected", heading: "Recent commissions", intro: "", align: "left" }),
         b("galleryGrid", { images: imgs(c.hue, "photo", ["Ceramics brand", "Founder portraits", "Knitwear lookbook", "Café identity", "Product line", "Editorial"]), cols: "3", gap: true }),
         b("stats", { items: [{ value: "60+", label: "Brands photographed" }, { value: "10 days", label: "Average delivery" }, { value: "1", label: "Point of contact" }] }),
@@ -478,9 +478,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "jennifer",
+    id: "petal",
     family: "business",
-    name: "Jennifer",
+    name: "Petal",
     tagline: "Personal, warm, signature script",
     desc: "A first-name brand with handwritten warmth for portrait photographers.",
     palette: "sand",
@@ -488,7 +488,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "center",
     pages: () => {
       const c: TplConfig = {
-        hue: 42, studio: "Jennifer Lane Photography", voiceHeading: "Hi, I'm Jennifer", voiceSub: "Portraits for people who hate having their picture taken (until now).", galleryStyle: "masonry",
+        hue: 42, studio: "Petal & June Photography", voiceHeading: "Hi, I'm June", voiceSub: "Portraits for people who hate having their picture taken (until now).", galleryStyle: "masonry",
         copy: {
           aboutHeading: "The friend who happens to have a camera",
           aboutBody: "Sessions with me are mostly walking, chatting and laughing, the camera just tags along.\n\nTen years, a thousand families, one rule: everyone leaves liking themselves in photos.",
@@ -497,7 +497,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("heroSplit", { image: ph({ w: 1300, h: 1500, hue: c.hue, label: "Jennifer", variant: "portrait" }), imageAlt: "Jennifer laughing with a camera in hand", side: "left", kicker: "Portraits & families", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Let's meet", buttonLink: "/contact" }),
+        b("heroSplit", { image: ph({ w: 1300, h: 1500, hue: c.hue, label: "Petal", variant: "portrait" }), imageAlt: "June laughing with a camera in hand", side: "left", kicker: "Portraits & families", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Let's meet", buttonLink: "/contact" }),
         b("heading", { kicker: "", heading: "Real people, at ease", intro: "Golden-hour family sessions, high-school seniors, headshots that don't look like headshots.", align: "center" }),
         b("galleryMasonry", { images: imgs(c.hue, "photo", ["The Hartley crew", "Senior year", "New baby", "Golden hour", "Grandma's 80th", "Backyard tea"]), cols: "3" }),
         b("instagram", { handle: "@jenniferlanephoto", url: "https://instagram.com", images: imgs(c.hue + 25, "detail", ["01", "02", "03", "04", "05", "06"], 700, 700) }),
@@ -511,8 +511,8 @@ export const TEMPLATES: TemplateDef[] = [
   },
   // ------------------------------------------------------------ one page family
   {
-    id: "solo",
-    name: "Savannah",
+    id: "reel",
+    name: "Reel",
     family: "onepage",
     tagline: "One page, scroll to everything",
     desc: "A single scrolling page with anchor navigation: work, about, pricing, reviews, booking and contact.",
@@ -523,7 +523,7 @@ export const TEMPLATES: TemplateDef[] = [
       const hue = 28;
       const sec = (anchor: string, navLabel: string) => ({ _anchor: anchor, _navLabel: navLabel });
       const home: Block[] = [
-        b("hero", { image: ph({ w: 2000, h: 1200, hue, label: "Solo", variant: "photo" }), imageAlt: "Couple walking through a sunlit field", kicker: "Photography", heading: "Everything you need, on one page", subheading: "Weddings, families and portraits. Scroll for the work, the prices and an open date.", buttonLabel: "Check a date", buttonLink: "#book", height: "full", align: "center", overlay: true }),
+        b("hero", { image: ph({ w: 2000, h: 1200, hue, label: "Reel", variant: "photo" }), imageAlt: "Couple walking through a sunlit field", kicker: "Photography", heading: "Everything you need, on one page", subheading: "Weddings, families and portraits. Scroll for the work, the prices and an open date.", buttonLabel: "Check a date", buttonLink: "#book", height: "full", align: "center", overlay: true }),
         b("galleryMasonry", { ...sec("work", "Work"), images: imgs(hue, "photo", ["Morning light", "Vows", "The walk", "Laughter", "Family", "Details"]), cols: "3" }),
         b("imageText", { ...sec("about", "About"), image: ph({ w: 1100, h: 1350, hue: hue + 15, label: "Portrait", variant: "portrait" }), imageAlt: "Portrait of the photographer", side: "left", kicker: "About", heading: "Hi, I am the person behind the camera", body: "I photograph people the way they really are, a little messy, a lot in love.\n\nBased locally, happy to travel.", buttonLabel: "", buttonLink: "" }),
         b("pricingPackages", { ...sec("pricing", "Pricing"), cols: "3", packages: [
@@ -547,9 +547,9 @@ export const TEMPLATES: TemplateDef[] = [
   },
   // --------------------------------------- night build: remaining researched names
   {
-    id: "torres",
+    id: "contrast",
     family: "portfolio",
-    name: "Torres",
+    name: "Contrast",
     tagline: "Coastal light, Mediterranean ease",
     desc: "Sea air and white stone. For destination weddings on warm coastlines.",
     palette: "ocean",
@@ -557,7 +557,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "left",
     pages: () => {
       const c: TplConfig = {
-        hue: 200, studio: "Torres Studio", voiceHeading: "Weddings where the light comes off the water", voiceSub: "Destination and coastal wedding photography, based on the Mediterranean.", galleryStyle: "masonry",
+        hue: 200, studio: "Contrast Studio", voiceHeading: "Weddings where the light comes off the water", voiceSub: "Destination and coastal wedding photography, based on the Mediterranean.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "Salt in the air, calm in the frame",
           aboutBody: "I photograph weddings the way the coast feels at seven in the evening: unhurried, golden, honest.\n\nBased between two harbours, booked along the whole coastline.",
@@ -566,7 +566,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Torres", variant: "photo" }), imageAlt: "Couple on a whitewashed terrace above the sea", kicker: "Coastal wedding photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "See the work", buttonLink: "/portfolio", height: "full", align: "left", overlay: true }),
+        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Contrast", variant: "photo" }), imageAlt: "Couple on a whitewashed terrace above the sea", kicker: "Coastal wedding photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "See the work", buttonLink: "/portfolio", height: "full", align: "left", overlay: true }),
         b("galleryMasonry", { images: imgs(c.hue, "photo", ["Harbour vows", "Terrace dinner", "The crossing", "Olive shade", "First swim", "Lanterns"]), cols: "3" }),
         b("imageText", { image: ph({ w: 1100, h: 1350, hue: c.hue + 20, label: "The studio", variant: "portrait" }), imageAlt: "The photographer by the harbour", side: "left", kicker: "The studio", heading: "Two harbours, one way of seeing", body: "Every coastal wedding gets a scouted light plan: where the sun drops, where the shade falls, where the two of you can be alone for ten minutes.", buttonLabel: "About the studio", buttonLink: "/about" }),
         b("testimonials", { cols: "2", items: [
@@ -578,9 +578,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "tofino",
+    id: "tide",
     family: "portfolio",
-    name: "Tofino",
+    name: "Tide",
     tagline: "Moody, wild, rain-washed",
     desc: "Dark greens and storm light for Pacific Northwest weddings and elopements.",
     palette: "pine",
@@ -588,7 +588,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "minimal",
     pages: () => {
       const c: TplConfig = {
-        hue: 160, studio: "Tofino Wilds", voiceHeading: "Love, in weather", voiceSub: "Elopements and weddings on the wild west coast.", galleryStyle: "masonry",
+        hue: 160, studio: "Tidewild", voiceHeading: "Love, in weather", voiceSub: "Elopements and weddings on the wild west coast.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "Raised by rain and old growth",
           aboutBody: "Out here the light is earned. I photograph couples who would rather have wind and meaning than sunshine and staging.\n\nCedar forests, black sand, low cloud: home.",
@@ -598,7 +598,7 @@ export const TEMPLATES: TemplateDef[] = [
       };
       return standardPages(c, [
         b("slideshow", { slides: imgs(c.hue, "photo", ["Storm light", "Old growth", "Black sand"], 2000, 1250).map((s) => ({ image: s.url, imageAlt: s.alt, caption: "" })), heading: "Love, in weather", height: "full" }),
-        b("heading", { kicker: "Tofino Wilds", heading: "The coast does the styling", intro: "No ballrooms, no backdrops. Just the two of you and the biggest landscape on the continent.", align: "center" }),
+        b("heading", { kicker: "Tidewild", heading: "The coast does the styling", intro: "No ballrooms, no backdrops. Just the two of you and the biggest landscape on the continent.", align: "center" }),
         b("galleryMasonry", { images: imgs(c.hue, "photo", ["Cedar vows", "Tide pools", "Fog line", "The hike in", "Wool and rain", "Last light"]), cols: "3" }),
         b("quote", { quote: "It rained sideways and the photos are the best thing we own.", attribution: "June & Alex, elopement" }),
         b("cta", { heading: "Wild dates, limited season", body: "", buttonLabel: "Start planning", buttonLink: "/contact", tinted: false }),
@@ -606,9 +606,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "malibu",
+    id: "coastline",
     family: "portfolio",
-    name: "Malibu",
+    name: "Coastline",
     tagline: "Bright, polished, barefoot luxury",
     desc: "Sun-bleached and glossy for beach weddings and bright editorial work.",
     palette: "sky",
@@ -616,7 +616,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "center",
     pages: () => {
       const c: TplConfig = {
-        hue: 195, studio: "Malibu Light Co.", voiceHeading: "Golden coast, glossy finish", voiceSub: "Beach weddings and bright editorial photography.", galleryStyle: "grid",
+        hue: 195, studio: "Coastline Light Co.", voiceHeading: "Golden coast, glossy finish", voiceSub: "Beach weddings and bright editorial photography.", galleryStyle: "grid",
         copy: {
           aboutHeading: "Champagne taste, barefoot delivery",
           aboutBody: "Luxury without the stiffness. I shoot bright, clean and joyful, then deliver a gallery that looks like a magazine and feels like your day.\n\nBased on the coast, flown everywhere.",
@@ -625,22 +625,22 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1150, hue: c.hue, label: "Malibu", variant: "photo" }), imageAlt: "Bride and groom laughing on a bright beach", kicker: "Beach weddings · Editorial", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "View the portfolio", buttonLink: "/portfolio", height: "tall", align: "center", overlay: false }),
+        b("hero", { image: ph({ w: 2000, h: 1150, hue: c.hue, label: "Coastline", variant: "photo" }), imageAlt: "Bride and groom laughing on a bright beach", kicker: "Beach weddings · Editorial", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "View the portfolio", buttonLink: "/portfolio", height: "tall", align: "center", overlay: false }),
         b("imageGrid", { images: imgs(c.hue, "photo", ["Barefoot vows", "Pool party", "Sunset toast"]) }),
         b("services", { cols: "3", items: [
           { title: "Weddings", body: "Full day coastal coverage, two photographers.", image: "", imageAlt: "" },
           { title: "Editorial", body: "Bright, glossy shoots for brands and magazines.", image: "", imageAlt: "" },
           { title: "Events", body: "Launch parties and private events, same polish.", image: "", imageAlt: "" },
         ] }),
-        b("testimonialSingle", { quote: "Every photo looks like an ad, but it is somehow still exactly our day.", name: "Chloe & Ben", detail: "Wedding, Malibu", image: "", imageAlt: "" }),
+        b("testimonialSingle", { quote: "Every photo looks like an ad, but it is somehow still exactly our day.", name: "Chloe & Ben", detail: "Wedding, Laguna", image: "", imageAlt: "" }),
         b("cta", { heading: "Summer books early", body: "", buttonLabel: "Inquire now", buttonLink: "/contact", tinted: true }),
       ]);
     },
   },
   {
-    id: "tuscany",
+    id: "terrace",
     family: "portfolio",
-    name: "Tuscany",
+    name: "Terrace",
     tagline: "Romantic, golden, countryside",
     desc: "Vineyard rows and villa light for Italian countryside weddings.",
     palette: "honey",
@@ -648,7 +648,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "center",
     pages: () => {
       const c: TplConfig = {
-        hue: 38, studio: "Casa Tuscany", voiceHeading: "Slow days, long tables, golden fields", voiceSub: "Wedding photography in the Tuscan countryside.", galleryStyle: "masonry",
+        hue: 38, studio: "Terrace Table Co.", voiceHeading: "Slow days, long tables, golden fields", voiceSub: "Wedding photography in the Tuscan countryside.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "A villa, a vineyard, and everyone you love",
           aboutBody: "I photograph destination weddings the slow way: morning swims, long lunches, vows under cypress trees.\n\nBased in the hills each season, fluent in venues, planners and golden hour.",
@@ -657,7 +657,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Tuscany", variant: "photo" }), imageAlt: "Long dinner table in a vineyard at golden hour", kicker: "Destination weddings, Italy", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "See the stories", buttonLink: "/portfolio", height: "full", align: "center", overlay: true }),
+        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Terrace", variant: "photo" }), imageAlt: "Long dinner table in a vineyard at golden hour", kicker: "Destination weddings, Italy", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "See the stories", buttonLink: "/portfolio", height: "full", align: "center", overlay: true }),
         b("heading", { kicker: "The countryside", heading: "Weddings that last all weekend", intro: "Welcome drinks, the day itself, and the slow morning after, all of it belongs in the story.", align: "center" }),
         b("galleryMasonry", { images: imgs(c.hue, "photo", ["Cypress vows", "The long table", "Villa mornings", "Vineyard walk", "Pool party", "Festa"]), cols: "3" }),
         b("imageText", { image: ph({ w: 1100, h: 1350, hue: c.hue + 15, label: "In the hills", variant: "portrait" }), imageAlt: "The photographer among cypress trees", side: "right", kicker: "On the ground", heading: "Local knowledge, family feeling", body: "Ten seasons in these hills means the light plan, the rain plan and the nonna-approved photo spots are all handled.", buttonLabel: "About the studio", buttonLink: "/about" }),
@@ -666,9 +666,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "alba",
+    id: "daybreak",
     family: "portfolio",
-    name: "Alba",
+    name: "Daybreak",
     tagline: "Dawn-soft, feather light",
     desc: "The lightest touch: pale tones and whisper type for gentle portrait work.",
     palette: "peony",
@@ -676,16 +676,16 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "left",
     pages: () => {
       const c: TplConfig = {
-        hue: 340, studio: "Alba Studio", voiceHeading: "Photographs like first light", voiceSub: "Soft, quiet portrait and wedding photography.", galleryStyle: "masonry",
+        hue: 340, studio: "Daybreak Studio", voiceHeading: "Photographs like first light", voiceSub: "Soft, quiet portrait and wedding photography.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "Gentle direction, softer light",
-          aboutBody: "Alba means dawn, and that is the brief: photographs that feel like the quiet first hour of the day.\n\nFor couples and families who want beauty without performance.",
+          aboutBody: "Daybreak is the brief: photographs that feel like the quiet first hour of the day.\n\nFor couples and families who want beauty without performance.",
           experienceIntro: "Unhurried sessions, honest direction, galleries full of air.",
           pricingIntro: "Simple collections for portraits and intimate weddings.",
         },
       };
       return standardPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1150, hue: c.hue, label: "Alba", variant: "photo" }), imageAlt: "Soft portrait in pale morning light", kicker: "Portraits · Intimate weddings", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "View the work", buttonLink: "/portfolio", height: "medium", align: "center", overlay: false }),
+        b("hero", { image: ph({ w: 2000, h: 1150, hue: c.hue, label: "Daybreak", variant: "photo" }), imageAlt: "Soft portrait in pale morning light", kicker: "Portraits · Intimate weddings", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "View the work", buttonLink: "/portfolio", height: "medium", align: "center", overlay: false }),
         b("galleryMasonry", { images: imgs(c.hue, "photo", ["First light", "Her hands", "Quiet room", "The dress", "Morning vows", "Soft focus"]), cols: "3" }),
         b("testimonialSingle", { quote: "She photographs the way a deep breath feels.", name: "Maren L.", detail: "Portrait session", image: "", imageAlt: "" }),
         b("newsletter", { heading: "Dawn sessions", subtext: "Early morning mini sessions, announced seasonally.", buttonLabel: "Join the list" }),
@@ -694,9 +694,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "lisbon",
+    id: "sepia",
     family: "business",
-    name: "Lisbon",
+    name: "Sepia",
     tagline: "City editorial, tile blue",
     desc: "Newspaper energy and city colour for editorial and brand photographers.",
     palette: "harbor",
@@ -704,7 +704,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "left",
     pages: () => {
       const c: TplConfig = {
-        hue: 210, studio: "Lisbon Bureau", voiceHeading: "The city, reported in photographs", voiceSub: "Editorial, brand and wedding photography in the city.", galleryStyle: "grid",
+        hue: 210, studio: "Sepia Bureau", voiceHeading: "The city, reported in photographs", voiceSub: "Editorial, brand and wedding photography in the city.", galleryStyle: "grid",
         copy: {
           aboutHeading: "A reporter's eye, a stylist's standards",
           aboutBody: "Fifteen years of editorial commissions taught me to find the story fast and frame it clean.\n\nBrands, publications and couples who want the city in their pictures.",
@@ -713,7 +713,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("heroSplit", { image: ph({ w: 1300, h: 1400, hue: c.hue, label: "Lisbon", variant: "photo" }), imageAlt: "Tram passing blue tiled buildings", side: "right", kicker: "Editorial & brand studio", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Latest work", buttonLink: "/portfolio" }),
+        b("heroSplit", { image: ph({ w: 1300, h: 1400, hue: c.hue, label: "Sepia", variant: "photo" }), imageAlt: "Tram passing blue tiled buildings", side: "right", kicker: "Editorial & brand studio", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Latest work", buttonLink: "/portfolio" }),
         b("logos", { heading: "Published in", names: "MONOCLE\nTIME OUT\nCONDÉ NAST\nTHE LOCAL" }),
         b("galleryGrid", { images: imgs(c.hue, "photo", ["Tile work", "Tram line", "Market day", "Rooftops", "Café story", "Night edition"]), cols: "3", gap: true }),
         b("stats", { items: [{ value: "300+", label: "Commissions" }, { value: "48h", label: "Editorial turnaround" }, { value: "12", label: "Cover stories" }] }),
@@ -723,9 +723,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "morgan",
+    id: "ledger",
     family: "portfolio",
-    name: "Morgan",
+    name: "Ledger",
     tagline: "Black tie, timeless, formal",
     desc: "High-formal elegance for black tie weddings and classic portraiture.",
     palette: "monochrome",
@@ -733,7 +733,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "center",
     pages: () => {
       const c: TplConfig = {
-        hue: 0, studio: "Morgan House", voiceHeading: "Formality, photographed beautifully", voiceSub: "Black tie weddings and classic portraiture.", galleryStyle: "grid",
+        hue: 0, studio: "Ledger House", voiceHeading: "Formality, photographed beautifully", voiceSub: "Black tie weddings and classic portraiture.", galleryStyle: "grid",
         copy: {
           aboutHeading: "Tradition is a style, not a constraint",
           aboutBody: "Some weddings deserve white gloves and full orchestras. I photograph them with the formality they ask for and the warmth they hide.\n\nDiscreet staff-side manner, impeccable delivery.",
@@ -742,7 +742,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Morgan", variant: "photo" }), imageAlt: "Black tie couple in a grand ballroom", kicker: "Black tie weddings", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "View the portfolio", buttonLink: "/portfolio", height: "full", align: "center", overlay: true }),
+        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Ledger", variant: "photo" }), imageAlt: "Black tie couple in a grand ballroom", kicker: "Black tie weddings", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "View the portfolio", buttonLink: "/portfolio", height: "full", align: "center", overlay: true }),
         b("galleryGrid", { images: imgs(c.hue, "photo", ["The ballroom", "First waltz", "The portrait", "Champagne tower", "Evening dress", "The farewell"]), cols: "3", gap: false }),
         b("quote", { quote: "Impeccable. The photographs belong in the family archive beside portraits from 1920, and they hold their own.", attribution: "The Ashworth family" }),
         b("cta", { heading: "A small number of commissions each year", body: "", buttonLabel: "Enquire", buttonLink: "/contact", tinted: false }),
@@ -750,9 +750,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "esther",
+    id: "muslin",
     family: "business",
-    name: "Esther",
+    name: "Muslin",
     tagline: "Film warmth, vintage soul",
     desc: "Shot-on-film softness and heirloom tones for nostalgic storytellers.",
     palette: "almond",
@@ -760,7 +760,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "center",
     pages: () => {
       const c: TplConfig = {
-        hue: 30, studio: "Esther Film Co.", voiceHeading: "Shot on film, kept forever", voiceSub: "Weddings and families on real film and gentle digital.", galleryStyle: "masonry",
+        hue: 30, studio: "Muslin Film Co.", voiceHeading: "Shot on film, kept forever", voiceSub: "Weddings and families on real film and gentle digital.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "Grain is not a flaw, it is a memory texture",
           aboutBody: "I shoot weddings on medium format film because it slows everyone down and makes every frame deliberate.\n\nDigital rides along for the dance floor; the story is told on film.",
@@ -769,7 +769,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1200, hue: c.hue, label: "Esther", variant: "photo" }), imageAlt: "Film photograph of a couple in warm window light", kicker: "Film wedding photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "See the film work", buttonLink: "/portfolio", height: "tall", align: "center", overlay: true }),
+        b("hero", { image: ph({ w: 2000, h: 1200, hue: c.hue, label: "Muslin", variant: "photo" }), imageAlt: "Film photograph of a couple in warm window light", kicker: "Film wedding photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "See the film work", buttonLink: "/portfolio", height: "tall", align: "center", overlay: true }),
         b("galleryMasonry", { images: imgs(c.hue, "photo", ["Roll one", "The porch", "Grandma's house", "Golden grain", "The kitchen", "Last frame"]), cols: "3" }),
         b("imageText", { image: ph({ w: 1100, h: 1350, hue: c.hue + 10, label: "The cameras", variant: "detail" }), imageAlt: "Medium format film camera", side: "left", kicker: "The cameras", heading: "Forty years old and still the best seat", body: "Contax and Rolleiflex, serviced yearly, loaded with Portra. Your gallery arrives as scans with the grain left exactly where life put it.", buttonLabel: "How film works", buttonLink: "/experience" }),
         b("testimonials", { cols: "2", items: [
@@ -781,9 +781,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "mono",
+    id: "grain",
     family: "portfolio",
-    name: "Mono",
+    name: "Grain",
     tagline: "Strictly black and white",
     desc: "A monochrome-only statement: type, grids and photographs in black and white.",
     palette: "paper",
@@ -808,9 +808,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "skye",
+    id: "horizon",
     family: "business",
-    name: "Skye",
+    name: "Horizon",
     tagline: "Highland elopements, epic scale",
     desc: "Mountains, lochs and weather for elopements in the far north.",
     palette: "moss",
@@ -818,7 +818,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "stacked",
     pages: () => {
       const c: TplConfig = {
-        hue: 120, studio: "Skye & Stone", voiceHeading: "Vows at the edge of the map", voiceSub: "Elopements and intimate weddings in the Highlands.", galleryStyle: "masonry",
+        hue: 120, studio: "Horizon & Stone", voiceHeading: "Vows at the edge of the map", voiceSub: "Elopements and intimate weddings in the Highlands.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "Small weddings, enormous places",
           aboutBody: "I help couples marry in glens, on loch shores and under mountains older than language, and I photograph it without turning it into a production.\n\nTwo people, a celebrant, a flask of something warm.",
@@ -827,7 +827,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Skye", variant: "photo" }), imageAlt: "Couple beneath a Highland mountain ridge", kicker: "Highland elopements", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Plan yours", buttonLink: "/experience", height: "full", align: "center", overlay: true }),
+        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Horizon", variant: "photo" }), imageAlt: "Couple beneath a Highland mountain ridge", kicker: "Highland elopements", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Plan yours", buttonLink: "/experience", height: "full", align: "center", overlay: true }),
         b("imageText", { image: ph({ w: 1200, h: 1000, hue: c.hue + 20, label: "The glen", variant: "photo" }), imageAlt: "Mist over a Highland glen", side: "right", kicker: "The places", heading: "A hundred glens, all scouted", body: "Every location in the portfolio has been walked in every season. You get the quiet ones, not the coach park ones.", buttonLabel: "See the work", buttonLink: "/portfolio" }),
         b("list", { heading: "Elopements include", items: [
           { text: "Location scouting and permits" }, { text: "Celebrant and witness help" },
@@ -839,9 +839,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "chase",
+    id: "tempo",
     family: "business",
-    name: "Chase",
+    name: "Tempo",
     tagline: "Bold, fast, commercial",
     desc: "High-energy imagery for sports, fitness and commercial brands.",
     palette: "charcoal",
@@ -871,9 +871,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "odette",
+    id: "velvet",
     family: "portfolio",
-    name: "Odette",
+    name: "Velvet",
     tagline: "Parisian, romantic, refined",
     desc: "Soft French romance for weddings in the city of light and beyond.",
     palette: "lavender",
@@ -881,7 +881,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "center",
     pages: () => {
       const c: TplConfig = {
-        hue: 280, studio: "Odette Paris", voiceHeading: "L'amour, en lumière", voiceSub: "Romantic wedding photography, Paris and beyond.", galleryStyle: "masonry",
+        hue: 280, studio: "Velvet Paris", voiceHeading: "L'amour, en lumière", voiceSub: "Romantic wedding photography, Paris and beyond.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "Romance is a discipline",
           aboutBody: "Paris teaches a photographer everything: the light, the restraint, the timing of a kiss on a bridge at dusk.\n\nI bring that discipline to weddings anywhere in the world.",
@@ -890,7 +890,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Odette", variant: "photo" }), imageAlt: "Couple on a Paris bridge at dusk", kicker: "Weddings, Paris", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Voir le portfolio", buttonLink: "/portfolio", height: "full", align: "center", overlay: true }),
+        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Velvet", variant: "photo" }), imageAlt: "Couple on a Paris bridge at dusk", kicker: "Weddings, Paris", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Voir le portfolio", buttonLink: "/portfolio", height: "full", align: "center", overlay: true }),
         b("galleryMasonry", { images: imgs(c.hue, "photo", ["Le pont", "La robe", "Café crème", "La danse", "Les toits", "Minuit"]), cols: "3" }),
         b("testimonialSingle", { quote: "Our gallery looks like a film still archive from a movie about us. In Paris. I still cannot believe it.", name: "Camille & Hugo", detail: "Wedding, Paris", image: "", imageAlt: "" }),
         b("blogList", { heading: "Le journal", count: 3, layout: "grid" }),
@@ -899,9 +899,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "julia",
+    id: "bloom",
     family: "business",
-    name: "Julia",
+    name: "Bloom",
     tagline: "Bright, joyful, family first",
     desc: "Colourful, laughter-led photography for families and celebrations.",
     palette: "citrus",
@@ -909,7 +909,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "left",
     pages: () => {
       const c: TplConfig = {
-        hue: 45, studio: "Julia Joy Photo", voiceHeading: "Real laughter, bright colours", voiceSub: "Family, newborn and celebration photography.", galleryStyle: "masonry",
+        hue: 45, studio: "Bloom & Joy Photo", voiceHeading: "Real laughter, bright colours", voiceSub: "Family, newborn and celebration photography.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "Kids do not pose, and that is the point",
           aboutBody: "Sessions with me are playdates with a camera nearby. The real laughs, the chaos, the cuddles: that is the gallery.\n\nFormer teacher, professional silly-face maker.",
@@ -918,7 +918,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1150, hue: c.hue, label: "Julia", variant: "photo" }), imageAlt: "Family laughing in bright sunshine", kicker: "Families · Newborns · Parties", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Book a playdate", buttonLink: "/contact", height: "medium", align: "center", overlay: false }),
+        b("hero", { image: ph({ w: 2000, h: 1150, hue: c.hue, label: "Bloom", variant: "photo" }), imageAlt: "Family laughing in bright sunshine", kicker: "Families · Newborns · Parties", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Book a playdate", buttonLink: "/contact", height: "medium", align: "center", overlay: false }),
         b("galleryMasonry", { images: imgs(c.hue, "photo", ["Tickle fight", "New brother", "Birthday chaos", "Grandma's garden", "Puddle day", "Cake smash"]), cols: "3" }),
         b("services", { cols: "3", items: [
           { title: "Family sessions", body: "One joyful hour, sixty plus photos.", image: "", imageAlt: "" },
@@ -926,7 +926,7 @@ export const TEMPLATES: TemplateDef[] = [
           { title: "Parties", body: "Birthdays and celebrations, covered fully.", image: "", imageAlt: "" },
         ] }),
         b("testimonials", { cols: "2", items: [
-          { quote: "Our twins asked if Julia can come to every birthday forever.", name: "The Park family", detail: "Family session" },
+          { quote: "Our twins asked if you can come to every birthday forever.", name: "The Park family", detail: "Family session" },
           { quote: "She got the photo my phone has failed to get for four years.", name: "Melissa G.", detail: "Newborn session" },
         ] }),
         b("cta", { heading: "Weekend slots go fast", body: "", buttonLabel: "Grab yours", buttonLink: "/contact", tinted: true }),
@@ -934,9 +934,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "mason",
+    id: "keystone",
     family: "business",
-    name: "Mason",
+    name: "Keystone",
     tagline: "Architectural, precise, industrial",
     desc: "Geometry and concrete for architecture, interiors and corporate work.",
     palette: "graphite",
@@ -944,7 +944,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "minimal",
     pages: () => {
       const c: TplConfig = {
-        hue: 200, studio: "Mason Works", voiceHeading: "Buildings, photographed precisely", voiceSub: "Architecture, interiors and corporate photography.", galleryStyle: "grid",
+        hue: 200, studio: "Keystone Works", voiceHeading: "Buildings, photographed precisely", voiceSub: "Architecture, interiors and corporate photography.", galleryStyle: "grid",
         copy: {
           aboutHeading: "Perspective corrected, always",
           aboutBody: "Tilt-shift discipline and a surveyor's patience. I photograph buildings the way architects draw them: true lines, honest materials, considered light.\n\nTrusted by studios, developers and hotels.",
@@ -953,7 +953,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("heroSplit", { image: ph({ w: 1300, h: 1400, hue: c.hue, label: "Mason", variant: "photo" }), imageAlt: "Concrete facade in raking light", side: "left", kicker: "Architecture & interiors", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Selected projects", buttonLink: "/portfolio" }),
+        b("heroSplit", { image: ph({ w: 1300, h: 1400, hue: c.hue, label: "Keystone", variant: "photo" }), imageAlt: "Concrete facade in raking light", side: "left", kicker: "Architecture & interiors", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Selected projects", buttonLink: "/portfolio" }),
         b("galleryGrid", { images: imgs(c.hue, "photo", ["Facade 01", "Atrium", "Stairwell", "Hotel suite", "Office floor", "Night elevation"]), cols: "3", gap: true }),
         b("list", { heading: "Deliverables", items: [
           { text: "Perspective corrected masters" }, { text: "Web and print exports" },
@@ -965,9 +965,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "dahlia",
+    id: "posy",
     family: "portfolio",
-    name: "Dahlia",
+    name: "Posy",
     tagline: "Garden romance, floral and lush",
     desc: "Blooms and soft colour for garden weddings and floral-led celebrations.",
     palette: "rose",
@@ -975,7 +975,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "center",
     pages: () => {
       const c: TplConfig = {
-        hue: 330, studio: "Dahlia & Vine", voiceHeading: "Weddings in full bloom", voiceSub: "Garden and estate wedding photography.", galleryStyle: "masonry",
+        hue: 330, studio: "Posy & Vine", voiceHeading: "Weddings in full bloom", voiceSub: "Garden and estate wedding photography.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "A florist's eye behind the camera",
           aboutBody: "I came to weddings through flowers, and I still photograph the bouquet like a portrait.\n\nGarden venues, estate lawns and celebrations where the flowers are half the guest list.",
@@ -984,7 +984,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Dahlia", variant: "photo" }), imageAlt: "Couple in a rose garden at golden hour", kicker: "Garden weddings", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Wander the gardens", buttonLink: "/portfolio", height: "full", align: "center", overlay: true }),
+        b("hero", { image: ph({ w: 2000, h: 1250, hue: c.hue, label: "Posy", variant: "photo" }), imageAlt: "Couple in a rose garden at golden hour", kicker: "Garden weddings", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Wander the gardens", buttonLink: "/portfolio", height: "full", align: "center", overlay: true }),
         b("galleryMasonry", { images: imgs(c.hue, "photo", ["Rose walk", "The bouquet", "Glasshouse", "Petal aisle", "Orangery", "Evening blooms"]), cols: "3" }),
         b("imageText", { image: ph({ w: 1100, h: 1350, hue: c.hue + 15, label: "The garden", variant: "detail" }), imageAlt: "Close up of wedding flowers", side: "left", kicker: "Details matter", heading: "Your flowers, photographed like family", body: "The bouquet, the buttonholes, the table centres at their morning best, all documented before the day sweeps them away.", buttonLabel: "The experience", buttonLink: "/experience" }),
         b("cta", { heading: "Bloom season books first", body: "", buttonLabel: "Check your date", buttonLink: "/contact", tinted: true }),
@@ -992,9 +992,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "atlas",
+    id: "meridian",
     family: "portfolio",
-    name: "Atlas",
+    name: "Meridian",
     tagline: "Documentary, far-flung, honest",
     desc: "Travel documentary photography for adventurous weddings and stories worldwide.",
     palette: "desert",
@@ -1002,7 +1002,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "left",
     pages: () => {
       const c: TplConfig = {
-        hue: 25, studio: "Atlas Field Notes", voiceHeading: "Stories from the far map", voiceSub: "Documentary wedding and travel photography, worldwide.", galleryStyle: "grid",
+        hue: 25, studio: "Meridian Field Notes", voiceHeading: "Stories from the far map", voiceSub: "Documentary wedding and travel photography, worldwide.", galleryStyle: "grid",
         copy: {
           aboutHeading: "Nothing staged, everything noticed",
           aboutBody: "A documentary habit formed on four continents: stay quiet, stay close, miss nothing.\n\nWeddings, expeditions and family stories in places the tour buses skip.",
@@ -1011,7 +1011,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1200, hue: c.hue, label: "Atlas", variant: "photo" }), imageAlt: "Travellers crossing a desert valley", kicker: "Documentary · Worldwide", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Read the field notes", buttonLink: "/blog", height: "full", align: "left", overlay: true }),
+        b("hero", { image: ph({ w: 2000, h: 1200, hue: c.hue, label: "Meridian", variant: "photo" }), imageAlt: "Travellers crossing a desert valley", kicker: "Documentary · Worldwide", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Read the field notes", buttonLink: "/blog", height: "full", align: "left", overlay: true }),
         b("galleryGrid", { images: imgs(c.hue, "photo", ["Marrakech", "Patagonia", "The ferry", "High pass", "Village wedding", "Night train"]), cols: "3", gap: true }),
         b("blogList", { heading: "Field notes", count: 3, layout: "list" }),
         b("quote", { quote: "He photographed our wedding like a war correspondent covering a peace treaty. Perfectly.", attribution: "Amara & Jon, wedding in Fez" }),
@@ -1020,9 +1020,9 @@ export const TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "enzo",
+    id: "piazza",
     family: "portfolio",
-    name: "Enzo",
+    name: "Piazza",
     tagline: "Italian modern, sharp tailoring",
     desc: "Crisp modern editorial for fashion-led weddings and portraits.",
     palette: "espresso",
@@ -1030,7 +1030,7 @@ export const TEMPLATES: TemplateDef[] = [
     headerStyle: "left",
     pages: () => {
       const c: TplConfig = {
-        hue: 15, studio: "Studio Enzo", voiceHeading: "Tailored light, modern lines", voiceSub: "Fashion-led wedding and portrait photography.", galleryStyle: "grid",
+        hue: 15, studio: "Studio Piazza", voiceHeading: "Tailored light, modern lines", voiceSub: "Fashion-led wedding and portrait photography.", galleryStyle: "grid",
         copy: {
           aboutHeading: "From the fashion desk to your wedding",
           aboutBody: "Ten years of Milan fashion weeks, applied to weddings: direction when it flatters, invisibility when it matters.\n\nThe result looks editorial and feels like you.",
@@ -1039,7 +1039,7 @@ export const TEMPLATES: TemplateDef[] = [
         },
       };
       return standardPages(c, [
-        b("heroSplit", { image: ph({ w: 1300, h: 1500, hue: c.hue, label: "Enzo", variant: "portrait" }), imageAlt: "Sharp editorial portrait in hard light", side: "right", kicker: "Fashion-led photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "The portfolio", buttonLink: "/portfolio" }),
+        b("heroSplit", { image: ph({ w: 1300, h: 1500, hue: c.hue, label: "Piazza", variant: "portrait" }), imageAlt: "Sharp editorial portrait in hard light", side: "right", kicker: "Fashion-led photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "The portfolio", buttonLink: "/portfolio" }),
         b("galleryGrid", { images: imgs(c.hue, "photo", ["Look 01", "Look 02", "Look 03", "Look 04", "Look 05", "Look 06"]), cols: "4", gap: false }),
         b("testimonialSingle", { quote: "Our wedding gallery ran in a magazine. A magazine. I still open it weekly.", name: "Giulia & Marco", detail: "Wedding, Milan", image: "", imageAlt: "" }),
         b("cta", { heading: "Commissions open for next season", body: "", buttonLabel: "Inquire", buttonLink: "/contact", tinted: false }),
@@ -1078,9 +1078,9 @@ function legacyPages(c: TplConfig, home: Block[]): TemplatePage[] {
 
 const LEGACY_TEMPLATES: TemplateDef[] = [
   {
-    id: "canvas",
+    id: "gesso",
     family: "portfolio",
-    name: "Canvas",
+    name: "Gesso",
     tagline: "Legacy classic, simple and open",
     desc: "Legacy classic template. A plain, open layout from the original template line, classic blocks only.",
     palette: "paper",
@@ -1088,25 +1088,25 @@ const LEGACY_TEMPLATES: TemplateDef[] = [
     headerStyle: "left",
     pages: () => {
       const c: TplConfig = {
-        hue: 100, studio: "Canvas Studio", voiceHeading: "Simple photographs, honestly made", voiceSub: "Weddings and portraits without the fuss.", galleryStyle: "grid",
+        hue: 100, studio: "Gesso Studio", voiceHeading: "Simple photographs, honestly made", voiceSub: "Weddings and portraits without the fuss.", galleryStyle: "grid",
         copy: {
           aboutHeading: "The camera is simple, the seeing is not",
-          aboutBody: "Canvas is where this studio started: one photographer, one bag, and weddings photographed as they happen.\n\nNo trends, no gimmicks, just the day.",
+          aboutBody: "Gesso is where this studio started: one photographer, one bag, and weddings photographed as they happen.\n\nNo trends, no gimmicks, just the day.",
           experienceIntro: "Straightforward from first email to finished gallery.",
           pricingIntro: "Plain pricing for weddings and portraits.",
         },
       };
       return legacyPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1150, hue: c.hue, label: "Canvas", variant: "photo" }), imageAlt: "Couple walking through a field", kicker: "Wedding photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "See the work", buttonLink: "/portfolio", height: "tall", align: "center", overlay: true }),
+        b("hero", { image: ph({ w: 2000, h: 1150, hue: c.hue, label: "Gesso", variant: "photo" }), imageAlt: "Couple walking through a field", kicker: "Wedding photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "See the work", buttonLink: "/portfolio", height: "tall", align: "center", overlay: true }),
         b("galleryGrid", { images: imgs(c.hue, "photo", ["One", "Two", "Three", "Four", "Five", "Six"]), cols: "3", gap: true }),
         b("cta", { heading: "Booking this season and next", body: "", buttonLabel: "Get in touch", buttonLink: "/contact", tinted: true }),
       ]);
     },
   },
   {
-    id: "avery",
+    id: "hush",
     family: "portfolio",
-    name: "Avery",
+    name: "Hush",
     tagline: "Legacy classic, bookish and calm",
     desc: "Legacy classic template. Serif type and quiet spacing from the original template line, classic blocks only.",
     palette: "ivory",
@@ -1114,7 +1114,7 @@ const LEGACY_TEMPLATES: TemplateDef[] = [
     headerStyle: "center",
     pages: () => {
       const c: TplConfig = {
-        hue: 50, studio: "Avery Studio", voiceHeading: "A quiet record of loud days", voiceSub: "Wedding photography for book lovers and old souls.", galleryStyle: "masonry",
+        hue: 50, studio: "Hush Studio", voiceHeading: "A quiet record of loud days", voiceSub: "Wedding photography for book lovers and old souls.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "Photographs that read like chapters",
           aboutBody: "I think of a wedding gallery as a book you will still be reading at eighty.\n\nChapters, pauses, and all the small print of the day, kept.",
@@ -1123,7 +1123,7 @@ const LEGACY_TEMPLATES: TemplateDef[] = [
         },
       };
       return legacyPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1200, hue: c.hue, label: "Avery", variant: "photo" }), imageAlt: "Bride reading a letter by window light", kicker: "Wedding photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Open the book", buttonLink: "/portfolio", height: "tall", align: "center", overlay: true }),
+        b("hero", { image: ph({ w: 2000, h: 1200, hue: c.hue, label: "Hush", variant: "photo" }), imageAlt: "Bride reading a letter by window light", kicker: "Wedding photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Open the book", buttonLink: "/portfolio", height: "tall", align: "center", overlay: true }),
         b("galleryMasonry", { images: imgs(c.hue, "photo", ["Chapter one", "The letter", "Interlude", "The feast", "Chapter nine", "Epilogue"]), cols: "3" }),
         b("quote", { quote: "Our album is the best book we own, and we own thousands.", attribution: "Helen & David" }),
         b("cta", { heading: "Your chapter starts with a note", body: "", buttonLabel: "Write to the studio", buttonLink: "/contact", tinted: true }),
@@ -1131,9 +1131,9 @@ const LEGACY_TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "edward",
+    id: "tuxedo",
     family: "business",
-    name: "Edward",
+    name: "Tuxedo",
     tagline: "Legacy classic, formal and plain",
     desc: "Legacy classic template. A formal, text-forward layout from the original template line, classic blocks only.",
     palette: "slate",
@@ -1141,16 +1141,16 @@ const LEGACY_TEMPLATES: TemplateDef[] = [
     headerStyle: "left",
     pages: () => {
       const c: TplConfig = {
-        hue: 210, studio: "Edward & Co.", voiceHeading: "Photography, properly done", voiceSub: "Weddings, portraits and corporate work, delivered on time.", galleryStyle: "grid",
+        hue: 210, studio: "Tuxedo & Co.", voiceHeading: "Photography, properly done", voiceSub: "Weddings, portraits and corporate work, delivered on time.", galleryStyle: "grid",
         copy: {
           aboutHeading: "Established standards, kept daily",
-          aboutBody: "Edward & Co. has photographed this city's weddings and boardrooms for two decades.\n\nThe standards are old fashioned: early, prepared, polite, and excellent.",
+          aboutBody: "Tuxedo & Co. has photographed this city's weddings and boardrooms for two decades.\n\nThe standards are old fashioned: early, prepared, polite, and excellent.",
           experienceIntro: "A proven process, unchanged because it works.",
           pricingIntro: "Published rates for weddings, portraits and corporate days.",
         },
       };
       return legacyPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1150, hue: c.hue, label: "Edward", variant: "photo" }), imageAlt: "Formal wedding portrait in a hall", kicker: "Est. 2004", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "View the portfolio", buttonLink: "/portfolio", height: "medium", align: "left", overlay: true }),
+        b("hero", { image: ph({ w: 2000, h: 1150, hue: c.hue, label: "Tuxedo", variant: "photo" }), imageAlt: "Formal wedding portrait in a hall", kicker: "Est. 2004", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "View the portfolio", buttonLink: "/portfolio", height: "medium", align: "left", overlay: true }),
         b("stats", { items: [{ value: "20", label: "Years established" }, { value: "900+", label: "Weddings delivered" }, { value: "14 days", label: "Standard delivery" }] }),
         b("galleryGrid", { images: imgs(c.hue, "photo", ["The hall", "The portrait", "The address", "The dance", "The party", "The send off"]), cols: "3", gap: true }),
         b("cta", { heading: "Appointments available this month", body: "", buttonLabel: "Enquire", buttonLink: "/contact", tinted: true }),
@@ -1158,9 +1158,9 @@ const LEGACY_TEMPLATES: TemplateDef[] = [
     },
   },
   {
-    id: "montreal",
+    id: "bulletin",
     family: "business",
-    name: "Montreal",
+    name: "Bulletin",
     tagline: "Legacy classic, bilingual city studio",
     desc: "Legacy classic template. A stacked-header city layout from the original template line, classic blocks only.",
     palette: "dove",
@@ -1168,7 +1168,7 @@ const LEGACY_TEMPLATES: TemplateDef[] = [
     headerStyle: "stacked",
     pages: () => {
       const c: TplConfig = {
-        hue: 260, studio: "Studio Montreal", voiceHeading: "Deux langues, une vision", voiceSub: "Wedding and portrait photography, en français et en anglais.", galleryStyle: "masonry",
+        hue: 260, studio: "Studio Bulletin", voiceHeading: "Deux langues, une vision", voiceSub: "Wedding and portrait photography, en français et en anglais.", galleryStyle: "masonry",
         copy: {
           aboutHeading: "A city studio with two mother tongues",
           aboutBody: "Montreal weddings mix everything: languages, traditions, grandmothers. We photograph the mix with love.\n\nService entièrement bilingue, du premier courriel à l'album final.",
@@ -1177,7 +1177,7 @@ const LEGACY_TEMPLATES: TemplateDef[] = [
         },
       };
       return legacyPages(c, [
-        b("hero", { image: ph({ w: 2000, h: 1200, hue: c.hue, label: "Montreal", variant: "photo" }), imageAlt: "Couple in the old port at dusk", kicker: "Photographie · Photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Voir le portfolio", buttonLink: "/portfolio", height: "tall", align: "center", overlay: true }),
+        b("hero", { image: ph({ w: 2000, h: 1200, hue: c.hue, label: "Bulletin", variant: "photo" }), imageAlt: "Couple in the old port at dusk", kicker: "Photographie · Photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Voir le portfolio", buttonLink: "/portfolio", height: "tall", align: "center", overlay: true }),
         b("galleryMasonry", { images: imgs(c.hue, "photo", ["Vieux-Port", "La cérémonie", "Rue Sainte-Catherine", "La fête", "Les familles", "Minuit"]), cols: "3" }),
         b("testimonials", { cols: "2", items: [
           { quote: "Elle a photographié nos deux familles comme une seule. Merci, merci.", name: "Sophie & Karim", detail: "Mariage, Montréal" },
@@ -1191,9 +1191,9 @@ const LEGACY_TEMPLATES: TemplateDef[] = [
 
 TEMPLATES.push(...LEGACY_TEMPLATES);
 
-// GLE-222: count parity with Pixieset — 54 website templates in the same four
+// GLE-222: 54 website templates in four
 // categories (Business 15 / Portfolios 18 / One page 9 / Classic 12), carrying
-// Pixieset's template names. Built on the same shared page builders.
+// Pixora's own template names. Built on the same shared page builders.
 function mkTpl(
   id: string,
   name: string,
@@ -1273,44 +1273,44 @@ function mkOnePage(
 }
 
 const PARITY_TEMPLATES: TemplateDef[] = [
-  // Business +3 new (Esther moved here from Portfolio) -> 15
-  mkTpl("otis", "Otis", "business", "Clean studio polish, service first", "A tidy business layout: services and pricing up front, work right behind.", "dove", "humanist", "center", 200, "A studio that runs on time", "Weddings, portraits and events, booked without the back and forth."),
-  mkTpl("noah", "Noah", "business", "Warm, plainspoken, booking led", "Friendly service pages with clear packages and an easy first step.", "oat", "bookish", "left", 36, "Photography without the fuss", "Clear packages, honest prices, and a gallery you will actually share."),
-  mkTpl("skye2", "Skye II", "business", "Airy second-generation studio site", "The refreshed Skye line for studios: light pages, services and proof in balance.", "sky", "airy", "center", 205, "Light pages, serious work", "A bright studio site that puts booking one click from every page."),
-  // Portfolios +1 (Kyoto; Esther moved out) -> 18
-  mkTpl("kyoto", "Kyoto", "portfolio", "Quiet, spare, image led", "Minimal pages and generous white space. The work carries every page.", "paper", "whisper", "minimal", 150, "Quiet photographs, loudly felt", "Weddings and portraits composed like still life.", "masonry"),
-  // One page +8 (with Savannah, formerly Solo) -> 9
-  mkOnePage("blanche", "Blanche", "Bright one-pager, gallery first", "A single scrolling page in bright tones: work, about, pricing, booking.", "paper", "modern", "center", 45, "Everything on one page", "Work, prices and an open date. Scroll and you are booked."),
-  mkOnePage("fraser", "Fraser", "Rugged one-pager for outdoor work", "One page built for elopements and outdoor stories.", "sage", "nordic", "left", 110, "One page, wild places", "Elopements and outdoor weddings, told on a single scroll."),
-  mkOnePage("essa", "Essa", "Soft one-pager, portrait led", "A gentle single page for portrait and family studios.", "blush", "romance", "center", 350, "Portraits on one soft page", "Families, newborns and portraits, all in one scroll."),
-  mkOnePage("tisa", "Tisa", "Compact one-pager, bold type", "A compact scrolling page with poster type and a tight gallery.", "citrus", "poster", "left", 55, "Small page, big type", "One page that says it all before the fold."),
-  mkOnePage("thames", "Thames", "Classic one-pager, river calm", "A calm single page with classic serif and a slow gallery.", "slate", "classicserif", "center", 210, "One calm page", "Weddings and portraits at an unhurried pace."),
-  mkOnePage("colorado", "Colorado", "Mountain one-pager", "A single page for mountain weddings and high-country stories.", "desert", "vintage", "left", 25, "High country, one page", "Mountain weddings and elopements on a single scroll."),
-  mkOnePage("murray", "Murray", "Editorial one-pager", "A broadsheet-feel single page: headlines, work, prices, booking.", "paper", "broadsheet", "left", 0, "The one-page broadsheet", "Editorial weddings, set like a front page."),
-  mkOnePage("nile", "Nile", "Warm one-pager, golden tones", "A golden single page for warm-light photographers.", "honey", "heirloom", "center", 40, "Golden light, one page", "Warm weddings and portraits on a single scrolling page."),
-  // Classic +12 -> 12
-  mkTpl("skye-classic", "Skye", "classic", "The original airy classic", "The first-generation Skye: light, simple, gallery forward.", "sky", "airy", "center", 205, "The classic, kept light", "Simple pages and a gallery that breathes."),
-  mkTpl("montreal-classic", "Montreal", "classic", "Bilingual-feel classic line", "A classic layout with editorial manners and a strict grid.", "paper", "gazette", "left", 220, "Classic, with manners", "Weddings shot like editorials, delivered like clockwork."),
-  mkTpl("milo", "Milo", "classic", "Friendly classic for families", "A warm classic page set for family and newborn studios.", "oat", "humanist", "center", 30, "The family classic", "Families and newborns, photographed warmly since day one."),
-  mkTpl("nordik", "Nordik", "classic", "Northern classic, spare and cool", "Cool tones and spare pages in the northern classic style.", "slate", "nordic", "minimal", 200, "Spare, cool, classic", "Minimal weddings in northern light."),
-  mkTpl("stanley", "Stanley", "classic", "Sturdy classic, traditional", "A traditional page set: portrait first, everything in its place.", "linen", "letterpress", "left", 20, "Traditional, done right", "Classic wedding photography with nothing left to chance."),
-  mkTpl("sierra", "Sierra", "classic", "Classic for outdoor romantics", "A classic layout tuned for outdoor and mountain work.", "sage", "vintage", "center", 95, "A classic for the outdoors", "Mountain light, classic pages."),
-  mkTpl("hudson", "Hudson", "classic", "Urban classic, river-city polish", "A polished classic for city weddings and venues.", "dove", "geometric", "left", 215, "City classic", "Urban weddings with a classic finish."),
-  mkTpl("canvas-classic", "Canvas", "classic", "The painterly classic", "Soft classic pages that treat every frame like a canvas.", "ivory", "elegant", "center", 40, "Every frame a canvas", "Painterly weddings on classic pages."),
-  mkTpl("edward-classic", "Edward", "classic", "Formal classic, black tie", "A formal classic line for black-tie weddings and galas.", "noir", "didone", "center", 260, "Black tie, classic form", "Formal weddings photographed with ceremony."),
-  mkTpl("seville", "Seville", "classic", "Warm southern classic", "Sun-warmed classic pages for southern and destination work.", "terracotta", "romance", "center", 15, "Warm southern classic", "Sunlit weddings, classic delivery."),
-  mkTpl("avery-classic", "Avery", "classic", "Gentle classic, portrait warm", "A gentle classic page set for portraits and small weddings.", "rose", "whisper", "center", 340, "The gentle classic", "Portraits and small weddings, softly told.", "masonry"),
-  mkTpl("west", "West", "classic", "Western classic, open range", "A classic layout for ranch, desert and open-range stories.", "desert", "handwritten", "left", 28, "Open range classic", "Western weddings under big skies."),
+  // Business (15 in total)
+  mkTpl("clockwork", "Clockwork", "business", "Clean studio polish, service first", "A tidy business layout: services and pricing up front, work right behind.", "dove", "humanist", "center", 200, "A studio that runs on time", "Weddings, portraits and events, booked without the back and forth."),
+  mkTpl("hearth", "Hearth", "business", "Warm, plainspoken, booking led", "Friendly service pages with clear packages and an easy first step.", "oat", "bookish", "left", 36, "Photography without the fuss", "Clear packages, honest prices, and a gallery you will actually share."),
+  mkTpl("horizon-ii", "Horizon II", "business", "Airy second-generation studio site", "The refreshed Horizon line for studios: light pages, services and proof in balance.", "sky", "airy", "center", 205, "Light pages, serious work", "A bright studio site that puts booking one click from every page."),
+  // Portfolios (18 in total)
+  mkTpl("stillframe", "Still Frame", "portfolio", "Quiet, spare, image led", "Minimal pages and generous white space. The work carries every page.", "paper", "whisper", "minimal", 150, "Quiet photographs, loudly felt", "Weddings and portraits composed like still life.", "masonry"),
+  // One page (9 in total, with Reel)
+  mkOnePage("sunlit", "Sunlit", "Bright one-pager, gallery first", "A single scrolling page in bright tones: work, about, pricing, booking.", "paper", "modern", "center", 45, "Everything on one page", "Work, prices and an open date. Scroll and you are booked."),
+  mkOnePage("trailhead", "Trailhead", "Rugged one-pager for outdoor work", "One page built for elopements and outdoor stories.", "sage", "nordic", "left", 110, "One page, wild places", "Elopements and outdoor weddings, told on a single scroll."),
+  mkOnePage("softfocus", "Soft Focus", "Soft one-pager, portrait led", "A gentle single page for portrait and family studios.", "blush", "romance", "center", 350, "Portraits on one soft page", "Families, newborns and portraits, all in one scroll."),
+  mkOnePage("marquee", "Marquee", "Compact one-pager, bold type", "A compact scrolling page with poster type and a tight gallery.", "citrus", "poster", "left", 55, "Small page, big type", "One page that says it all before the fold."),
+  mkOnePage("current", "Current", "Classic one-pager, river calm", "A calm single page with classic serif and a slow gallery.", "slate", "classicserif", "center", 210, "One calm page", "Weddings and portraits at an unhurried pace."),
+  mkOnePage("altitude", "Altitude", "Mountain one-pager", "A single page for mountain weddings and high-country stories.", "desert", "vintage", "left", 25, "High country, one page", "Mountain weddings and elopements on a single scroll."),
+  mkOnePage("frontpage", "Front Page", "Editorial one-pager", "A broadsheet-feel single page: headlines, work, prices, booking.", "paper", "broadsheet", "left", 0, "The one-page broadsheet", "Editorial weddings, set like a front page."),
+  mkOnePage("goldenhour", "Golden Hour", "Warm one-pager, golden tones", "A golden single page for warm-light photographers.", "honey", "heirloom", "center", 40, "Golden light, one page", "Warm weddings and portraits on a single scrolling page."),
+  // Classic (12 in total)
+  mkTpl("skyline", "Skyline", "classic", "The original airy classic", "The first Horizon: light, simple, gallery forward.", "sky", "airy", "center", 205, "The classic, kept light", "Simple pages and a gallery that breathes."),
+  mkTpl("dispatch", "Dispatch", "classic", "Bilingual-feel classic line", "A classic layout with editorial manners and a strict grid.", "paper", "gazette", "left", 220, "Classic, with manners", "Weddings shot like editorials, delivered like clockwork."),
+  mkTpl("kin", "Kin", "classic", "Friendly classic for families", "A warm classic page set for family and newborn studios.", "oat", "humanist", "center", 30, "The family classic", "Families and newborns, photographed warmly since day one."),
+  mkTpl("boreal", "Boreal", "classic", "Northern classic, spare and cool", "Cool tones and spare pages in the northern classic style.", "slate", "nordic", "minimal", 200, "Spare, cool, classic", "Minimal weddings in northern light."),
+  mkTpl("heritage", "Heritage", "classic", "Sturdy classic, traditional", "A traditional page set: portrait first, everything in its place.", "linen", "letterpress", "left", 20, "Traditional, done right", "Classic wedding photography with nothing left to chance."),
+  mkTpl("ridge", "Ridge", "classic", "Classic for outdoor romantics", "A classic layout tuned for outdoor and mountain work.", "sage", "vintage", "center", 95, "A classic for the outdoors", "Mountain light, classic pages."),
+  mkTpl("skyrise", "Skyrise", "classic", "Urban classic, river-city polish", "A polished classic for city weddings and venues.", "dove", "geometric", "left", 215, "City classic", "Urban weddings with a classic finish."),
+  mkTpl("brushwork", "Brushwork", "classic", "The painterly classic", "Soft classic pages that treat every frame like a canvas.", "ivory", "elegant", "center", 40, "Every frame a canvas", "Painterly weddings on classic pages."),
+  mkTpl("blacktie", "Black Tie", "classic", "Formal classic, black tie", "A formal classic line for black-tie weddings and galas.", "noir", "didone", "center", 260, "Black tie, classic form", "Formal weddings photographed with ceremony."),
+  mkTpl("siesta", "Siesta", "classic", "Warm southern classic", "Sun-warmed classic pages for southern and destination work.", "terracotta", "romance", "center", 15, "Warm southern classic", "Sunlit weddings, classic delivery."),
+  mkTpl("tender", "Tender", "classic", "Gentle classic, portrait warm", "A gentle classic page set for portraits and small weddings.", "rose", "whisper", "center", 340, "The gentle classic", "Portraits and small weddings, softly told.", "masonry"),
+  mkTpl("prairie", "Prairie", "classic", "Western classic, open range", "A classic layout for ranch, desert and open-range stories.", "desert", "handwritten", "left", 28, "Open range classic", "Western weddings under big skies."),
 ];
 
 TEMPLATES.push(...PARITY_TEMPLATES);
 
 // GLE-197: Four flagship styles, structurally distinct:
-// Berlin = full-height hero + strict no-gap grid
-// Vienna = tall centered hero + masonry gallery
-// Onyx = dark slideshow hero + masonry gallery
-// Solo = one-page anchored layout
-export const FLAGSHIP_STYLE_IDS = ["berlin", "vienna", "onyx", "solo"] as const;
+// Shutter = full-height hero + strict no-gap grid
+// Lumen = tall centered hero + masonry gallery
+// Halide = dark slideshow hero + masonry gallery
+// Reel = one-page anchored layout
+export const FLAGSHIP_STYLE_IDS = ["shutter", "lumen", "halide", "reel"] as const;
 
 export const templateById = (id: string) => TEMPLATES.find((t) => t.id === id);
 

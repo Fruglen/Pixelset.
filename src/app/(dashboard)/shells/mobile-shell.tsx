@@ -18,8 +18,8 @@ import {
 } from "@/components/icons";
 
 // GLE-218: Mobile Gallery App shell (inventory §7). Top bar with the PIXORA
-// wordmark, the "Mobile Gallery App" product switcher (yellow icon, as in
-// Pixieset), help, bell and avatar, then the Apps / Settings content tabs.
+// wordmark, the "Mobile Gallery App" product switcher (yellow icon),
+// help, bell and avatar, then the Apps / Settings content tabs.
 
 const PRODUCTS = [
   { id: "dashboard", label: "Dashboard", href: "/dashboard", icon: DashboardIcon },

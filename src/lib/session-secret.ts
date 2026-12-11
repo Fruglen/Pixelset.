@@ -4,7 +4,7 @@ import { randomBytes, timingSafeEqual } from "crypto";
 // access, site gates, OAuth state). Production refuses to run on a missing or
 // publicly known secret, because anyone could then forge those cookies.
 
-const DEV_FALLBACK = "pixelset-dev-secret";
+const DEV_FALLBACK = "pixora-dev-secret";
 
 function resolveSecret(): string {
   const configured = process.env.SESSION_SECRET;

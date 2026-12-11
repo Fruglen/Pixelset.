@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { runAutomations, TRIGGERS } from "@/lib/automations";
 import AutomationsClient from "./automations-client";
@@ -6,7 +6,7 @@ import AutomationsClient from "./automations-client";
 export const dynamic = "force-dynamic";
 
 export default async function AutomationsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
 
   // Lazy evaluation on page load (no cron in this stack), same pattern as
   // scheduled contract sends. Each automation fires at most once per target.

@@ -32,7 +32,7 @@ function money(cents: number) {
   return `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
-// GLE-216: the old single Payments page is split across the Pixieset sub-nav.
+// GLE-216: Old single Payments page is split across the sub-nav.
 // view "report" = Reports (Payment Summary + income report); view "links" = Payment Links.
 export function PaymentsClient({
   rows,

@@ -1,11 +1,11 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import PriceSheetsClient from "./price-sheets-client";
 
 export const dynamic = "force-dynamic";
 
 export default async function PriceSheetsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const [sheets, collections] = await Promise.all([
     db.priceSheet.findMany({
       where: { userId: user.id },

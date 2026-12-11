@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { absoluteUrl } from "@/lib/mailer";
 import AlbumsClient from "./albums-client";
@@ -6,7 +6,7 @@ import AlbumsClient from "./albums-client";
 export const dynamic = "force-dynamic";
 
 export default async function AlbumsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const [designs, products, orders] = await Promise.all([
     db.albumDesign.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" } }),
     db.product.findMany({

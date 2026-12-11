@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import ListsPanel from "./lists-panel";
 
 export const dynamic = "force-dynamic";
 
-// GLE-219: Pixieset's Activities sub-nav. Each view filters the existing
+// GLE-219: the Activities sub-nav. Each view filters the existing
 // activity data by type; Order / Store Activity read the collection's orders.
 const VIEWS = [
   {
@@ -79,7 +79,7 @@ export default async function ActivitiesTab({
   params: { id: string };
   searchParams: { view?: string };
 }) {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const collection = await db.collection.findFirst({
     where: { id: params.id, userId: user.id },
   });

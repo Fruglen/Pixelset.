@@ -1,8 +1,9 @@
 // Phase 5B: subdomains and custom domains for websites.
-// - Free subdomain: <slug>.<SITE_ROOT_DOMAIN> (default mypixelset.com).
+// - Free subdomain: <slug>.<SITE_ROOT_DOMAIN> (default mypixora.com).
 // - Custom domain: the photographer points a CNAME at SITE_CNAME_TARGET (or,
 //   for an apex domain, an A record at SITE_A_RECORD) and/or adds the TXT
-//   record _pixelset.<domain> = pixelset-verify=<token>. A real DNS lookup
+//   record _pixora.<domain> = pixora-verify=<token> (the older _pixelset /
+//   pixelset-verify record is still accepted). A real DNS lookup
 //   verifies it; only VERIFIED domains are routed by the middleware.
 // - TLS certificates are issued by the host in front of the app (see
 //   docs/WEBSITE-DOMAINS.md, Caddy on-demand TLS asks /api/site/tls-ask).
@@ -10,7 +11,7 @@ import { promises as dns } from "dns";
 import { randomBytes } from "crypto";
 
 export function siteRootDomain(): string {
-  return (process.env.SITE_ROOT_DOMAIN || "mypixelset.com").toLowerCase();
+  return (process.env.SITE_ROOT_DOMAIN || "mypixora.com").toLowerCase();
 }
 export function cnameTarget(): string {
   return (process.env.SITE_CNAME_TARGET || `sites.${siteRootDomain()}`).toLowerCase();
@@ -67,13 +68,14 @@ export async function checkDomainDns(domain: string, token: string): Promise<Dns
   const [cname, a, txtRaw] = await Promise.all([
     safe(() => dns.resolveCname(domain), [] as string[]),
     safe(() => dns.resolve4(domain), [] as string[]),
+    safe(() => dns.resolveTxt(`_pixora.${domain}`), [] as string[][]),
     safe(() => dns.resolveTxt(`_pixelset.${domain}`), [] as string[][]),
-  ]);
+  ]).then(([c, a4, t1, t2]) => [c, a4, [...t1, ...t2]] as const);
   const txt = txtRaw.map((parts) => parts.join(""));
   const cnameOk = cname.some((c) => c.toLowerCase().replace(/\.$/, "") === target);
   const aTarget = aRecordTarget();
   const aOk = !!aTarget && a.includes(aTarget);
-  const txtOk = !!token && txt.includes(`pixelset-verify=${token}`);
+  const txtOk = !!token && (txt.includes(`pixora-verify=${token}`) || txt.includes(`pixelset-verify=${token}`));
   if (cnameOk || aOk || txtOk) {
     const how = cnameOk ? `CNAME points at ${target}` : aOk ? `A record points at ${aTarget}` : "TXT verification record found";
     return { verified: true, note: `Verified: ${how}.`, cname, a, txt };
@@ -82,6 +84,6 @@ export async function checkDomainDns(domain: string, token: string): Promise<Dns
   if (cname.length) note = `CNAME found (${cname.join(", ")}) but it does not point at ${target}.`;
   else if (a.length) note = `Domain resolves to ${a.join(", ")}, no CNAME to ${target}${aTarget ? ` and no A record at ${aTarget}` : ""}.`;
   else note = "No DNS records found yet. DNS changes can take up to 48 hours to spread.";
-  if (!txtOk) note += ` TXT record _pixelset.${domain} with pixelset-verify=${token} not found.`;
+  if (!txtOk) note += ` TXT record _pixora.${domain} with pixora-verify=${token} not found.`;
   return { verified: false, note, cname, a, txt };
 }

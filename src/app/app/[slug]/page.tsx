@@ -46,7 +46,7 @@ export default async function MobileAppPage({ params }: { params: { slug: string
       : undefined) ?? collection.photos[0]?.url ?? "";
   const brand = app.user.businessName || app.user.name;
 
-  // Pixieset Mobile Gallery App parity (spec E12 / capture §S4): the guest
+  // Mobile Gallery App (spec E12 / capture §S4): the guest
   // experience now lives entirely inside the app (cover -> grid -> lightbox
   // -> bottom tab bar) instead of linking out to the web gallery. Only
   // serializable data crosses into the client component.

@@ -7,7 +7,7 @@ export function CollectionTabs({ id }: { id: string }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const base = `/collections/${id}`;
-  // GLE-221: Pixieset's four tabs — Photos / Design / Settings / Activities.
+  // GLE-221: Four tabs — Photos / Design / Settings / Activities.
   // Design and Settings share the settings route; Design lands on ?view=design.
   const onSettings = pathname === `${base}/settings`;
   const designActive = onSettings && searchParams.get("view") === "design";

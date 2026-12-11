@@ -7,7 +7,7 @@ import { isStoredUrl, readStoredBytes } from "@/lib/storage";
 export const runtime = "nodejs";
 
 // Digital-download fulfillment: secure link from the order confirmation,
-// expires 7 days after purchase (Pixieset behavior).
+// Expires 7 days after purchase.
 export async function GET(_req: NextRequest, { params }: { params: { token: string } }) {
   const item = await db.orderItem.findUnique({
     where: { downloadToken: params.token },

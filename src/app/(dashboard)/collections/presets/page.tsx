@@ -1,12 +1,12 @@
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import PresetsClient from "./presets-client";
 import { GallerySubnav } from "../subnav";
 
 export const dynamic = "force-dynamic";
 
 export default async function PresetsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const presets = await db.preset.findMany({
     where: { userId: user.id },
     orderBy: { name: "asc" },

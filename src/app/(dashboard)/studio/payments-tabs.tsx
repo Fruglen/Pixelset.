@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// GLE-216: Pixieset Payments sub-nav (inventory §6e).
+// GLE-216: Payments sub-nav.
 // Invoices / Payment Links / Transactions / Payouts / Reports.
 export const PAYMENTS_TABS = [
   { href: "/studio/invoices", label: "Invoices" },

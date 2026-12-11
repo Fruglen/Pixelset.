@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
   let subdomain = "";
   try {
     const label = (typeof businessName === "string" && businessName.trim()) || name.trim();
-    const site = await createWebsiteForUser(user.id, { slug: label, templateId: "vienna", logoText: label });
+    const site = await createWebsiteForUser(user.id, { slug: label, templateId: "lumen", logoText: label });
     subdomain = site.slug;
     await db.website.update({ where: { id: site.id }, data: { templateChosen: false } });
   } catch {

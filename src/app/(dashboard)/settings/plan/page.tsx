@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ADD_ON_PRICES, PRICING } from "@/lib/pricing";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { GALLERY_TIERS, STUDIO_TIERS, WEBSITE_TIERS, parsePlan, tierLabel, tierPriceCents } from "@/lib/plans";
 import { getBillingState, stripeBillingConnected } from "@/lib/billing";
 import { PlanSwitcher } from "./plan-switcher";
@@ -10,7 +10,7 @@ import { AddOnsCard } from "./addons-card";
 export const dynamic = "force-dynamic";
 
 export default async function PlanSettingsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const plan = (await getBillingState(user.id)) ?? parsePlan(user.plan);
   const priceTable: Record<string, Record<string, { monthly: number; annual: number }>> = {
     gallery: Object.fromEntries(

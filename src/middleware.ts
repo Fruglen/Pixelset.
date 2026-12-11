@@ -14,7 +14,7 @@ type RouteAnswer = { action: "none" | "redirect" | "rewrite"; location?: string;
 function isAppHost(host: string): boolean {
   const h = host.toLowerCase();
   if (h === "localhost" || /^\d+\.\d+\.\d+\.\d+$/.test(h) || h.startsWith("[") || h.endsWith(".local")) return true;
-  const root = (process.env.SITE_ROOT_DOMAIN || "mypixelset.com").toLowerCase();
+  const root = (process.env.SITE_ROOT_DOMAIN || "mypixora.com").toLowerCase();
   if (h === root || h === `www.${root}` || h === `app.${root}`) return true;
   const extra = (process.env.APP_HOSTS || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
   return extra.includes(h);
@@ -63,7 +63,7 @@ export async function middleware(req: NextRequest) {
     const url = req.nextUrl.clone();
     url.pathname = ans.path;
     const headers = new Headers(req.headers);
-    headers.set("x-pixelset-site-host", "1");
+    headers.set("x-pixora-site-host", "1");
     return NextResponse.rewrite(url, { request: { headers } });
   }
   return NextResponse.next();

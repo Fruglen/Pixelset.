@@ -16,7 +16,7 @@ import type { Metadata } from "next";
 export const dynamic = "force-dynamic";
 
 // Final pass: the per gallery SEO toggle (Collection.seoIndexing) drives the
-// robots meta. Default in the replica is noindex until the photographer opts in.
+// robots meta. Default is noindex until the photographer opts in.
 export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const c = await db.collection.findUnique({
     where: { slug: params.slug },

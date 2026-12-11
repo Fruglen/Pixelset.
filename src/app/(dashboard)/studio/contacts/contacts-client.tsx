@@ -20,7 +20,7 @@ interface ContactRow {
   source: string;
 }
 
-// Run 3 wave C: Pixieset §6b tabs. Pixora contact states are LEAD | CLIENT;
+// Run 3 wave C: tabs. Pixora contact states are LEAD | CLIENT;
 // "Other" holds anything that is neither (none are created today).
 type StateTab = "" | "CLIENT" | "LEAD" | "OTHER";
 
@@ -222,7 +222,7 @@ export function ContactsClient({
         </div>
       )}
 
-      {/* Run 3 wave C: Contact Forms (Pixieset §6b), backed by the lead forms. */}
+      {/* Run 3 wave C: Contact Forms, backed by the lead forms. */}
       <section className="pt-4">
         <div className="flex items-center justify-between gap-3 mb-3">
           <h2 className="text-lg font-medium text-neutral-900">Contact Forms</h2>

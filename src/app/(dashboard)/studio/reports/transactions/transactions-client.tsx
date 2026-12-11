@@ -31,7 +31,7 @@ const RANGES = [
 const TABS = ["All", "Payments", "Refunds", "Disputes"] as const;
 type Tab = (typeof TABS)[number];
 
-// GLE-216: Pixieset Transactions view (inventory §6e) over the manual-rails ledger.
+// GLE-216: Transactions view over the manual-rails ledger.
 export function TransactionsClient({ rows }: { rows: Row[] }) {
   const [range, setRange] = useState("all");
   const [tab, setTab] = useState<Tab>("All");

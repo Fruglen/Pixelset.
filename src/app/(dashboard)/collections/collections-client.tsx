@@ -9,8 +9,8 @@ import type { DashKey } from "@/lib/dashboard-i18n";
 import { GalleryToolbar } from "./gallery-toolbar";
 import { COLLECTION_SORTS, type CollectionSort } from "@/lib/gallery-prefs";
 
-// GLE-201: Collections page matching Pixieset exactly.
-// - Empty state: centered "Get Started", "Create beautiful photo collections in 3 steps",
+// GLE-201: Collections page.
+// - Empty state: centered "Get Started", "Your first gallery is three steps away",
 //   green button, hero visual with layered gallery mockups
 // - List state: title + "New Collection" button, filter bar, collection cards
 
@@ -34,7 +34,7 @@ type CollectionItem = {
 
 type FolderItem = { id: string; name: string; slug: string | null; isPublic: boolean };
 
-// Run 3 wave C (C1): Pixieset filter chips. Draft = DRAFT, Published = PUBLISHED,
+// Run 3 wave C (C1): filter chips. Draft = DRAFT, Published = PUBLISHED,
 // Expired = expiresAt in the past (any status), Unlisted = PRERELEASE (Pixora's
 // not-publicly-listed state). A collection can count in Published and Expired.
 type Chip = "all" | "draft" | "published" | "expired" | "unlisted";
@@ -170,7 +170,7 @@ export default function CollectionsClient({
     setBusy(false);
   }
 
-  // Empty state: Pixieset-style hero
+  // Empty state: hero with a sample-photos start
   if (collections.length === 0) {
     return (
       <div>
@@ -179,7 +179,7 @@ export default function CollectionsClient({
         <div className="text-center py-12">
           <p className="text-sm text-neutral-400 uppercase tracking-wide mb-3">Get Started</p>
           <h2 className="text-2xl font-medium text-neutral-800 mb-6">
-            Create beautiful photo collections in 3 steps
+            Your first gallery is three steps away
           </h2>
           <button onClick={createWithSamples} disabled={busy} className="btn-primary mb-10">
             {busy ? "Creating..." : "Get Started with Sample Photos"}
@@ -242,7 +242,7 @@ export default function CollectionsClient({
         }
       />
 
-      {/* Filter chips with counts (Pixieset §3a) */}
+      {/* Filter chips with counts */}
       <div className="flex flex-wrap gap-2 mb-6">
         {CHIPS.map((c) => (
           <button

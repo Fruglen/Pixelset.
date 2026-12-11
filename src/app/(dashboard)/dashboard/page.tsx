@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import { getDashT } from "@/lib/dashboard-lang";
 import { calcTotals, parseItems } from "@/lib/studio";
@@ -15,7 +15,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-// GLE-198, GLE-199: Suite home dashboard matching Pixieset exactly.
+// GLE-198, GLE-199: Suite home dashboard.
 // - Top bar only (no sidebar) — handled by shell-provider
 // - "Welcome, {Business Name}" greeting (sans-serif, medium weight)
 // - PRODUCTS label + 6 product columns with circular icons and sub-links
@@ -24,7 +24,7 @@ export const dynamic = "force-dynamic";
 // - QUICK LINKS panel (Your Profile, Account, Billing, Refer a Friend)
 // - MORE FROM PIXORA promo card
 
-// Product icons as circular two-tone SVGs (matches Pixieset style)
+// Product icons as circular two-tone SVGs
 function ProductIconGallery({ className }: { className?: string }) {
   return (
     <div className={`rounded-full bg-teal-100 flex items-center justify-center ${className}`}>
@@ -168,7 +168,7 @@ function DocIcon({ className }: { className?: string }) {
 }
 
 export default async function SuiteHomeDashboard() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const { t } = await getDashT();
 
   // Fetch data for the dashboard

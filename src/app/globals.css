@@ -362,7 +362,7 @@ input[type="range"] {
   to { opacity: 1; transform: none; }
 }
 .gallery-cover-anim { animation: galleryCoverIn 0.9s ease-out both; }
-/* GLE-227 (E1): Pixieset cover title fades in a few seconds after load, title only. */
+/* GLE-227 (E1): cover title fades in a few seconds after load, title only. */
 @keyframes galleryTitleIn {
   from { opacity: 0; }
   to { opacity: 1; }

@@ -99,7 +99,7 @@ export function DesignClient({ current, templates, palettes, fontThemes, headerS
     <div className="space-y-10">
       {note ? <p className="text-sm text-emerald-700">{note}</p> : null}
 
-      {/* Run 3 wave C: Pixieset §4b header — current template + options. */}
+      {/* Run 3 wave C: header — current template + options. */}
       <section className="grid md:grid-cols-[minmax(0,320px)_1fr] gap-6 items-start">
         <div className="card overflow-hidden">
           <div className="px-4 pt-3 pb-2">

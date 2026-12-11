@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import GiftCardsClient from "./gift-cards-client";
 import { DiscountsSubnav } from "../discounts-subnav";
@@ -6,7 +6,7 @@ import { DiscountsSubnav } from "../discounts-subnav";
 export const dynamic = "force-dynamic";
 
 export default async function GiftCardsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const cards = await db.giftCard.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" } });
   return (
     <>

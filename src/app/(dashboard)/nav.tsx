@@ -110,7 +110,7 @@ export function productFor(pathname: string): ProductNav | null {
   return PRODUCTS.find((p) => p.match.some((m) => pathname === m || pathname.startsWith(`${m}/`))) ?? null;
 }
 
-const NAV_EVENT = "pixelset:nav";
+const NAV_EVENT = "pixora:nav";
 
 const NAV: { href: string; label: DashKey; icon: IconType }[] = [
   { href: "/dashboard", label: "nav_dashboard", icon: DashboardIcon },

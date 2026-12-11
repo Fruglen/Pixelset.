@@ -20,7 +20,7 @@ export default async function ContactsPage() {
       include: { _count: { select: { bookings: true, invoices: true, notes: true } } },
       orderBy: { name: "asc" },
     }),
-    // Run 3 wave C: Contact Forms section (Pixieset §6b) lists the lead forms.
+    // Run 3 wave C: Contact Forms section lists the lead forms.
     db.leadForm.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" }, select: { id: true, name: true, submissions: true, active: true } }),
   ]);
 

@@ -1,6 +1,6 @@
 // GLE-190: Starter contract library of professional photography contracts.
-// Run 3 wave D: General Photography Contract + Print Release added to match
-// Pixieset's Studio Templates > Contracts starters.
+// Run 3 wave D: General Photography Contract + Print Release added to the
+// Studio Templates > Contracts starters.
 // Each uses smart field tokens rendered by renderSmartFields() from studio.ts.
 
 export interface StarterContractTemplate {

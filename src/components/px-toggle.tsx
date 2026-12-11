@@ -1,6 +1,6 @@
 "use client";
 
-// Run 3 wave A: Pixieset-style on/off switch (teal when on).
+// Run 3 wave A: on/off switch (teal when on).
 export function PxToggle({
   checked,
   onChange,

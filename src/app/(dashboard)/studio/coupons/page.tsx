@@ -1,11 +1,11 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import BookingCouponsClient from "./booking-coupons-client";
 
 export const dynamic = "force-dynamic";
 
 export default async function BookingCouponsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const [coupons, sessionTypes] = await Promise.all([
     db.bookingCoupon.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" } }),
     db.sessionType.findMany({ where: { userId: user.id }, orderBy: { name: "asc" }, select: { id: true, name: true } }),

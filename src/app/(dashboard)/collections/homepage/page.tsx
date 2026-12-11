@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { getStudioProfile } from "@/lib/studio";
 import { isExpired } from "@/lib/utils";
 import { HOME_COLLECTION_SELECT, homeCollection } from "@/lib/gallery-home";
@@ -7,11 +7,11 @@ import HomepageClient from "./homepage-client";
 
 export const dynamic = "force-dynamic";
 
-// GLE-204 / GLE-214: Gallery Homepage editor (Pixieset §3f): Preview /
+// GLE-204 / GLE-214: Gallery Homepage editor: Preview /
 // Publish Changes, left panel Cover / Collections / About / Contact / Footer,
 // live preview on the right rendered by the same view as the public /gh page.
 export default async function HomepagePage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const [collections, profile] = await Promise.all([
     db.collection.findMany({
       where: { userId: user.id, deletedAt: null },

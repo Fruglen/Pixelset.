@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { CollectionTabs } from "./tabs";
 import PublishButton from "./publish-button";
 import ShareButton from "./share-button";
@@ -17,7 +17,7 @@ export default async function CollectionLayout({
   children: React.ReactNode;
   params: { id: string };
 }) {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   await processExpiryReminders(user.id).catch(() => []);
   const collection = await db.collection.findFirst({
     where: { id: params.id, userId: user.id },
@@ -32,7 +32,7 @@ export default async function CollectionLayout({
   const statusLabel =
     collection.status === "PRERELEASE" ? "Pre-release" : collection.status.toLowerCase();
   const expired = collection.expiresAt && collection.expiresAt < new Date();
-  // GLE-221: Pixieset header carries the cover thumbnail next to the title.
+  // GLE-221: header carries the cover thumbnail next to the title.
   let coverThumb: string | null = collection.coverImageUrl || null;
   if (!coverThumb && collection.coverPhotoId) {
     const coverPhoto = await db.photo.findUnique({

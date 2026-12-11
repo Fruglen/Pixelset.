@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { TIMEZONES } from "@/lib/utils";
 import { WATERMARK_POSITIONS } from "@/lib/watermark";
 import GallerySettingsClient from "./gallery-client";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // Phase 5B: account level Client Gallery settings: the photographer's timezone
 // (galleries expire at 11:59 pm in it) and the watermark designer.
 export default async function GallerySettingsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   return (
     <>
     <GallerySettingsClient

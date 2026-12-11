@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import SheetEditor from "./sheet-editor";
 import { parseFrames } from "@/lib/store-rates";
@@ -7,7 +7,7 @@ import { parseFrames } from "@/lib/store-rates";
 export const dynamic = "force-dynamic";
 
 export default async function PriceSheetEditorPage({ params }: { params: { id: string } }) {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const sheet = await db.priceSheet.findFirst({
     where: { id: params.id, userId: user.id },
     include: {

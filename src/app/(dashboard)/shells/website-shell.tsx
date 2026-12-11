@@ -17,7 +17,7 @@ import {
   SettingsIcon,
 } from "@/components/icons";
 
-// Website shell: Pixieset-style builder chrome.
+// Website shell: builder chrome.
 // When no website exists: template gallery entry.
 // When website exists: builder with left panel (Pages/Design/Settings) + canvas.
 // Product switcher in header, Publish button top-right.

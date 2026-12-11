@@ -13,7 +13,7 @@ export async function PATCH(req: NextRequest) {
 
   // Payment configuration is Owner-only (team-role enforcement).
   const paymentKeys = [
-    "pixelsetPaymentsConnected", "stripeConnected", "paypalConnected", "manualEnabled",
+    "pixoraPaymentsConnected", "stripeConnected", "paypalConnected", "manualEnabled",
     "showStripe", "showPaypal", "showManual", "stripeAccount", "paypalEmail", "manualInstructions",
   ];
   if (paymentKeys.some((k) => k in body)) {
@@ -35,7 +35,7 @@ export async function PATCH(req: NextRequest) {
   ];
   for (const k of strings) if (typeof body[k] === "string") data[k] = body[k].trim();
   const bools = [
-    "pixelsetPaymentsConnected",
+    "pixoraPaymentsConnected",
     "stripeConnected",
     "paypalConnected",
     "manualEnabled",

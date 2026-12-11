@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import CampaignListClient from "./campaign-list-client";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 // GLE-210: Client Gallery > Tools > Marketing > Email Campaigns. Lists the
 // account's real campaigns (the same Campaign records Studio > Campaigns uses).
 export default async function EmailCampaignsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const campaigns = await db.campaign.findMany({
     where: { userId: user.id },
     orderBy: { updatedAt: "desc" },

@@ -10,7 +10,7 @@ import { ChevronDownIcon, DashboardIcon, GalleryIcon, WebsiteIcon, StoreIcon, St
 
 // Suite home shell: top bar only, no sidebar.
 // Product switcher in the top bar: "Dashboard" with dropdown to all products.
-// Matches Pixieset's accounts.pixieset.com dashboard layout exactly.
+// Suite shell: the account-wide dashboard layout.
 
 const PRODUCTS = [
   { id: "gallery", label: "Client Gallery", href: "/collections", icon: GalleryIcon },

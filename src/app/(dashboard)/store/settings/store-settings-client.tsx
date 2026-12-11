@@ -96,7 +96,7 @@ export default function StoreSettingsClient({
       <div>
         <h1 className="text-2xl font-semibold text-neutral-900">Store Settings</h1>
       </div>
-      {/* Run 3 wave C: honest status banner in place of Pixieset's "test mode" one.
+      {/* Run 3 wave C: honest status banner in place of the "test mode" one.
           Pixora takes manual payments only, so say exactly that. */}
       <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
         Your store takes manual payments. Orders stay Awaiting payment until you mark them paid, then digital downloads are

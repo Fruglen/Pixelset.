@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
   return new NextResponse(Readable.toWeb(stream as unknown as Readable) as unknown as ReadableStream, {
     headers: {
       "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="pixelset-account-${includeFiles ? "full" : "data"}-${stamp}.zip"`,
+      "Content-Disposition": `attachment; filename="pixora-account-${includeFiles ? "full" : "data"}-${stamp}.zip"`,
       "Cache-Control": "no-store",
     },
   });

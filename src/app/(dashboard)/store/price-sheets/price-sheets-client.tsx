@@ -124,7 +124,7 @@ export function CreatePriceSheetForm({ onCancel }: { onCancel: () => void }) {
               <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Wedding Store" required autoFocus />
             </div>
             <div>
-              <label className="label">Fulfillment (cannot be changed later, Pixieset-style)</label>
+              <label className="label">Fulfillment (cannot be changed later)</label>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"

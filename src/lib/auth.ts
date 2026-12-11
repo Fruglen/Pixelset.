@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { db } from "./db";
 // GLE-123 (M1): loaded here so any signed-in route fails loudly in production
@@ -63,6 +64,15 @@ export async function destroySession() {
     await db.session.deleteMany({ where: { token: { in: stored } } });
   }
   cookies().delete(SESSION_COOKIE);
+}
+
+/** For dashboard pages: the signed-in user, or a redirect to sign in.
+ * Pages render alongside their layout, so they can't rely on the layout's
+ * redirect having run first. */
+export async function requirePageUser() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  return user;
 }
 
 export async function getCurrentUser() {

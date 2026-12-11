@@ -5,7 +5,7 @@ import DownloadAllForm from "./download-form";
 
 export const dynamic = "force-dynamic";
 
-// GLE-232 (E10): Pixieset bulk download is a separate PAGE (opened in a new
+// GLE-232 (E10): bulk download is a separate PAGE (opened in a new
 // tab from the gallery header), not an in-page dialog: "DOWNLOAD PHOTOS",
 // an email field (used to notify when the files are ready) and the download
 // PIN, then a black NEXT button. NEXT hands off to the existing emailed

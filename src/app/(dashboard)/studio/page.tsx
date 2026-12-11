@@ -12,7 +12,7 @@ import { formatDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-// GLE-208: Studio Manager Home — Pixieset style
+// GLE-208: Studio Manager Home
 // Payments summary list, recent projects, upcoming sessions, recent invoices, recent documents.
 // NO setup checklist on home (moved to Settings).
 

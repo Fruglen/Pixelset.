@@ -21,7 +21,7 @@ import {
 // Sidebar header: product icon + "Studio Manager" switcher, help, bell, avatar.
 // Nav: Home, Projects, Contacts, Inbox, Documents, Sessions, Payments, Bookings.
 // Prominent "+ Create" menu at the top.
-// Matches Pixieset's studio.pixieset.com layout exactly.
+// Studio Manager shell: left sidebar with the studio sections.
 
 const PRODUCTS = [
   { id: "dashboard", label: "Dashboard", href: "/dashboard", icon: DashboardIcon },
@@ -41,7 +41,7 @@ const STUDIO_NAV = [
   { href: "/studio/inbox", label: "Inbox", icon: InboxIcon },
 ];
 
-// Documents submenu (Pixieset §6g). Invoices live under Payments (§6e).
+// Documents submenu. Invoices live under Payments (§6e).
 const STUDIO_DOCUMENTS = [
   { href: "/studio/contracts", label: "Contracts" },
   { href: "/studio/questionnaires", label: "Questionnaires" },
@@ -56,7 +56,7 @@ const STUDIO_NAV_BOTTOM: { href: string; label: string; icon: (p: { className?: 
   { href: "/studio/calendar", label: "Bookings", icon: BookingsIcon },
 ];
 
-// GLE-216: Templates (Pixieset §6h), TOOLS grouping, after Documents.
+// GLE-216: Templates, TOOLS grouping, after Documents.
 const STUDIO_TEMPLATES = { href: "/studio/templates", label: "Templates" };
 
 const STUDIO_SETTINGS = [

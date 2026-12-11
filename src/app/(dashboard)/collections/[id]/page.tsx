@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import PhotosClient from "./photos-client";
 import { resendConnected } from "@/lib/mailer";
 
 export const dynamic = "force-dynamic";
 
 export default async function PhotosTab({ params }: { params: { id: string } }) {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const collection = await db.collection.findFirst({
     where: { id: params.id, userId: user.id },
     include: {

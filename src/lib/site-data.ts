@@ -7,7 +7,7 @@ import { sitePaletteById, siteFontById, spacingById, buttonShapeById, arrowById 
 import { resolveSiteFonts } from "./fonts";
 
 export const DRAFT_COOKIE = "pxs_site_draft";
-export const HOST_ROUTED_HEADER = "x-pixelset-site-host";
+export const HOST_ROUTED_HEADER = "x-pixora-site-host";
 
 // Load a public site. Visitors (and the owner by default) see the PUBLISHED
 // snapshot; the owner sees the draft when draft preview is switched on.

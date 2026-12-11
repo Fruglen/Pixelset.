@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-// GLE-221: Pixieset's "Share" header button — copies the public gallery link.
+// GLE-221: the "Share" header button — copies the public gallery link.
 export default function ShareButton({ slug }: { slug: string }) {
   const [copied, setCopied] = useState(false);
   async function share() {

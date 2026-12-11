@@ -11,7 +11,7 @@ interface Profile {
   businessAddress: string;
   taxId: string;
   defaultTaxRate: number;
-  pixelsetPaymentsConnected: boolean;
+  pixoraPaymentsConnected: boolean;
   stripeConnected: boolean;
   stripeAccount: string;
   paypalConnected: boolean;
@@ -266,13 +266,13 @@ export function StudioSettings({
               </p>
             </div>
             <button
-              className={profile.pixelsetPaymentsConnected ? "btn-secondary" : "btn-primary"}
-              onClick={() => patch({ pixelsetPaymentsConnected: !profile.pixelsetPaymentsConnected })}
+              className={profile.pixoraPaymentsConnected ? "btn-secondary" : "btn-primary"}
+              onClick={() => patch({ pixoraPaymentsConnected: !profile.pixoraPaymentsConnected })}
             >
-              {profile.pixelsetPaymentsConnected ? "Disconnect" : "Set up"}
+              {profile.pixoraPaymentsConnected ? "Disconnect" : "Set up"}
             </button>
           </div>
-          {profile.pixelsetPaymentsConnected && processors?.stripe ? (
+          {profile.pixoraPaymentsConnected && processors?.stripe ? (
             <p className="text-xs text-emerald-600 mt-2">
               Connected. Card, Apple Pay, Google Pay, Link, Affirm and Klarna run through Stripe Checkout on pay pages.
             </p>

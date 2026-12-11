@@ -319,7 +319,7 @@ View the activity here: {{gallery_link}}`,
   }
 );
 
-/** Client Gallery > Settings > Email Templates, in Pixieset order. */
+/** Client Gallery > Settings > Email Templates. */
 export const GALLERY_EMAIL_TEMPLATE_ROWS: { key: string; label: string }[] = [
   { key: "GALLERY_READY", label: "Collection Published" },
   { key: "GALLERY_EXPIRY", label: "Collection Expiration Reminder" },

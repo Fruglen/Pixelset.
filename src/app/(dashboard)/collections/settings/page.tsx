@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { cnameTarget } from "@/lib/site-domains";
 import { galleryDomainToken } from "@/lib/gallery-domain";
@@ -19,7 +19,7 @@ import { readNotificationPrefs } from "@/lib/account-prefs";
 
 export const dynamic = "force-dynamic";
 
-// Run 3 wave A (GLE-211): Client Gallery > Settings as Pixieset's six tabs,
+// Run 3 wave A (GLE-211): Client Gallery > Settings as the six tabs,
 // each its own view, linkable via ?tab=.
 const TABS = [
   { id: "branding", label: "Branding" },
@@ -32,7 +32,7 @@ const TABS = [
 type TabId = (typeof TABS)[number]["id"];
 
 export default async function ClientGallerySettingsPage({ searchParams }: { searchParams: { tab?: string } }) {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const tab: TabId = (TABS.find((t) => t.id === searchParams.tab)?.id ?? "branding") as TabId;
   const limits = GALLERY_LIMITS[parsePlan(user.plan).gallery];
 
@@ -120,7 +120,7 @@ export default async function ClientGallerySettingsPage({ searchParams }: { sear
             timezones={TIMEZONES.includes(user.timezone) ? TIMEZONES : [user.timezone, ...TIMEZONES]}
             presets={[]}
             collections={[]}
-            domainHelp={{ cname: cnameTarget(), txtName: `_pixelset.${domainName}`, txtValue: `pixelset-verify=${token}` }}
+            domainHelp={{ cname: cnameTarget(), txtName: `_pixora.${domainName}`, txtValue: `pixora-verify=${token}` }}
             domainAllowed={limits.customDomain}
           />
           <PreviewQualitySection initial={{ previewSize: user.previewSize, previewQuality: user.previewQuality }} />

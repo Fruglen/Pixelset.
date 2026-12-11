@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { fmtMoney } from "@/lib/studio";
 import { syncStatus } from "@/lib/accounting";
@@ -28,7 +28,7 @@ function dayKey(d: Date): string {
 }
 
 export default async function ReportsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
 
   const [collections, activities, installments, orders, bookings, favorites] = await Promise.all([
     db.collection.findMany({

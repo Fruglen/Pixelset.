@@ -91,7 +91,7 @@ function DomainCard({ initialDomain, info }: { initialDomain: string; info: Doma
                 ) : (
                   <tr className="border-t border-neutral-100"><td className="p-2">CNAME</td><td className="p-2 font-mono">{domain.split(".")[0]}</td><td className="p-2 font-mono">{state.cnameTarget}</td></tr>
                 )}
-                <tr className="border-t border-neutral-100"><td className="p-2">TXT</td><td className="p-2 font-mono">_pixelset</td><td className="p-2 font-mono break-all">pixelset-verify={state.token}</td></tr>
+                <tr className="border-t border-neutral-100"><td className="p-2">TXT</td><td className="p-2 font-mono">_pixora</td><td className="p-2 font-mono break-all">pixora-verify={state.token}</td></tr>
               </tbody>
             </table>
             <p className="text-xs text-neutral-400 mt-2">

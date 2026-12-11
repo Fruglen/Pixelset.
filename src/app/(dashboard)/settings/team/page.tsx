@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { effectiveRole, PERMISSION_LABELS, roleHas, ROLES } from "@/lib/team";
 import TeamClient from "./team-client";
@@ -6,7 +6,7 @@ import TeamClient from "./team-client";
 export const dynamic = "force-dynamic";
 
 export default async function TeamSettingsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const members = await db.teamMember.findMany({ where: { userId: user.id }, orderBy: { createdAt: "asc" } });
 
   return (

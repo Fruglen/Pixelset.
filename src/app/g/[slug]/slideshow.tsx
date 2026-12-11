@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { GalleryPhoto } from "./gallery-view";
 
 // Fullscreen autoplay slideshow with optional music (collection setting).
-// Pixieset chrome: full-screen black, photo centred, no persistent bars —
+// Chrome: full-screen black, photo centred, no persistent bars —
 // controls fade out after ~2.5s of inactivity and return on mouse/touch.
 // Crossfades between photos every 4 seconds; Esc closes, space pauses,
 // arrows navigate.

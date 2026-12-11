@@ -20,7 +20,7 @@ type Props = {
   photos: AppPhoto[];
 };
 
-// Pixieset Mobile Gallery App guest experience (spec E12 / capture §S4):
+// Mobile Gallery App guest experience (spec E12 / capture §S4):
 // light in-app flow — cover -> 2-column grid -> white lightbox, with a
 // 4-icon bottom tab bar (home, favorites, share, account). No download,
 // buy or play controls anywhere in the app.

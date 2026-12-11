@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 type Row = { key: string; label: string; tokens: string[]; subject: string; body: string; customized: boolean };
 type Custom = { id: string; name: string; subject: string; body: string };
 
-// GLE-211: Settings > Email Templates. The eight Client Gallery templates in
-// Pixieset order (stored via the existing /api/email-templates), plus the
+// GLE-211: Settings > Email Templates. The eight Client Gallery templates
+// (stored via the existing /api/email-templates), plus the
 // photographer's own templates ("+ Add Template", GalleryEmailTemplate).
 export function EmailTemplatesTab({ rows, custom }: { rows: Row[]; custom: Custom[] }) {
   const router = useRouter();

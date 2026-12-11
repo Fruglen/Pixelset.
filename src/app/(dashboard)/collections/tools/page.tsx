@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { headers } from "next/headers";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { GallerySubnav } from "../subnav";
 import { ApiTokenCard } from "./api-token-card";
 
@@ -16,7 +16,7 @@ function siteOrigin() {
 
 // Phase 5B platform: the Client Gallery dashboard's Tools page.
 export default async function GalleryToolsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const tools = [
     { title: "Watermark designer", body: "Design the watermark rendered into gallery previews.", href: "/collections/settings?tab=watermark", cta: "Open designer" },
     { title: "Collection presets", body: "Save design, privacy, download and store settings and apply them to new collections.", href: "/collections/settings?tab=presets", cta: "Manage presets" },

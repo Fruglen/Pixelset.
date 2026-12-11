@@ -94,7 +94,7 @@ export default function SettingsClient({
 }) {
   const router = useRouter();
   const [c, setC] = useState(collection);
-  // GLE-219: Pixieset's left sub-nav, one view per section group.
+  // GLE-219: Left sub-nav, one view per section group.
   // GLE-221: "design" is not a sub-nav entry — it is the Design tab.
   const [view, setView] = useState<SettingsView>(initialView ?? "general");
   const [clearPassword, setClearPassword] = useState(false);
@@ -379,7 +379,7 @@ export default function SettingsClient({
       </Section>
       )}
 
-      {/* Design — GLE-221: its own tab, like Pixieset (Cover/Typography/Color/Grid) */}
+      {/* Design — GLE-221: its own tab (Cover/Typography/Color/Grid) */}
       {view === "design" && (
       <Section title="Design">
         <p className="label">Cover style</p>

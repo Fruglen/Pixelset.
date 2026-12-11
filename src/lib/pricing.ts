@@ -1,6 +1,6 @@
-// Pixieset-style plan ladders (display only, every feature is unlocked in this
-// replica regardless of plan). Prices mirror Pixieset's published Nov-2026
-// ladders: annual per-month / monthly.
+// Plan ladders (display only, every feature is unlocked in this build
+// regardless of plan). These prices are placeholders until Pixora's own
+// prices are set: annual per-month / monthly.
 
 export interface Plan {
   name: string;

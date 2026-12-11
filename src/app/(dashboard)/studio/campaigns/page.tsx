@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { campaignAllowance } from "@/lib/plans";
 import { resendConnected } from "@/lib/mailer";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 // Fix batch 2026-11-20: email campaign builder.
 export default async function CampaignsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const [campaigns, allowance, collections, optIns, contacts] = await Promise.all([
     db.campaign.findMany({
       where: { userId: user.id },

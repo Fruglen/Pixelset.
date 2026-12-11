@@ -16,7 +16,7 @@ import {
   HelpIcon,
 } from "@/components/icons";
 
-// Store shell: tabs-only layout (no sidebar), matches Pixieset's older store UI.
+// Store shell: tabs-only layout (no sidebar).
 // Header row with product switcher, then tabs below.
 // Tabs: Get Started / Orders / Customers / Products / Taxes / Shipping / Coupons / Settings.
 
@@ -30,7 +30,7 @@ const PRODUCTS = [
   { id: "editor", label: "Photo Editor", href: "/editor", icon: EditorIcon },
 ];
 
-// Store tabs matching Pixieset
+// Store tabs
 const STORE_TABS = [
   { href: "/store", label: "Get Started", exact: true },
   { href: "/store/orders", label: "Orders" },

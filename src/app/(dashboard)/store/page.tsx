@@ -1,14 +1,14 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getStoreProfile } from "@/lib/store";
 import GetStartedClient from "./get-started-client";
 
 export const dynamic = "force-dynamic";
 
-// GLE-215: Store Get Started, Pixieset's two-card composition
+// GLE-215: Store Get Started, the two-card composition
 // ("Launch your Store in 2 easy steps"). Setup progress only drives card state.
 export default async function StoreGetStartedPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const profile = await getStoreProfile(user.id);
 
   const productCount = await db.product.count({ where: { priceSheet: { userId: user.id } } });

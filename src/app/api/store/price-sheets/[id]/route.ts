@@ -18,7 +18,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const body = await req.json();
   const data: Record<string, unknown> = {};
   if (typeof body.name === "string" && body.name.trim()) data.name = body.name.trim();
-  // Pixieset: the lab cannot be changed on an existing price sheet, fulfillment is fixed after creation.
+  // The lab cannot be changed on an existing price sheet, fulfillment is fixed after creation.
   await db.priceSheet.update({ where: { id: sheet.id }, data });
   return NextResponse.json({ ok: true });
 }

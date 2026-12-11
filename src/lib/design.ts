@@ -1,73 +1,73 @@
-// Design vocabulary for client galleries (mirrors Pixieset's Design tab:
+// Design vocabulary for client galleries (the Design tab:
 // Cover / Typography / Color / Grid).
 
 export const COVER_STYLES = [
-  // GLE-223: the 13 Pixieset cover styles, in Pixieset's picker order, with
-  // Pixieset's names. Ids are stable storage keys (banner=Center, etc.).
-  { id: "banner", name: "Center", desc: "Centered title over a full-height cover photo" },
-  { id: "heading", name: "Joy", desc: "Title block on top, photo below" },
-  { id: "album", name: "Left", desc: "Title panel on the left, photo on the right" },
-  { id: "novel", name: "Novel", desc: "Centered title over the photo" },
-  { id: "vintage", name: "Vintage", desc: "Framed photo card on the palette, title and date below" },
-  { id: "frame", name: "Frame", desc: "Inset border around the cover" },
-  { id: "stripe", name: "Stripe", desc: "Split panel, title beside the photo" },
-  { id: "divider", name: "Divider", desc: "Centered title with rule lines" },
-  { id: "journal", name: "Journal", desc: "Photo on top, title block below" },
-  { id: "studio", name: "Stamp", desc: "Photo card stamped on the palette, centered title above" },
-  { id: "marco", name: "Outline", desc: "Full-bleed with a thin inner outline, title bottom center" },
-  { id: "classic", name: "Classic", desc: "Full-bleed cover, title bottom left" },
-  { id: "none", name: "None", desc: "No cover, straight to the grid" },
+  // GLE-223: the 13 cover styles, with
+  // Pixora's own names. Ids are stable storage keys.
+  { id: "banner", name: "Spotlight", desc: "Centered title over a full-height cover photo" },
+  { id: "heading", name: "Headline", desc: "Title block on top, photo below" },
+  { id: "album", name: "Side Panel", desc: "Title panel on the left, photo on the right" },
+  { id: "novel", name: "Overlay", desc: "Centered title over the photo" },
+  { id: "vintage", name: "Postcard", desc: "Framed photo card on the palette, title and date below" },
+  { id: "frame", name: "Matted", desc: "Inset border around the cover" },
+  { id: "stripe", name: "Split", desc: "Split panel, title beside the photo" },
+  { id: "divider", name: "Ruled", desc: "Centered title with rule lines" },
+  { id: "journal", name: "Caption", desc: "Photo on top, title block below" },
+  { id: "studio", name: "Print", desc: "Photo card stamped on the palette, centered title above" },
+  { id: "marco", name: "Keyline", desc: "Full-bleed with a thin inner outline, title bottom center" },
+  { id: "classic", name: "Corner", desc: "Full-bleed cover, title bottom left" },
+  { id: "none", name: "No cover", desc: "No cover, straight to the grid" },
 ] as const;
 
 export const FONT_PAIRINGS = [
   {
     id: "modern",
-    name: "Sans",
+    name: "Clean Sans",
     display: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
     body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
   },
   {
     id: "editorial",
-    name: "Serif",
+    name: "Book Serif",
     display: "'EB Garamond', Georgia, serif",
     body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
   },
   {
     id: "airy",
-    name: "Modern",
+    name: "Light Sans",
     display: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
     body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
   },
   {
     id: "elegant",
-    name: "Timeless",
+    name: "High Contrast",
     display: "'Bodoni Moda', 'EB Garamond', serif",
     body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
   },
   {
     id: "classicserif",
-    name: "Bold",
+    name: "All Serif",
     display: "'EB Garamond', Georgia, serif",
     body: "'EB Garamond', Georgia, serif",
   },
   {
     id: "mono",
-    name: "Subtle",
+    name: "Typewriter",
     display: "'Courier New', Courier, monospace",
     body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
   },
 ] as const;
 
 export const PALETTES = [
-  { id: "paper", name: "Light", bg: "#ffffff", text: "#1c1c1c", accent: "#111111", muted: "#f5f3f0" },
-  { id: "ivory", name: "Gold", bg: "#faf7f0", text: "#2b2620", accent: "#a08c5b", muted: "#f1ece1" },
-  { id: "blush", name: "Blush", bg: "#fbf4f2", text: "#3a2e2c", accent: "#c08478", muted: "#f4e7e3" },
-  { id: "dusk", name: "Terracotta", bg: "#faf3ee", text: "#3a2a22", accent: "#c96f4a", muted: "#f1e2d8" },
-  { id: "sand", name: "Sand", bg: "#f6f1e8", text: "#3d3528", accent: "#b5906b", muted: "#ede5d6" },
-  { id: "sage", name: "Olive", bg: "#f3f5f1", text: "#2c332c", accent: "#71806a", muted: "#e6ebe3" },
-  { id: "slate", name: "Agave", bg: "#eef0f2", text: "#272b30", accent: "#5a6672", muted: "#e2e5e9" },
-  { id: "ocean", name: "Sea", bg: "#f2f5f7", text: "#243038", accent: "#4e7187", muted: "#e4ebef" },
-  { id: "noir", name: "Dark", bg: "#121212", text: "#f2f2f2", accent: "#c9a96a", muted: "#1f1f1f" },
+  { id: "paper", name: "Bright", bg: "#ffffff", text: "#1c1c1c", accent: "#111111", muted: "#f5f3f0" },
+  { id: "ivory", name: "Champagne", bg: "#faf7f0", text: "#2b2620", accent: "#a08c5b", muted: "#f1ece1" },
+  { id: "blush", name: "Petal", bg: "#fbf4f2", text: "#3a2e2c", accent: "#c08478", muted: "#f4e7e3" },
+  { id: "dusk", name: "Sunbaked", bg: "#faf3ee", text: "#3a2a22", accent: "#c96f4a", muted: "#f1e2d8" },
+  { id: "sand", name: "Dune", bg: "#f6f1e8", text: "#3d3528", accent: "#b5906b", muted: "#ede5d6" },
+  { id: "sage", name: "Grove", bg: "#f3f5f1", text: "#2c332c", accent: "#71806a", muted: "#e6ebe3" },
+  { id: "slate", name: "Stone", bg: "#eef0f2", text: "#272b30", accent: "#5a6672", muted: "#e2e5e9" },
+  { id: "ocean", name: "Mist", bg: "#f2f5f7", text: "#243038", accent: "#4e7187", muted: "#e4ebef" },
+  { id: "noir", name: "Night", bg: "#121212", text: "#f2f2f2", accent: "#c9a96a", muted: "#1f1f1f" },
 ] as const;
 
 export const GRID_STYLES = [

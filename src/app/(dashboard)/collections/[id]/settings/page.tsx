@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import SettingsClient from "./settings-client";
 import AccessGroupsSection from "./access-groups";
 import { dateInZone } from "@/lib/utils";
@@ -15,7 +15,7 @@ export default async function SettingsTab({
   params: { id: string };
   searchParams?: { view?: string };
 }) {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const collection = await db.collection.findFirst({
     where: { id: params.id, userId: user.id },
     include: {

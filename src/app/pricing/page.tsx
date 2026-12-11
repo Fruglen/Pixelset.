@@ -7,7 +7,7 @@ export const metadata = {
   description: "Simple pricing for Client Gallery, Website, Studio Manager and the full Pixora Suite.",
 };
 
-// Public Pixieset-style pricing pages, display only; in this replica every
+// Public pricing pages, display only; in this build every
 // feature is unlocked regardless of plan.
 export default function PricingPage() {
   return (

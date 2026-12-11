@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getStoreProfile } from "@/lib/store";
 import { formatStoreMoney } from "@/lib/store-rates";
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function StoreCustomersPage({ searchParams }: { searchParams: { q?: string } }) {
   const q = (searchParams.q ?? "").trim().toLowerCase();
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const profile = await getStoreProfile(user.id);
   const fmtMoney = (c: number) => formatStoreMoney(c, profile.currency);
 

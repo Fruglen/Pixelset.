@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import AppDetailClient from "./app-detail-client";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // GLE-218: Mobile Gallery App detail (inventory §7b): Photos / Design / App Settings.
 export default async function MobileAppDetailPage({ params, searchParams }: { params: { id: string }; searchParams?: { tab?: string } }) {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const app = await db.mobileApp.findFirst({
     where: { id: params.id, userId: user.id },
     include: {

@@ -458,9 +458,9 @@ model Website {
   id              String   @id @default(cuid())
   userId          String   @unique
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // free subdomain: rendered at /site/[slug] (yourname.mypixelset.com style)
+  // free subdomain: rendered at /site/[slug] (yourname.mypixora.com style)
   slug            String   @unique
-  template        String   @default("vienna")
+  template        String   @default("lumen")
   palette         String   @default("ivory")
   fontTheme       String   @default("editorial")
   headerStyle     String   @default("left") // left | center | stacked | minimal
@@ -605,7 +605,7 @@ model StudioProfile {
   defaultTaxRate  Float  @default(0)
 
   // payments (mock connect states + display toggles for client-facing pay pages)
-  pixelsetPaymentsConnected Boolean @default(false)
+  pixoraPaymentsConnected Boolean @default(false)
   stripeConnected           Boolean @default(false)
   stripeAccount             String  @default("")
   paypalConnected           Boolean @default(false)
@@ -1047,7 +1047,7 @@ model StoreProfile {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   whiteLabelPackaging Boolean @default(false)
-  // Run 3 wave D: Pixieset Store Settings residual sections
+  // Run 3 wave D: Store Settings residual sections
   orderDelayHours Int     @default(6)
   maintainMarkup  Boolean @default(true)
   rounding        String  @default(".00") // .00 | .50 | .99 (markup-derived prices)

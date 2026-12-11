@@ -11,7 +11,7 @@ const TABS: TemplateTab[] = ["contracts", "invoices", "questionnaires", "quotes"
 // GLE-216: Studio Manager > Templates (inventory §6h). A unified index over the
 // existing template data; every row opens the existing editor and
 // "+ New Template" opens the existing create flow for the active tab.
-// Invoices and quotes have no template model yet, so they show Pixieset's empty states.
+// Invoices and quotes have no template model yet, so they show the empty states.
 export default async function StudioTemplatesPage({ searchParams }: { searchParams: { tab?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");

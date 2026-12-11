@@ -20,7 +20,7 @@ type App = {
   clients: AppClient[];
 };
 
-// GLE-218: Mobile Gallery Apps list (inventory §7a) with the Pixieset style
+// GLE-218: Mobile Gallery Apps list with the
 // "CREATE NEW APP" dialog (§7c). Apps are built from a client gallery in
 // Pixora, so the dialog also asks which gallery to use.
 export default function MobileAppsClient({

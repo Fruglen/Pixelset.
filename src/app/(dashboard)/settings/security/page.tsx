@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { getCurrentSession, getCurrentUser } from "@/lib/auth";
+import { getCurrentSession, requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { planFor } from "@/lib/plans";
 import { clientIp } from "@/lib/ip-guard";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 // at sign-in while a Volume plan is active), unlimited login sessions and
 // no bandwidth restrictions (both already true for every account here).
 export default async function SecuritySettingsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const plan = await planFor(user.id);
   const currentSession = await getCurrentSession();
   const sessions = await db.session.findMany({

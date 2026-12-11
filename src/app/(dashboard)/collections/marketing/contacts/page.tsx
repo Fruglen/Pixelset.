@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import ContactsListClient from "./contacts-list-client";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 // GLE-210: Marketing > Contacts, from the studio contacts (the same records
 // campaigns send to).
 export default async function MarketingContactsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const contacts = await db.contact.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: "desc" },

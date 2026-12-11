@@ -49,7 +49,7 @@ export function CreateWebsite({
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
   const [category, setCategory] = useState<string>("all");
-  const [templateId, setTemplateId] = useState(templates[1]?.id ?? templates[0]?.id ?? "vienna");
+  const [templateId, setTemplateId] = useState(templates[1]?.id ?? templates[0]?.id ?? "lumen");
   const [name, setName] = useState(defaultName);
   const [slug, setSlug] = useState("");
   const [busy, setBusy] = useState(false);
@@ -166,7 +166,7 @@ export function CreateWebsite({
                     value={slug}
                     onChange={(e) => setSlug(e.target.value)}
                   />
-                  <span className="text-sm text-neutral-500 whitespace-nowrap">.mypixelset.com</span>
+                  <span className="text-sm text-neutral-500 whitespace-nowrap">.mypixora.com</span>
                 </div>
                 <p className="text-xs text-neutral-400 mt-1">You can add a custom domain later in Settings.</p>
               </div>

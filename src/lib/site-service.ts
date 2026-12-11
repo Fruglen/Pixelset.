@@ -5,7 +5,7 @@ import { publishSite } from "./site-publish";
 
 // Create a website for a user from a template bundle.
 export async function createWebsiteForUser(userId: string, opts: { slug: string; templateId: string; logoText: string }) {
-  const template = templateById(opts.templateId) ?? templateById("vienna")!;
+  const template = templateById(opts.templateId) ?? templateById("lumen")!;
 
   let slug = slugify(opts.slug) || "studio";
   let candidate = slug;

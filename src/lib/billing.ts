@@ -14,7 +14,7 @@ import {
 // ---------------------------------------------------------------------------
 // Night build (Pricing lane): subscription billing for plans and add-ons.
 //
-// Researched behaviour (Pixieset): subscriptions auto renew, plan changes are
+// Researched behaviour: subscriptions auto renew, plan changes are
 // prorated, cancellations are NOT refunded and paid access runs to the end of
 // the paid period, after which the account drops to the Free plans.
 //
@@ -161,10 +161,10 @@ async function stripeForm(
 
 /** Find or create the single Stripe product that carries plan prices. */
 async function stripeProductId(b: BillingState): Promise<string> {
-  const found = await stripeForm("products/search", { query: "name:'Pixelset Plans'" }, "GET");
+  const found = await stripeForm("products/search", { query: "name:'Pixora Plans'" }, "GET");
   const data = (found.data as Record<string, unknown>[] | undefined) ?? [];
   if (data.length && typeof data[0].id === "string") return data[0].id;
-  const created = await stripeForm("products", { name: "Pixelset Plans", description: "Pixelset plan subscription" });
+  const created = await stripeForm("products", { name: "Pixora Plans", description: "Pixora plan subscription" });
   return created.id as string;
 }
 
@@ -425,7 +425,7 @@ export async function setAddOn(
 // ---------------------------------------------------------------------------
 // Studio Manager Volume plan (researched $48/$64/$96 a month billed
 // annually). Confers the IP allowlist and, per the research, unlimited
-// login sessions and no bandwidth restrictions; Pixelset never meters
+// login sessions and no bandwidth restrictions; Pixora never meters
 // sessions or bandwidth for anyone, so the allowlist is the working part.
 // Simulated while billing is parked.
 // ---------------------------------------------------------------------------

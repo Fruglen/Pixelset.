@@ -1,12 +1,12 @@
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import StarredClient from "./starred-client";
 
 export const dynamic = "force-dynamic";
 
 // GLE-203 / GLE-213: Starred — tabs Collections / Photos (?tab=photos).
 export default async function StarredPage({ searchParams }: { searchParams: { tab?: string } }) {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const tab = searchParams.tab === "photos" ? "photos" : "collections";
 
   const [collections, photos] = await Promise.all([

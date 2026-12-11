@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getStoreProfile } from "@/lib/store";
 import TaxesClient from "./taxes-client";
@@ -6,7 +6,7 @@ import TaxesClient from "./taxes-client";
 export const dynamic = "force-dynamic";
 
 export default async function StoreTaxesPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const profile = await getStoreProfile(user.id);
   const rates = await db.taxRate.findMany({ where: { userId: user.id }, orderBy: [{ country: "asc" }, { region: "asc" }] });
   return (

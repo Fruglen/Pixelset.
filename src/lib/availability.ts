@@ -216,7 +216,7 @@ export async function isSlotOpen(type: SlotType, startsAt: Date, excludeBookingI
 export function generateMeetingLink(seed: string): string {
   const rand = Math.random().toString(36).slice(2, 8);
   const clean = seed.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30) || "session";
-  return `https://meet.jit.si/pixelset-${clean}-${rand}`;
+  return `https://meet.jit.si/pixora-${clean}-${rand}`;
 }
 
 export const LOCATION_TYPES = [

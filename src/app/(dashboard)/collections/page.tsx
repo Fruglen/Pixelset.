@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import CollectionsClient from "./collections-client";
 import { processExpiryReminders } from "@/lib/expiry-reminders";
 import { loadGalleryDefaults } from "@/lib/gallery-prefs-server";
@@ -7,11 +7,11 @@ import { loadGalleryDefaults } from "@/lib/gallery-prefs-server";
 export const dynamic = "force-dynamic";
 
 // GLE-201: Collections page in the new gallery shell.
-// Empty state: Pixieset-style "Create beautiful photo collections in 3 steps"
+// Empty state: "Your first gallery is three steps away"
 // List state: filter bar + cards
 
 export default async function CollectionsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   // Phase 5B: due expiry reminder emails go out lazily when the dashboard loads.
   await processExpiryReminders(user.id).catch(() => []);
   const [collections, folders, presets, favoriteLists, defaults] = await Promise.all([

@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { planFor, GALLERY_LIMITS, tierLabel } from "@/lib/plans";
 import MobileAppsClient from "./mobile-apps-client";
@@ -6,7 +6,7 @@ import MobileAppsClient from "./mobile-apps-client";
 export const dynamic = "force-dynamic";
 
 export default async function MobileAppPage({ searchParams }: { searchParams?: { new?: string } }) {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const plan = await planFor(user.id);
   const appLimit = GALLERY_LIMITS[plan.gallery].mobileApps;
   const [apps, collections, clients, contacts] = await Promise.all([

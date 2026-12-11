@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
   if (existing) return NextResponse.json({ error: "You already have a website" }, { status: 400 });
 
   const body = await req.json();
-  const templateId = typeof body.templateId === "string" && templateById(body.templateId) ? body.templateId : "vienna";
+  const templateId = typeof body.templateId === "string" && templateById(body.templateId) ? body.templateId : "lumen";
   const logoText = typeof body.logoText === "string" && body.logoText.trim() ? body.logoText.trim() : user.businessName || user.name;
   const slug = typeof body.slug === "string" && body.slug.trim() ? body.slug : logoText;
 

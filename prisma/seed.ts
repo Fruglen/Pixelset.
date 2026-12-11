@@ -421,7 +421,7 @@ async function main() {
   // ---------- Phase 2: demo website ----------
   const website = await createWebsiteForUser(user.id, {
     slug: "light-and-shadow",
-    templateId: "vienna",
+    templateId: "lumen",
     logoText: "Light & Shadow Studio",
   });
   await db.website.update({
@@ -571,7 +571,7 @@ One album, three frames. That's it. The gallery stays online for a year — but 
       businessAddress: "2100 South Congress Ave, Austin, TX 78704",
       taxId: "74-1234567",
       defaultTaxRate: 8.25,
-      pixelsetPaymentsConnected: true,
+      pixoraPaymentsConnected: true,
       paypalConnected: true,
       paypalEmail: "pay@lightandshadow.studio",
       manualEnabled: true,

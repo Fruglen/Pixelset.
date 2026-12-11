@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { getStudioProfile } from "@/lib/studio";
 import MarketingSettingsClient from "./marketing-settings-client";
 
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 // existing business details (shared with Studio Manager); Website and the
 // unsubscribe message are stored on the account.
 export default async function MarketingSettingsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const profile = await getStudioProfile(user.id);
   return (
     <MarketingSettingsClient

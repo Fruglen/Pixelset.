@@ -226,7 +226,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   const [assistOff, setAssistOff] = useState(true);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
-  // GLE-227 batch (Part E): Pixieset PRINT STORE header menu, lightbox comments
+  // GLE-227 batch (Part E): PRINT STORE header menu, lightbox comments
   // toggle (comments live behind it now, not a persistent sidebar), and the
   // download dialog's auth-first step (email + PIN before size choices).
   const [storeMenuOpen, setStoreMenuOpen] = useState(false);
@@ -711,7 +711,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   const gapClass = data.gridSpacing === "large" ? "gap-6" : "gap-1";
   // GLE-149: both grid styles use column masonry so every tile keeps the
   // photo's original aspect ratio (portrait stays portrait, landscape stays landscape).
-  // GLE-229 (E3): Pixieset metrics — full-width grid, 5 columns on wide
+  // GLE-229 (E3): metrics — full-width grid, 5 columns on wide
   // screens, ~4px gutters at Regular spacing.
   const colClass = data.thumbSize === "large" ? "columns-2 md:columns-3 xl:columns-4" : "columns-2 md:columns-4 xl:columns-5";
   const embedUrl = data.coverVideoUrl ? videoEmbedUrl(data.coverVideoUrl) : "";
@@ -781,7 +781,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
       </div>
 
       {/* ---------- NAV ---------- */}
-      {/* GLE-228 (E2): Pixieset sticky header — collection title in bold black
+      {/* GLE-228 (E2): sticky header — collection title in bold black
           caps over the studio name in small grey caps; right side, in order:
           PRINT STORE menu, cart with count badge, heart, download, share,
           play. Icons only. Set tabs move to a slim row under the header. */}
@@ -998,11 +998,11 @@ export default function GalleryView({ data }: { data: GalleryData }) {
       </footer>
 
       {/* ---------- LIGHTBOX ---------- */}
-      {/* GLE-227 (E5): Pixieset lightbox — WHITE background, photo centred,
+      {/* GLE-227 (E5): lightbox — WHITE background, photo centred,
           filename centred below in small grey, back arrow top-left, controls
           top-right in order heart / download / share / play, then a solid
           black BUY PHOTO button. Thin grey edge chevrons. Pixora extras with
-          no Pixieset counterpart (comments, Play All, owner tools) stay but
+          no counterpart (comments, Play All, owner tools) stay but
           move out of the chrome: comments behind a toggle under the photo,
           owner tools as a compact row beside the back arrow. */}
       {current && (
@@ -1303,7 +1303,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
       )}
 
       {/* ---------- SHARE MODAL ---------- */}
-      {/* GLE-230 (E7): Pixieset share — centred modal, read-only link field,
+      {/* GLE-230 (E7): share — centred modal, read-only link field,
           black COPY button, grey circular channel buttons in two rows:
           Messenger, WhatsApp, Facebook, Email / X, Pinterest, Threads. */}
       {shareOpen && (
@@ -1425,7 +1425,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                 </div>
               </div>
             ) : data.pinEnabled && !viewerEmail && !dlAuthed ? (
-              // GLE-232 (E9): Pixieset single download is auth-first — a
+              // GLE-232 (E9): single download is auth-first — a
               // DOWNLOAD PHOTO sign-in (email + PIN) before any size choice.
               // The PIN is still validated server-side by /api/download.
               <form
@@ -1578,7 +1578,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
       )}
 
       {/* ---------- IDENTIFY DIALOG ---------- */}
-      {/* GLE-231 (E8): Pixieset FAVORITES dialog — fixed copy, email ONLY,
+      {/* GLE-231 (E8): FAVORITES dialog — fixed copy, email ONLY,
           black SIGN IN button. This is the gallery email-registration wall
           for favorites, comments and downloads alike. */}
       {identify.open && (
@@ -1877,7 +1877,7 @@ function Cover({ data, embedUrl }: { data: GalleryData; embedUrl: string }) {
 
   const titleBlock = (dark: boolean) => (
     <div className={dark ? "text-white" : ""}>
-      {/* GLE-227 (E1): Pixieset cover titles are uppercase sans, and the title
+      {/* GLE-227 (E1): cover titles are uppercase sans, and the title
           fades in shortly after load. */}
       <h1 className="gallery-display uppercase text-4xl md:text-6xl leading-tight gallery-title-anim">{data.name}</h1>
       {dateStr && <p className="text-sm tracking-widest uppercase mt-3 opacity-80">{dateStr}</p>}
@@ -1964,7 +1964,7 @@ function Cover({ data, embedUrl }: { data: GalleryData; embedUrl: string }) {
           <div className="relative z-10 pb-14 px-6">{titleBlock(true)}</div>
         </div>
       );
-    case "banner": // GLE-223: Pixieset "Center" — full-bleed full screen, title centered over the photo.
+    case "banner": // GLE-223: "Spotlight": full-bleed full screen, title centered over the photo.
       return (
         <div className="relative h-screen overflow-hidden flex items-center justify-center text-center">
           {media}
@@ -1975,7 +1975,7 @@ function Cover({ data, embedUrl }: { data: GalleryData; embedUrl: string }) {
           <p className="absolute bottom-5 inset-x-0 z-10 text-white/90 text-xs tracking-[0.3em] uppercase">{data.brand}</p>
         </div>
       );
-    case "album": // GLE-223: Pixieset "Left" — title panel left, photo right.
+    case "album": // GLE-223: "Side Panel": title panel left, photo right.
       return (
         <div className="grid md:grid-cols-2 min-h-[70vh]">
           <div className="flex items-center justify-center p-10 order-2 md:order-1">{titleBlock(false)}</div>
@@ -2107,7 +2107,7 @@ function GridItem({
           <span>{data.watermarkText}</span>
         </div>
       )}
-      {/* GLE-229 (E4): Pixieset hover — dark gradient at the foot with 4
+      {/* GLE-229 (E4): hover — dark gradient at the foot with 4
           CENTRED icons: cart, heart, download, share. */}
       <div
         className={`absolute inset-x-0 ${

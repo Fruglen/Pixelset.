@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { purgeExpiredCollectionTrash, purgeExpiredPhotoTrash } from "@/lib/photo-trash";
 import TrashClient from "./trash-client";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // GLE-203 / GLE-213: Trash — tabs Collections / Photos (?tab=photos).
 export default async function TrashPage({ searchParams }: { searchParams: { tab?: string } }) {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const tab = searchParams.tab === "photos" ? "photos" : "collections";
   await purgeExpiredPhotoTrash(user.id);
   await purgeExpiredCollectionTrash(user.id);

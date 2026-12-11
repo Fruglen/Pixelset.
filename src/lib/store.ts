@@ -78,7 +78,7 @@ export interface CheckoutTotals {
 
 /**
  * Compute checkout totals: coupon (percent / fixed / free shipping / free product),
- * automatic tax, gift-card application. Mirrors Pixieset's checkout order of operations.
+ * automatic tax, gift-card application. Mirrors the checkout order of operations.
  */
 export function computeCheckout(opts: {
   lines: PricedLine[];
@@ -151,7 +151,7 @@ export function newDownloadToken(): string {
 }
 
 export function downloadExpiry(): Date {
-  return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days, per Pixieset
+  return new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
 }
 
 export function giftCardCode(): string {

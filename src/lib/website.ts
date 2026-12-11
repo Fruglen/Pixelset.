@@ -1,5 +1,5 @@
 // Website design vocabulary: palettes, font themes, header styles, page set.
-// Phase 5B: 40 palettes and 40 font themes, matching Pixieset's curated sets.
+// Phase 5B: 40 palettes and 40 font themes.
 
 export const SITE_PALETTES = [
   { id: "paper", name: "Paper", bg: "#ffffff", text: "#1c1c1c", accent: "#8a7357", muted: "#f5f3f0", subtle: "#6f6a62" },
@@ -46,7 +46,7 @@ export const SITE_PALETTES = [
 
 export type SitePalette = (typeof SITE_PALETTES)[number];
 
-// Web-safe stacks only (this replica loads no external fonts).
+// Web-safe stacks only (no external fonts are loaded).
 export const SITE_FONT_THEMES = [
   { id: "editorial", name: "Editorial", display: "'EB Garamond', Georgia, serif", body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif", displayWeight: "400", displayTracking: "0", displayTransform: "none" },
   { id: "elegant", name: "Elegant", display: "'Bodoni Moda', 'EB Garamond', serif", body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif", displayWeight: "400", displayTracking: "0.01em", displayTransform: "none" },

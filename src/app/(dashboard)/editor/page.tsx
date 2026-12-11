@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { planFor, tierLabel } from "@/lib/plans";
 import { geminiConfigured } from "@/lib/gemini";
@@ -9,7 +9,7 @@ import EditorAddonWall from "./editor-addon";
 export const dynamic = "force-dynamic";
 
 export default async function EditorPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const plan = await planFor(user.id);
 
   // Night build (Photo Editor): the editor is the paid add on from the

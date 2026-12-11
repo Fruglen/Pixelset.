@@ -1,11 +1,11 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { getStoreProfile } from "@/lib/store";
 import StoreSettingsClient from "./store-settings-client";
 
 export const dynamic = "force-dynamic";
 
 export default async function StoreSettingsPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const profile = await getStoreProfile(user.id);
   return (
     <StoreSettingsClient

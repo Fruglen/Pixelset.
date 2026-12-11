@@ -59,7 +59,7 @@ export const PUSH_NOTIFICATIONS = [
 ] as const;
 
 // Run 3 wave C: Client Gallery > Settings > Preferences > Notifications
-// (Pixieset "Email On" toggles). Stored under notificationPrefs.gallery.
+// ("Email On" toggles). Stored under notificationPrefs.gallery.
 export const GALLERY_NOTIFICATIONS = [
   { key: "newOrder", label: "New Order" },
   { key: "newComment", label: "New Comment" },

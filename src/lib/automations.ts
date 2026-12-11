@@ -175,7 +175,7 @@ export const SEQUENCE_TEMPLATES: {
   },
 ];
 
-/** Phase 5B: one click preset reminder automations (Pixieset's five presets). */
+/** Phase 5B: one click preset reminder automations (the five presets). */
 export const PRESET_AUTOMATIONS: { name: string; trigger: string; conditions: AutomationCondition[]; actions: AutomationAction[] }[] = [
   { name: "Unsigned contract reminder", trigger: "CONTRACT_UNSIGNED", conditions: [{ field: "hours_since_sent", op: "gte", value: 48 }], actions: [{ type: "SEND_EMAIL", templateKey: "CONTRACT_RESEND" }] },
   { name: "Unpaid invoice reminder", trigger: "INVOICE_UNPAID", conditions: [{ field: "days_overdue", op: "gte", value: 1 }], actions: [{ type: "SEND_EMAIL", templateKey: "INVOICE_REMINDER" }] },

@@ -227,7 +227,7 @@ export async function seed(db: PrismaClient, userId: string) {
       email: "olivia.grant@example.com",
       subject: "Re: Your quote QT-0001 from Light & Shadow",
       body: "Hi! We love the Signature coverage option. Could we add the rehearsal dinner too? Thank you, Olivia",
-      meta: `Received by email · to inbox+${inboundToken}@mail.pixelset.app`,
+      meta: `Received by email · to inbox+${inboundToken}@mail.pixora.app`,
       read: false,
     },
   });

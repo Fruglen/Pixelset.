@@ -22,7 +22,7 @@ import {
 // Sidebar header: product icon + "Client Gallery" switcher, help, bell, avatar.
 // Nav: Collections, Library, Starred, Trash, Homepage, Settings; "Tools" section; Marketing.
 // Bottom: storage meter.
-// Matches Pixieset's galleries.pixieset.com layout exactly.
+// Client Gallery shell: left sidebar with the gallery sections.
 
 const PRODUCTS = [
   { id: "dashboard", label: "Dashboard", href: "/dashboard", icon: DashboardIcon },

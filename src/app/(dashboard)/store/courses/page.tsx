@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { COURSES_WAITING_REASON, coursesAvailable, listCourses, listLessons } from "@/lib/courses";
 import { fmtMoney } from "@/lib/studio";
 import { CreateCourse } from "./create-course";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 // NIGHT-SCHEMA-NEEDS.md, so until they land this page says so plainly
 // instead of faking a course list.
 export default async function CoursesPage() {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const available = coursesAvailable();
   const courses = await listCourses(user.id);
 

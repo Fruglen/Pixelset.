@@ -222,7 +222,7 @@ export function SeoClient({ siteSlug, logoText, pages: initialPages, redirects }
                 </div>
                 <div className="bg-neutral-50 rounded p-3">
                   <p className="text-[#1a0dab] text-base leading-tight">{page.seoTitle || `${page.title}, ${logoText}`}</p>
-                  <p className="text-[#006621] text-xs mt-0.5">{siteSlug}.mypixelset.com/{page.slug}</p>
+                  <p className="text-[#006621] text-xs mt-0.5">{siteSlug}.mypixora.com/{page.slug}</p>
                   <p className="text-neutral-600 text-xs mt-0.5">{page.seoDescription || "No description set, search engines will pick their own."}</p>
                 </div>
                 <button className="btn-primary" disabled={savingId === page.id} onClick={() => saveMeta(page)}>

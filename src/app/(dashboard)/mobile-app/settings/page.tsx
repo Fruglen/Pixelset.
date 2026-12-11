@@ -1,4 +1,4 @@
-import { getCurrentUser } from "@/lib/auth";
+import { requirePageUser } from "@/lib/auth";
 import { getStudioProfile } from "@/lib/studio";
 import { GALLERY_LIMITS, parsePlan } from "@/lib/plans";
 import MobileSettingsClient from "./mobile-settings-client";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // Profile reuses the account fields (business name, website) and the Studio
 // business profile (email, phone); Branding reuses the account brand logo.
 export default async function MobileAppSettingsPage({ searchParams }: { searchParams?: { tab?: string } }) {
-  const user = (await getCurrentUser())!;
+  const user = (await requirePageUser());
   const profile = await getStudioProfile(user.id);
   const limits = GALLERY_LIMITS[parsePlan(user.plan).gallery];
   return (
