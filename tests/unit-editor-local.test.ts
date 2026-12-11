@@ -101,7 +101,8 @@ test("file kinds and extension lists", () => {
 test("server RAW list covers the editor's RAW list", () => {
   for (const e of ["pef", "crw", "raw"]) assert.ok(RAW_EXTS.includes(e), e);
   for (const e of RAW_EXTENSIONS) assert.equal(mediaTypeFor(`x.${e.toUpperCase()}`, "application/octet-stream"), "RAW", e);
-  assert.equal(mediaTypeFor("x.heic", "image/heic"), "IMAGE");
+  // E05: raw HEIC is refused by the server; the upload page converts it to JPEG first.
+  assert.equal(mediaTypeFor("x.heic", "image/heic"), null);
 });
 
 test("finds JPEG spans between SOI and EOI", () => {
