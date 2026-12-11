@@ -134,6 +134,10 @@ input[type="range"] {
     font-weight: var(--brand-display-weight, 400);
     letter-spacing: var(--brand-display-tracking, normal);
   }
+  :where(.gallery-root) .gallery-display {
+    font-weight: var(--brand-display-weight, inherit);
+    letter-spacing: var(--brand-display-tracking, inherit);
+  }
   :focus-visible {
     outline: 2px solid #111111;
     outline-offset: 2px;

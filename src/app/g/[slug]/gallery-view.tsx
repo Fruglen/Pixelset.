@@ -937,8 +937,12 @@ export default function GalleryView({ data }: { data: GalleryData }) {
             title keeps readable width next to the header actions. */}
         <div className="px-4 md:px-8 flex items-center gap-3 md:gap-5 h-16">
           <div className="min-w-0">
-            <p className="font-bold uppercase tracking-wide text-[15px] leading-tight truncate text-neutral-900">{data.name}</p>
-            <p className="text-[11px] uppercase tracking-widest text-neutral-500 leading-tight truncate">{data.brand}</p>
+            <p className="font-extrabold tracking-[-0.01em] text-[16px] leading-tight truncate text-ink">{data.name}</p>
+            {/* Contact sheet meta line: studio, frame count, and the picks in red */}
+            <p className="font-mono text-[11px] uppercase tracking-frame text-neutral-500 leading-tight truncate mt-0.5" data-testid="sheet-meta">
+              {data.brand} · {photos.length} {photos.length === 1 ? "frame" : "frames"}
+              {favoritedIds.size > 0 ? <span className="text-brand-500"> · {favoritedIds.size} picked</span> : null}
+            </p>
           </div>
           <span className="flex-1" />
           {storeApi.enabled && data.store && (
