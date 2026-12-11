@@ -25,6 +25,8 @@ export default async function WebsiteBlogPage() {
         slug: p.slug,
         status: p.status,
         excerpt: p.excerpt,
+        category: p.category,
+        tags: p.tags,
         publishedAt: p.publishedAt ? p.publishedAt.toISOString() : null,
         updatedAt: p.updatedAt.toISOString(),
       }))}

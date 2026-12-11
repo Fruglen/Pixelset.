@@ -186,7 +186,7 @@ export function HeaderFooterSettings({ initial, canHideBadge }: { initial: SiteO
         </div>
       </div>
 
-      <div className="card p-4 sm:p-5">
+      <div className="card p-4 sm:p-5 scroll-mt-24" id="favicon">
         <ImageUrlField
           label="Website favicon"
           help="The small icon in the browser tab. A square PNG or SVG, at least 64 x 64 pixels, works best."

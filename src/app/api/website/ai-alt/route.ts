@@ -56,16 +56,42 @@ export async function POST(req: NextRequest) {
   const website = await db.website.findUnique({ where: { userId: user.id } });
   if (!website) return NextResponse.json({ error: "No website yet" }, { status: 404 });
   const body = await req.json().catch(() => ({}));
-  const page = await db.sitePage.findFirst({ where: { id: String(body.pageId ?? ""), websiteId: website.id } });
+  const page = await db.sitePage.findFirst({ where: { id: String(body.pageId ?? ""), websiteId: website.id, deletedAt: null } });
   if (!page) return NextResponse.json({ error: "Page not found" }, { status: 404 });
   let blocks = parseBlocks(page.blocks);
   const refs = collectImageRefs(blocks);
   const origin = req.nextUrl.origin;
 
+  // Website batch 2 (W45): save reviewed alt texts in one go,
+  // body.apply = [{ blockId, path, alt }]. Works with or without AI.
+  if (Array.isArray(body.apply)) {
+    let updated = 0;
+    for (const a of body.apply.slice(0, 200)) {
+      const ref = refs.find((r) => r.blockId === String(a?.blockId ?? "") && r.path === String(a?.path ?? ""));
+      const alt = String(a?.alt ?? "").trim().slice(0, 200);
+      if (!ref || !alt) continue;
+      blocks = setImageAlt(blocks, ref, alt);
+      updated++;
+    }
+    if (updated > 0) await db.sitePage.update({ where: { id: page.id }, data: { blocks: JSON.stringify(blocks) } });
+    return NextResponse.json({ updated, saved: true });
+  }
+
   // Bulk: every image on the page that is missing alt text.
   if (body.all === true) {
     if (!geminiConfigured()) {
-      return NextResponse.json({ aiConnected: false, updated: 0, error: "AI is not connected yet, so bulk generation is off. Single images still get a basic suggestion." }, { status: 503 });
+      // W45: without AI, return basic suggestions for review (not saved).
+      const missing = refs.filter((r) => !r.alt);
+      return NextResponse.json({
+        aiConnected: false,
+        basic: true,
+        suggestions: missing.map((r) => ({
+          blockId: r.blockId,
+          path: r.path,
+          alt: basicAltSuggestion(r.url, `${page.title} ${r.blockType.replace(/([A-Z])/g, " $1").toLowerCase()}`),
+        })),
+        note: "AI is not connected yet. Basic suggestions from file names were filled in for review; save them when they read right.",
+      });
     }
     const missing = refs.filter((r) => !r.alt).slice(0, 20);
     let updated = 0;
