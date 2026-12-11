@@ -1,4 +1,5 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { requestDevice } from "./login-alert";
 import { redirect } from "next/navigation";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { db } from "./db";
@@ -48,13 +49,21 @@ export function verifyPassword(password: string, stored: string): boolean {
 export async function createSession(userId: string, role: string = "OWNER") {
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
-  await db.session.create({ data: { token: hashSessionToken(token), userId, role, expiresAt } });
+  // P14: record the browser and network address, for the session list and the new-login alert.
+  let where = { userAgent: "", ip: "", device: "" };
+  try {
+    where = requestDevice(headers());
+  } catch {
+    // Outside a request (scripts): leave the device blank.
+  }
+  const session = await db.session.create({ data: { token: hashSessionToken(token), userId, role, expiresAt, ...where } });
   cookies().set(SESSION_COOKIE, token, {
     httpOnly: true, secure: SECURE_COOKIES,
     sameSite: "lax",
     path: "/",
     expires: expiresAt,
   });
+  return session;
 }
 
 export async function destroySession() {

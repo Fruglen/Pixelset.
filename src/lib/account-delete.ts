@@ -7,6 +7,7 @@ import { hardDeleteCollection } from "./photo-trash";
 import { stripeRequest } from "./processors";
 import { deleteStored, isStoredUrl } from "./storage";
 import { sendMail } from "./mailer";
+import { ownershipWhere } from "./account-export";
 
 // Plans build 2026-12-11 (P21): a photographer can delete their own account,
 // by themselves, at once. Everything goes: galleries and every photo file,
@@ -38,7 +39,9 @@ export async function deleteAccount(userId: string): Promise<DeleteReport> {
   // 1. Stop the paid plan, so nothing is charged after today.
   const billing = parsePlan(user.plan).billing;
   let planCancelled = false;
-  if (billing.processor === "stripe" && billing.stripeSubscriptionId && billing.status === "ACTIVE") {
+  // Any plan Stripe still holds is stopped, also one that is past due (Stripe
+  // would keep retrying the card) or already set to end later.
+  if (billing.processor === "stripe" && billing.stripeSubscriptionId) {
     if (!process.env.STRIPE_SECRET_KEY) {
       return { ok: false, error: "Your paid plan could not be cancelled because plan billing is not connected right now. Nothing was deleted. Please try again later.", galleries: 0, files: 0, planCancelled: false };
     }
@@ -69,11 +72,17 @@ export async function deleteAccount(userId: string): Promise<DeleteReport> {
   await rm(path.join(process.cwd(), "public", "store-designs", userId), { recursive: true, force: true }).catch(() => undefined);
 
   // 4. Rows that do not cascade from the account row.
+  const labWhere = ownershipWhere("LabOrder", userId);
+  const labOrderIds = labWhere
+    ? (await db.labOrder.findMany({ where: labWhere as never, select: { id: true } }).catch(() => [] as { id: string }[])).map((o) => o.id)
+    : [];
   const client = db as unknown as Record<string, { deleteMany: (args: { where: { userId: string } }) => Promise<unknown> }>;
   for (const model of plainUserTables()) {
     const key = model.charAt(0).toLowerCase() + model.slice(1);
     await client[key]?.deleteMany({ where: { userId } }).catch(() => undefined);
   }
+  // Lab order history points at its order by id only, so it goes by order id.
+  if (labOrderIds.length) await db.labOrderEvent.deleteMany({ where: { labOrderId: { in: labOrderIds } } }).catch(() => undefined);
   await db.referral.deleteMany({ where: { OR: [{ referrerId: userId }, { referredUserId: userId }] } }).catch(() => undefined);
   await db.user.updateMany({ where: { referredById: userId }, data: { referredById: null } }).catch(() => undefined);
 

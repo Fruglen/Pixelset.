@@ -42,6 +42,8 @@ export default async function SecuritySettingsPage({ searchParams }: { searchPar
           createdAt: s.createdAt.toISOString(),
           expiresAt: s.expiresAt.toISOString(),
           current: s.id === currentSession?.id,
+          device: s.device,
+          ip: s.ip,
         }))}
       />
     </div>
