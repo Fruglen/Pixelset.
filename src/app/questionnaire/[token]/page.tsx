@@ -9,7 +9,8 @@ import { QuestionnaireForm } from "./questionnaire-form";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Questionnaire" };
 
-export default async function PublicQuestionnairePage({ params }: { params: { token: string } }) {
+export default async function PublicQuestionnairePage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const r = await db.questionnaireRequest.findUnique({ where: { token: params.token } });
   if (!r) notFound();
   const q = await db.questionnaire.findUnique({ where: { id: r.questionnaireId } });

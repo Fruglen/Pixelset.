@@ -6,7 +6,8 @@ import { planStageDelete } from "@/lib/project-stages";
 import { ensureCustomStages, getStages, saveStages } from "@/lib/project-stages-server";
 
 // M75: delete a stage. Its projects (archived ones too) move to ?moveTo=<key>.
-export async function DELETE(req: NextRequest, { params }: { params: { key: string } }) {
+export async function DELETE(req: NextRequest, props: { params: Promise<{ key: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const denied = await permissionError("delete");

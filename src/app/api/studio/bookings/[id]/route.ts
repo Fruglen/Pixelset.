@@ -15,7 +15,8 @@ async function own(id: string) {
   return db.booking.findFirst({ where: { id, userId: user.id } });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const booking = await own(params.id);
   if (!booking) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const body = await req.json();
@@ -74,7 +75,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const booking = await own(params.id);
   if (!booking) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const denied = await permissionError("delete");

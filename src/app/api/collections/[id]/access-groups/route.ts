@@ -4,14 +4,16 @@ import { db } from "@/lib/db";
 import { hashSecret, publicGroup } from "@/lib/gallery-secrets";
 import { cleanGroup, codeTaken, ownedCollection } from "./shared";
 
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const c = await ownedCollection(params.id);
   if (!c) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const groups = await db.accessGroup.findMany({ where: { collectionId: c.id }, orderBy: { createdAt: "asc" } });
   return NextResponse.json({ groups: groups.map((g) => publicGroup(g)) });
 }
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const c = await ownedCollection(params.id);
   if (!c) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const body = await req.json().catch(() => ({}));

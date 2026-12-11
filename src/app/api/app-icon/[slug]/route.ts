@@ -8,7 +8,8 @@ export const runtime = "nodejs";
 
 // Square PNG app icon generated from the collection cover (center-cropped via
 // sharp). Falls back to an accent-color monogram when no cover exists.
-export async function GET(req: NextRequest, { params }: { params: { slug: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const app = await db.mobileApp.findUnique({
     where: { slug: params.slug },
     include: { collection: { include: { photos: { where: { deletedAt: null }, orderBy: { order: "asc" } } } } },

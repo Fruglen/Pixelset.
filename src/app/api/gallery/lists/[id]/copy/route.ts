@@ -15,7 +15,8 @@ export const runtime = "nodejs";
 // Gallery build 2026-12-11 (G65): turn a client's favorite list into a new set
 // in the same collection, or into a brand new collection.
 // Body: { to: "set" | "collection", name?: string }
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const list = await db.favoriteList.findUnique({

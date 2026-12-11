@@ -6,7 +6,8 @@ import { parseFrames } from "@/lib/store-rates";
 
 export const dynamic = "force-dynamic";
 
-export default async function PriceSheetEditorPage({ params }: { params: { id: string } }) {
+export default async function PriceSheetEditorPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = (await requirePageUser());
   const sheet = await db.priceSheet.findFirst({
     where: { id: params.id, userId: user.id },

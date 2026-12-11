@@ -12,7 +12,8 @@ async function ownedVideo(id: string) {
   return db.photo.findFirst({ where: { id, collection: { userId: user.id } } });
 }
 
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const photo = await ownedVideo(params.id);
   if (!photo) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const chapters = await db.chapter.findMany({
@@ -24,7 +25,8 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   });
 }
 
-export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const photo = await ownedVideo(params.id);
   if (!photo) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (photo.mediaType !== "VIDEO") {

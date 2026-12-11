@@ -10,13 +10,14 @@ import { salesSchedule } from "@/lib/sales-emails";
 
 export const dynamic = "force-dynamic";
 
-export default async function SettingsTab({
-  params,
-  searchParams,
-}: {
-  params: { id: string };
-  searchParams?: { view?: string };
-}) {
+export default async function SettingsTab(
+  props: {
+    params: Promise<{ id: string }>;
+    searchParams?: Promise<{ view?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const user = (await requirePageUser());
   const collection = await db.collection.findFirst({
     where: { id: params.id, userId: user.id },

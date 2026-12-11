@@ -6,7 +6,8 @@ import { QuoteEditor } from "./quote-editor";
 
 export const dynamic = "force-dynamic";
 
-export default async function QuoteEditPage({ params }: { params: { id: string } }) {
+export default async function QuoteEditPage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 

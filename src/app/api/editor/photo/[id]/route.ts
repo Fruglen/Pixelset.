@@ -8,7 +8,8 @@ export const runtime = "nodejs";
 
 // Serves the raw photo bytes same-origin so the canvas editor never taints -
 // external (add-by-URL) photos are proxied through here. Owner only.
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 

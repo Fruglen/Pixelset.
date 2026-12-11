@@ -7,7 +7,8 @@ import { apiUnauthorized, bookingOut, invoiceOut, studioApiContext } from "@/lib
 // projects, documents and notes.
 // GET /api/v1/studio/contacts/{id}
 // Add a note with POST /api/studio/contacts/{id}/notes { body }.
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ctx = await studioApiContext();
   if (!ctx) return apiUnauthorized();
   const c = await db.contact.findFirst({

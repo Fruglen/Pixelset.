@@ -10,7 +10,8 @@ import { runDownloadJob } from "@/lib/zip";
 // a DownloadJob is created for exactly the list's photos, the ZIP is built in
 // the background, and the client is emailed the expiring /d/[token] link
 // (runDownloadJob sends it; delivery state lands in Activities).
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const list = await db.favoriteList.findUnique({

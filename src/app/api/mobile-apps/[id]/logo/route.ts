@@ -10,7 +10,8 @@ export const runtime = "nodejs";
 // A11: a logo just for this app (the studio brand logo can be picked instead,
 // see PATCH logoUrl). Same rules and storage as the account brand logo upload:
 // PNG, JPEG, GIF, WEBP or a script-free SVG up to 5 MB, stored under uploads/brand/.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const app = await db.mobileApp.findFirst({ where: { id: params.id, userId: user.id }, select: { id: true } });

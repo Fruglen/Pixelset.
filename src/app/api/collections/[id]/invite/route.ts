@@ -12,7 +12,8 @@ import { appBaseUrl } from "@/lib/mailer";
 // Body: { recipients?: [{ email, name }], email?, name?, message?, subject?,
 //         templateId?, sendAt? (ISO) }
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const collection = await db.collection.findFirst({ where: { id: params.id, userId: user.id } });
@@ -92,7 +93,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
 // Phase 5B: GET ?preview=1&message=&name= renders the branded invite exactly as
 // it would be sent (cover image, personal message, download instructions).
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const collection = await db.collection.findFirst({ where: { id: params.id, userId: user.id } });

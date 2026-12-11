@@ -4,7 +4,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { sendExpiryReminder } from "@/lib/expiry-reminders";
 
 // Phase 5B: send the expiry reminder for one collection now.
-export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const collection = await db.collection.findFirst({ where: { id: params.id, userId: user.id } });

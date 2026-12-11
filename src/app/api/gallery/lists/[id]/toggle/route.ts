@@ -3,7 +3,8 @@ import { db } from "@/lib/db";
 import { ownsFavoriteList, readGalleryAccess } from "@/lib/gallery-auth";
 import { logActivity } from "@/lib/activity";
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const list = await db.favoriteList.findUnique({
     where: { id: params.id },
     include: { favorites: true },
@@ -12,7 +13,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const col = await db.collection.findUnique({ where: { id: list.collectionId }, select: { favoritesEnabled: true } });
   if (!col?.favoritesEnabled) return NextResponse.json({ error: "Favorites are turned off for this gallery" }, { status: 403 });
   if (list.submittedAt) return NextResponse.json({ error: `“${list.name}” was already sent to the photographer. Ask them to reopen it to make changes.` }, { status: 400 });
-  const access = readGalleryAccess(list.collectionId);
+  const access = await readGalleryAccess(list.collectionId);
   if (!ownsFavoriteList(list, access)) {
     return NextResponse.json(
       { error: "This list belongs to another client", needsVerification: !!access.email && access.email === list.clientEmail },

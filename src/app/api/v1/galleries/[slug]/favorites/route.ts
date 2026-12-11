@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 //   (POST /api/gallery/{slug}/unlock, mode "identify") and owns the list under
 //   the same rule the web gallery uses. A typed email alone is not enough.
 // - A shared list: ?share=<token> from a list the client chose to share.
-export async function GET(req: NextRequest, { params }: { params: { slug: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const opened = await openGallery(req, params.slug);
   if ("error" in opened && opened.error) return opened.error;
   const { collection, access } = opened as Exclude<typeof opened, { error: NextResponse }>;

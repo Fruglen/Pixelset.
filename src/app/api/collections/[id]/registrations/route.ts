@@ -4,7 +4,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { csvEscape } from "@/lib/utils";
 
 // Phase 5B: CSV export of the emails registered on a gallery (plus marketing opt ins).
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const collection = await db.collection.findFirst({ where: { id: params.id, userId: user.id } });

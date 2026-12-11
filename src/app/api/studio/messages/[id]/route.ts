@@ -8,7 +8,8 @@ async function own(id: string) {
   return db.studioMessage.findFirst({ where: { id, userId: user.id } });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const message = await own(params.id);
   if (!message) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const body = await req.json();
@@ -18,7 +19,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const message = await own(params.id);
   if (!message) return NextResponse.json({ error: "Not found" }, { status: 404 });
   await db.studioMessage.delete({ where: { id: message.id } });

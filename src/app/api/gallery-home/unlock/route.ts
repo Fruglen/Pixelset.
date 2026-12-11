@@ -23,6 +23,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "That password is not right. Please check it and try again." }, { status: 401 });
   }
   clearFailures(key);
-  grantAccess(kind, target.id, target.sealed);
+  await grantAccess(kind, target.id, target.sealed);
   return NextResponse.json({ ok: true });
 }

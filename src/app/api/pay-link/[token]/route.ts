@@ -8,7 +8,8 @@ export const runtime = "nodejs";
 // amount), tipCents?, payerName, payerEmail, method } returns { url } for
 // Stripe Checkout or PayPal. A payment is recorded only when the processor
 // confirms it.
-export async function POST(req: NextRequest, { params }: { params: { token: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const link = await db.paymentLink.findUnique({ where: { token: params.token } });
   if (!link || !link.active) return NextResponse.json({ error: "This payment link is no longer active." }, { status: 404 });
   const body = await req.json().catch(() => ({}));

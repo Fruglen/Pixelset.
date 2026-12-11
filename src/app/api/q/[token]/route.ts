@@ -17,7 +17,8 @@ import { rateLimitKey, recordFailure, retryAfterSeconds, tooManyAttempts } from 
 // against the shared limiter (10 per 15 minutes), successful or not. The
 // check and the record run with no await in between, so a parallel burst
 // cannot slip past the counter.
-export async function POST(req: NextRequest, { params }: { params: { token: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const key = rateLimitKey("questionnaire-link", req.headers, params.token);
   const wait = retryAfterSeconds(key);
   if (wait > 0) return tooManyAttempts(wait);

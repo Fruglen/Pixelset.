@@ -8,7 +8,8 @@ import { InvoicesClient } from "./invoices-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function InvoicesPage({ searchParams }: { searchParams: { new?: string; kind?: string } }) {
+export default async function InvoicesPage(props: { searchParams: Promise<{ new?: string; kind?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 

@@ -7,7 +7,8 @@ import { makeShareCode } from "@/lib/site-share";
 export const runtime = "nodejs";
 
 // Night build (Website): build a share code for one of the owner's pages.
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const website = await db.website.findUnique({ where: { userId: user.id } });

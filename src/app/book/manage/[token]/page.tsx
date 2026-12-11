@@ -27,7 +27,8 @@ const STATUS_COPY: Record<string, string> = {
   COMPLETED: "Completed",
 };
 
-export default async function ManageBookingPage({ params }: { params: { token: string } }) {
+export default async function ManageBookingPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const b = await db.booking.findUnique({
     where: { clientToken: params.token },
     include: { contact: true, sessionType: { include: { questionnaire: true } }, contract: true, response: true, user: true },

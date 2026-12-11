@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { ownsFavoriteList, readGalleryAccess } from "@/lib/gallery-auth";
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const list = await db.favoriteList.findUnique({ where: { id: params.id } });
   if (!list) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const access = readGalleryAccess(list.collectionId);
+  const access = await readGalleryAccess(list.collectionId);
   if (!ownsFavoriteList(list, access)) {
     return NextResponse.json(
       { error: "This list belongs to another client", needsVerification: !!access.email && access.email === list.clientEmail },

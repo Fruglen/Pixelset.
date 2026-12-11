@@ -16,7 +16,8 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Sign agreement" };
 
-export default async function SignPage({ params }: { params: { token: string } }) {
+export default async function SignPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   await applyScheduledSends(undefined, params.token);
   const contract = await db.contract.findUnique({
     where: { token: params.token },

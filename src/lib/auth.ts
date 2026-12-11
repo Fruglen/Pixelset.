@@ -25,11 +25,11 @@ const LEGACY_TOKEN = /^[0-9a-f]{64}$/;
 export const APP_TOKEN_RE = /^Bearer\s+(pxa_[0-9a-f]{64})$/i;
 
 /** The session token for this request: the cookie, or a phone app's bearer token. */
-export function requestSessionToken(): string | undefined {
-  const fromCookie = cookies().get(SESSION_COOKIE)?.value;
+export async function requestSessionToken(): Promise<string | undefined> {
+  const fromCookie = (await cookies()).get(SESSION_COOKIE)?.value;
   if (fromCookie) return fromCookie;
   try {
-    const m = (headers().get("authorization") || "").trim().match(APP_TOKEN_RE);
+    const m = ((await headers()).get("authorization") || "").trim().match(APP_TOKEN_RE);
     return m ? m[1] : undefined;
   } catch {
     return undefined;
@@ -72,12 +72,12 @@ export async function createSession(userId: string, role: string = "OWNER") {
   // P14: record the browser and network address, for the session list and the new-login alert.
   let where = { userAgent: "", ip: "", device: "" };
   try {
-    where = requestDevice(headers());
+    where = requestDevice(await headers());
   } catch {
     // Outside a request (scripts): leave the device blank.
   }
   const session = await db.session.create({ data: { token: hashSessionToken(token), userId, role, expiresAt, ...where } });
-  cookies().set(SESSION_COOKIE, token, {
+  (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true, secure: SECURE_COOKIES,
     sameSite: "lax",
     path: "/",
@@ -87,12 +87,12 @@ export async function createSession(userId: string, role: string = "OWNER") {
 }
 
 export async function destroySession() {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   if (token) {
     const stored = LEGACY_TOKEN.test(token) ? [hashSessionToken(token), token] : [hashSessionToken(token)];
     await db.session.deleteMany({ where: { token: { in: stored } } });
   }
-  cookies().delete(SESSION_COOKIE);
+  (await cookies()).delete(SESSION_COOKIE);
 }
 
 /** For dashboard pages: the signed-in user, or a redirect to sign in.
@@ -105,7 +105,7 @@ export async function requirePageUser() {
 }
 
 export async function getCurrentUser() {
-  const token = requestSessionToken();
+  const token = await requestSessionToken();
   if (!token) return null;
   const session = await findSessionByToken(token);
   if (!session || session.expiresAt < new Date()) return null;
@@ -121,7 +121,7 @@ export async function getCurrentUser() {
 
 /** The raw session row for the current request (role, member login), if any. */
 export async function getCurrentSession() {
-  const token = requestSessionToken();
+  const token = await requestSessionToken();
   if (!token) return null;
   const found = await findSessionByToken(token);
   if (!found || found.expiresAt < new Date()) return null;

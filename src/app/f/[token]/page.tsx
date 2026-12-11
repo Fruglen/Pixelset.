@@ -13,13 +13,18 @@ async function load(token: string) {
   return user ? { form, user } : null;
 }
 
-export async function generateMetadata({ params }: { params: { token: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const d = await load(params.token);
   return { title: d ? `${d.form.heading || d.form.name}, ${d.user.businessName || d.user.name}` : "Contact" };
 }
 
 // Phase 5B: standalone lead form page, shareable as a direct link, bio link, or email signature link.
-export default async function LeadFormPage({ params, searchParams }: { params: { token: string }; searchParams: { embed?: string } }) {
+export default async function LeadFormPage(
+  props: { params: Promise<{ token: string }>; searchParams: Promise<{ embed?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const d = await load(params.token);
   if (!d) notFound();
   const { form, user } = d;

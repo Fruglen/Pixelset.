@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 // an email field (used to notify when the files are ready) and the download
 // PIN, then a black NEXT button. NEXT hands off to the existing emailed
 // download flow (/api/download?email=1), which validates the PIN server-side.
-export default async function GalleryDownloadPage({ params }: { params: { slug: string } }) {
+export default async function GalleryDownloadPage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const collection = await db.collection.findUnique({
     where: { slug: params.slug },
     select: {

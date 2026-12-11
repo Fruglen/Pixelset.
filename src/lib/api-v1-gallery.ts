@@ -26,7 +26,7 @@ export async function openGallery(req: NextRequest, slug: string) {
     include: { sets: { orderBy: { order: "asc" } }, user: { select: { businessName: true, name: true } } },
   });
   if (!collection || collection.deletedAt) return { error: apiError("Gallery not found", 404) as NextResponse };
-  let access: GalleryAccess = readGalleryAccess(collection.id);
+  let access: GalleryAccess = await readGalleryAccess(collection.id);
 
   const presented = req.headers.get("x-gallery-password");
   if (collection.password && !access.pw && presented !== null && presented !== "") {
@@ -41,7 +41,7 @@ export async function openGallery(req: NextRequest, slug: string) {
       return { error: apiError("Incorrect password", 401, { reason: "password" }) };
     }
     access = { ...access, pw: true };
-    writeGalleryAccess(collection.id, access);
+    await writeGalleryAccess(collection.id, access);
   }
 
   const gate = galleryGate(collection, access);

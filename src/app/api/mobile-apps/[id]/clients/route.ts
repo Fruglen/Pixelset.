@@ -9,7 +9,8 @@ import { logStudioMessage } from "@/lib/studio";
 // Phase 5B: per client installs of a collection's mobile app. Each client gets
 // their own link (/app/<client slug>), manifest, and personalised greeting.
 // Body: { contactId?, clientName?, clientEmail?, greeting?, send? }
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const app = await db.mobileApp.findFirst({ where: { id: params.id, userId: user.id } });

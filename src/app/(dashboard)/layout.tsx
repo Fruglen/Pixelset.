@@ -21,7 +21,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const login = session ? await db.user.findUnique({ where: { id: session.userId }, select: { email: true } }) : null;
   const loginEmail = login?.email || user.email;
   // Build pack 2026-11-20: dashboard language from the account locale (auto follows the browser)
-  const lang = resolveDashLang(user.locale, headers().get("accept-language"));
+  const lang = resolveDashLang(user.locale, (await headers()).get("accept-language"));
 
   // Storage meter for the gallery shell: real usage against the plan's limit
   // (one constant per plan in src/lib/pricing.ts, see src/lib/storage-meter.ts).

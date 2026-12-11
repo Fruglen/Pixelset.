@@ -7,11 +7,12 @@ import { StudioSettings } from "./studio-settings";
 
 export const dynamic = "force-dynamic";
 
-export default async function StudioSettingsPage({
-  searchParams,
-}: {
-  searchParams?: { google?: string };
-}) {
+export default async function StudioSettingsPage(
+  props: {
+    searchParams?: Promise<{ google?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const p = await getStudioProfile(user.id);

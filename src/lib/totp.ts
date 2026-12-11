@@ -175,13 +175,13 @@ const PENDING_MINUTES = 10;
 
 const sign = (body: string) => createHmac("sha256", SESSION_SECRET).update(`2step:${body}`).digest("base64url");
 
-export function setPendingSignIn(userId: string) {
+export async function setPendingSignIn(userId: string) {
   const body = `${userId}.${Date.now() + PENDING_MINUTES * 60000}`;
-  cookies().set(PENDING_COOKIE, `${body}.${sign(body)}`, { httpOnly: true, secure: SECURE_COOKIES, sameSite: "lax", path: "/", maxAge: PENDING_MINUTES * 60 });
+  (await cookies()).set(PENDING_COOKIE, `${body}.${sign(body)}`, { httpOnly: true, secure: SECURE_COOKIES, sameSite: "lax", path: "/", maxAge: PENDING_MINUTES * 60 });
 }
 
-export function readPendingSignIn(): string | null {
-  const raw = cookies().get(PENDING_COOKIE)?.value ?? "";
+export async function readPendingSignIn(): Promise<string | null> {
+  const raw = (await cookies()).get(PENDING_COOKIE)?.value ?? "";
   const parts = raw.split(".");
   if (parts.length !== 3) return null;
   const [userId, exp, sig] = parts;
@@ -189,6 +189,6 @@ export function readPendingSignIn(): string | null {
   return userId;
 }
 
-export function clearPendingSignIn() {
-  cookies().delete(PENDING_COOKIE);
+export async function clearPendingSignIn() {
+  (await cookies()).delete(PENDING_COOKIE);
 }

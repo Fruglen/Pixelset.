@@ -4,7 +4,8 @@ import { addSubscriber } from "@/lib/subscribers";
 import { rateLimitKey, recordFailure, retryAfterSeconds, tooManyAttempts } from "@/lib/rate-limit";
 
 // Gallery build 2026-12-11 (G113): public sign-up from the standalone page.
-export async function POST(req: NextRequest, { params }: { params: { slug: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   // Each try counts, so one visitor cannot flood a photographer's list.
   const key = rateLimitKey("join-page", req.headers, params.slug);
   const wait = retryAfterSeconds(key);

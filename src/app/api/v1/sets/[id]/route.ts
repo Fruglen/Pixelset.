@@ -14,7 +14,8 @@ async function owned(req: NextRequest, id: string) {
 }
 
 // PATCH { name } renames a set.
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, set } = await owned(req, params.id);
   if (!user) return tokenUnauthorized();
   if (!set) return apiError("Set not found", 404);
@@ -27,7 +28,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 // DELETE removes a set. An empty set goes straight away. A set that still has
 // photos needs ?photos=delete, because those photos are removed for good.
 // The last set of a collection cannot be removed.
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, set } = await owned(req, params.id);
   if (!user) return tokenUnauthorized();
   if (!set) return apiError("Set not found", 404);

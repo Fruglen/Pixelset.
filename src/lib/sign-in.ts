@@ -32,7 +32,7 @@ export async function finishFirstStep(
 ): Promise<{ ok: true } | { twoFactor: true } | { error: string; status: number }> {
   if (!(await loginIpAllowed(user.id, clientIp(headers)))) return { error: IP_BLOCKED, status: 403 };
   if (user.totpEnabledAt) {
-    setPendingSignIn(user.id);
+    await setPendingSignIn(user.id);
     return { twoFactor: true };
   }
   await openSession(user);
