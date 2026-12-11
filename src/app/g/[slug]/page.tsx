@@ -329,6 +329,9 @@ export default async function GalleryPage({
         frames: parseFrames(p.frameOptions),
         allPhotos: p.allPhotos,
         pickCount: p.pickCount,
+        photoSlots: p.photoSlots,
+        layoutIds: p.layoutIds,
+        mockupScene: p.mockupScene,
         includes:
           p.category === "PACKAGE"
             ? parsePackageItems(p.packageItems).map((c) => {

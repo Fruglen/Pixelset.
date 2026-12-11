@@ -2,9 +2,12 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { GalleryPhoto } from "./gallery-view";
-import { COUNTRIES, TAX_REGIONS, formatStoreMoney } from "@/lib/store-rates";
+import { COUNTRIES, formatStoreMoney } from "@/lib/store-rates";
 import { galleryT } from "@/lib/gallery-i18n";
 import type { StoreKey } from "@/lib/gallery-i18n-store";
+import { storeExtraT } from "@/lib/gallery-i18n-extra";
+import { layoutsForProduct, needsDesign, type DesignData } from "@/lib/store-layouts";
+import { AddressFields, DesignDialog, RoomMockup, emptyShipTo, mockupScene, type ShipToForm } from "./store-extras";
 
 type T = ReturnType<typeof galleryT>;
 
@@ -19,7 +22,12 @@ export type StoreData = {
     includes?: string[];
     allPhotos?: boolean; // one price for every photo in the gallery
     pickCount?: number; // download package: choose up to N photos for one price
+    photoSlots?: number; // store build: multi-photo product (collage, photo strip)
+    layoutIds?: string;
+    mockupScene?: string;
   }[];
+  storefrontUrl?: string; // store build (S52): the photographer's public store page
+  showcase?: string[]; // store build (S08): photo urls the photographer chose for product previews
   storeOpen?: boolean;
   closedMessage?: string;
   currency?: string;
@@ -38,6 +46,7 @@ type CartLine = {
   pickCount?: number;
   qty: number;
   frame?: string; // Phase 5B: chosen frame option name
+  design?: { layoutId: string; data: DesignData }; // store build: card or multi-photo design
   // display snapshots
   productName: string;
   variantName: string;
@@ -65,7 +74,8 @@ const money = (c: number) => formatStoreMoney(c, storeCurrency);
 type ShippingGroup = {
   group: string;
   label: string;
-  options: { id: string; name: string; speed: string; cents: number }[];
+  options: { id: string; name: string; speed: string; cents: number; pickup?: boolean; pickupAddress?: string; pickupNote?: string }[];
+  pickup?: boolean;
   selectedId: string;
   selectedName: string;
   cents: number;
@@ -76,7 +86,7 @@ const CATEGORIES = ["PRINT", "CANVAS", "METAL", "ACRYLIC", "WOOD", "FRAMED", "AL
 const categoryLabel = (tr: T, cat: string) => (CATEGORIES.includes(cat) ? tr.t(`cat_${cat}` as StoreKey) : cat);
 
 // optIn (G111): the mailing list consent sentence to show at checkout, "" for none.
-export function useGalleryStore(slug: string, store: StoreData | null, lang = "en", optIn = "") {
+export function useGalleryStore(slug: string, store: StoreData | null, lang = "en", optIn = "", photos: GalleryPhoto[] = []) {
   const tr = useMemo(() => galleryT(lang), [lang]);
   const { t } = tr;
   const storageKey = `pxl_cart_${slug}`;
@@ -132,6 +142,7 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
           tr={tr}
           store={store}
           photo={buyPhoto}
+          photos={photos}
           cartSubtotal={cartSubtotal}
           cartCount={cartCount}
           onClose={() => setBuyPhoto(null)}
@@ -156,8 +167,9 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
               setToast(true);
               return;
             }
-            const existing = cart.find(
+            const existing = line.design ? undefined : cart.find(
               (l) =>
+                !l.design &&
                 l.productId === line.productId &&
                 l.variantId === line.variantId &&
                 l.photoId === line.photoId &&
@@ -242,6 +254,7 @@ function BuyDialog({
   tr,
   store,
   photo,
+  photos,
   cartSubtotal,
   cartCount,
   onClose,
@@ -251,6 +264,7 @@ function BuyDialog({
   tr: T;
   store: StoreData;
   photo: GalleryPhoto;
+  photos: GalleryPhoto[];
   cartSubtotal: number;
   cartCount: number;
   onClose: () => void;
@@ -286,16 +300,59 @@ function BuyDialog({
   };
 
   const longDescription = !!product && product.description.length > 180;
+  // Store build: cards and multi-photo products open the designer; wall art and prints show in a room, to scale.
+  const x = storeExtraT(tr.lang);
+  const [designing, setDesigning] = useState(false);
+  const designable = !!product && needsDesign(product);
+  const designLayouts = product && designable ? layoutsForProduct(product) : [];
+  const designPhotos = useMemo(
+    () => (photos.length ? photos : [photo]).filter((ph) => !ph.isPrivate && ph.mediaType !== "VIDEO").map((ph) => ({ id: ph.id, url: ph.url, filename: ph.filename })),
+    [photos, photo]
+  );
+  const scene = product && variant && !designable ? mockupScene(product.category, variant.name, product.mockupScene) : "none";
+  const portrait = (photo.height ?? 0) > (photo.width ?? 0);
 
   return (
     <div className="fixed inset-0 z-[70] bg-black/50 flex items-center justify-center p-4" onClick={onClose}>
+      {designing && product && variant && designLayouts.length > 0 && (
+        <div onClick={(e) => e.stopPropagation()}>
+          <DesignDialog
+            lang={tr.lang}
+            productName={product.name}
+            sizeName={variant.name}
+            layouts={designLayouts}
+            photos={designPhotos}
+            startPhotoId={photo.id}
+            addLabel={x("addDesign")}
+            onClose={() => setDesigning(false)}
+            onDone={(r) => {
+              onAdd({
+                productId: product.id,
+                variantId: variant.id,
+                photoId: r.data.slots[0] || photo.id,
+                qty,
+                design: { layoutId: r.layoutId, data: r.data },
+                productName: product.name,
+                variantName: variant.name,
+                unitCents: variant.priceCents,
+                photoUrl: r.firstPhotoUrl || photo.url,
+                photoName: r.data.slots.length > 1 ? x("photoCount", { n: r.data.slots.length }) : photo.filename,
+              });
+              setDesigning(false);
+              setProductId(null);
+            }}
+          />
+        </div>
+      )}
       <div className="bg-white rounded-lg w-full max-w-3xl text-ink flex flex-col overflow-hidden max-h-[90vh]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 pt-4">
           <h3 className="font-display text-lg">{t("buyPhoto")}</h3>
           <div className="flex items-center gap-4">
-            <a href="/store" target="_blank" rel="noreferrer" className="text-xs tracking-wide text-neutral-500 hover:text-neutral-900">
-              {t("visitStore").toUpperCase()} &gt;
-            </a>
+            {store.storefrontUrl ? (
+              <a href={store.storefrontUrl} target="_blank" rel="noreferrer" className="text-xs tracking-wide text-neutral-500 hover:text-neutral-900" data-testid="visit-store">
+                {t("visitStore").toUpperCase()} &gt;
+              </a>
+            ) : null}
             <button onClick={onClose} className="text-neutral-400 hover:text-neutral-900">✕</button>
           </div>
         </div>
@@ -303,7 +360,11 @@ function BuyDialog({
         <div className="flex flex-col md:flex-row flex-1 min-h-0">
           <div className="md:w-1/2 bg-[#f5efe3] flex items-center justify-center p-4 shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={photo.url} alt={photo.filename} className="max-h-72 md:max-h-96 object-contain" />
+            {product && variant && scene !== "none" ? (
+              <RoomMockup photoUrl={photo.url} portrait={portrait} category={product.category} sizeName={variant.name} frame={frame?.name ?? ""} scene={scene} lang={tr.lang} className="w-full" />
+            ) : (
+              <img src={photo.url} alt={photo.filename} className="max-h-72 md:max-h-96 object-contain" />
+            )}
           </div>
 
           <div className="md:w-1/2 p-5 overflow-y-auto">
@@ -383,8 +444,13 @@ function BuyDialog({
                   </p>
                 )}
 
+                {designable && (
+                  <button type="button" className="btn-primary w-full min-h-[44px]" data-testid="design-open" onClick={() => setDesigning(true)}>
+                    {x("design")}
+                  </button>
+                )}
                 <button
-                  className="btn-primary w-full"
+                  className={designable ? "hidden" : "btn-primary w-full"}
                   disabled={product.category === "FRAMED" && frames.length > 0 && !frame}
                   onClick={() => {
                     onAdd({
@@ -497,7 +563,7 @@ function CartDrawer({
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {cart.length === 0 && <p className="text-sm text-neutral-400">{t("cartEmpty")}</p>}
           {cart.map((l, i) => (
-            <div key={`${l.productId}-${l.variantId}-${l.photoId}-${l.frame ?? ""}`} className="flex gap-3 items-start">
+            <div key={`${l.productId}-${l.variantId}-${l.photoId}-${l.frame ?? ""}-${i}`} className="flex gap-3 items-start">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={l.photoUrl} alt="" className="h-16 w-16 object-cover rounded" />
               <div className="flex-1 min-w-0">
@@ -561,11 +627,16 @@ function CheckoutDialog({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [joinList, setJoinList] = useState(false);
-  const [address, setAddress] = useState("");
+  const x = storeExtraT(tr.lang);
+  const [shipTo, setShipTo] = useState<ShipToForm>(emptyShipTo());
+  const [shipCountries, setShipCountries] = useState<{ code: string; name: string }[]>([]);
+  const [pickup, setPickup] = useState(false);
+  const [shipCountryError, setShipCountryError] = useState("");
+  const [taxSource, setTaxSource] = useState("");
   const [coupon, setCoupon] = useState("");
   const [giftCard, setGiftCard] = useState("");
-  const [country, setCountry] = useState("US");
-  const [region, setRegion] = useState("");
+  const country = shipTo.country;
+  const region = shipTo.region;
   const [shipSel, setShipSel] = useState<Record<string, string>>({});
   const [groups, setGroups] = useState<ShippingGroup[]>([]);
   const [payMethods, setPayMethods] = useState<PaymentMethod[]>([]);
@@ -586,6 +657,8 @@ function CheckoutDialog({
     receiptUrl: string;
     payOnline: boolean;
     paymentError: string;
+    pickupAddress?: string;
+    pickupNote?: string;
   } | null>(null);
 
   const hasPhysical = cart.some((l) => {
@@ -593,9 +666,10 @@ function CheckoutDialog({
     return p?.category !== "DIGITAL";
   });
 
-  const lines = cart.map((l) => ({ productId: l.productId, variantId: l.variantId, photoId: l.photoId, photoIds: l.photoIds, qty: l.qty, frame: l.frame ?? "" }));
-  const regions = TAX_REGIONS.filter((r) => r.country === country);
-  const extras = { country: country === "OTHER" ? "" : country, region, shipping: shipSel };
+  const lines = cart.map((l) => ({ productId: l.productId, variantId: l.variantId, photoId: l.photoId, photoIds: l.photoIds, qty: l.qty, frame: l.frame ?? "", design: l.design }));
+  // The address is sent with every preview so shipping choices and tax match where the order is going.
+  const extras = { country, region, shipping: shipSel, ...(hasPhysical ? { shipTo: { ...shipTo, name } } : {}) };
+  const previewKey = JSON.stringify({ country, region, shipSel, postal: shipTo.postal, city: shipTo.city });
 
   const preview = useCallback(async () => {
     const res = await fetch(`/api/gallery/${slug}/checkout`, {
@@ -609,6 +683,13 @@ function CheckoutDialog({
       setTotals(json.totals);
       setGroups(json.shippingGroups ?? []);
       setTaxLabel(json.taxLabel ?? "");
+      setTaxSource(json.taxSource ?? "");
+      setPickup(!!json.pickup);
+      setShipCountryError(json.shipCountryError ?? "");
+      const list: { code: string; name: string }[] = json.shipCountries ?? [];
+      setShipCountries(list);
+      // Start on a country the store ships to.
+      if (hasPhysical && list.length > 0 && !list.some((c) => c.code === shipTo.country) && !json.pickup) setShipTo((cur) => ({ ...cur, country: list[0].code, region: "" }));
       const methods: PaymentMethod[] = json.paymentMethods ?? [];
       setPayMethods(methods);
       setOnlineOn(!!json.onlinePaymentEnabled);
@@ -616,7 +697,7 @@ function CheckoutDialog({
       setPayMethod((cur) => (methods.some((m) => m.id === cur) ? cur : methods[0]?.id ?? ""));
     } else setError(te(json.error));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [coupon, giftCard, slug, JSON.stringify(lines), JSON.stringify(extras)]);
+  }, [coupon, giftCard, slug, JSON.stringify(lines), previewKey]);
 
   useEffect(() => {
     preview();
@@ -635,7 +716,6 @@ function CheckoutDialog({
         giftCardCode: giftCard,
         customerName: name,
         customerEmail: email,
-        shippingAddress: address,
         paymentMethod: payMethod,
         ...extras,
         confirm: true,
@@ -672,6 +752,8 @@ function CheckoutDialog({
       receiptUrl: json.receiptUrl ?? "",
       payOnline: !!json.awaitingPayment && json.paymentMethod !== "offline",
       paymentError: json.paymentError ?? "",
+      pickupAddress: json.pickupAddress ?? "",
+      pickupNote: json.pickupNote ?? "",
     });
     onComplete();
   }
@@ -711,6 +793,13 @@ function CheckoutDialog({
               <p className="text-xs text-neutral-500">{t("processedOnPayment")}</p>
             </div>
           )}
+          {done.pickupAddress ? (
+            <div className="border border-neutral-200 rounded-md p-4 text-sm space-y-1" data-testid="pickup-done">
+              <p className="font-medium">{x("pickupFrom")}</p>
+              <p className="text-neutral-600">{done.pickupAddress}</p>
+              {done.pickupNote ? <p className="text-xs text-neutral-500">{done.pickupNote}</p> : null}
+            </div>
+          ) : null}
           {done.downloads.length > 0 && (
             <div className="border border-neutral-200 rounded-md p-4 space-y-2">
               <p className="text-sm font-medium">{t("yourDownloads")}</p>
@@ -761,55 +850,24 @@ function CheckoutDialog({
             <span>{optIn}</span>
           </label>
         )}
-        {hasPhysical && (
-          <div>
-            <label className="label">{t("shippingAddress")}</label>
-            <textarea className="input h-16" value={address} onChange={(e) => setAddress(e.target.value)} required />
-          </div>
-        )}
         {(hasPhysical || store.taxEnabled) && (
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="label">{t("country")}</label>
-              <select
-                className="input"
-                value={country}
-                onChange={(e) => {
-                  setCountry(e.target.value);
-                  setRegion("");
-                }}
-              >
-                {COUNTRIES.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {t(`country_${c.code}` as StoreKey)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="label">{country === "CA" ? t("province") : t("state")}</label>
-              {regions.length > 0 ? (
-                <select className="input" value={region} onChange={(e) => setRegion(e.target.value)} required={store.taxEnabled && store.taxMode === "AUTO"}>
-                  <option value="">{t("choose")}</option>
-                  {regions.map((r) => (
-                    <option key={r.code} value={r.code}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input className="input" value={region} onChange={(e) => setRegion(e.target.value)} placeholder={t("region")} />
-              )}
-            </div>
-          </div>
+          <AddressFields
+            lang={tr.lang}
+            value={shipTo}
+            onChange={setShipTo}
+            countries={shipCountries.length ? shipCountries : COUNTRIES.filter((c) => c.code !== "OTHER").map((c) => ({ code: c.code, name: t(`country_${c.code}` as StoreKey) }))}
+            pickup={!hasPhysical || pickup}
+          />
         )}
+        {hasPhysical && pickup && <p className="text-xs text-neutral-500" data-testid="pickup-note">{x("pickupNoAddress")}</p>}
+        {shipCountryError && <p className="text-sm text-amber-700" data-testid="ship-country-error">{shipCountryError}</p>}
         {groups.map((g) =>
           g.options.length > 0 ? (
             <div key={g.group}>
               <label className="label">{t("shipping")}{groups.length > 1 ? `, ${(g.group === "SELF" ? t("shippedStudio") : t("shippedLab")).toLowerCase()}` : ""}</label>
               <div className="space-y-1.5">
                 {g.options.map((o) => (
-                  <label key={o.id} className="flex items-center gap-2 text-sm border border-neutral-200 rounded-md px-3 py-2 cursor-pointer">
+                  <label key={o.id} className="flex items-center gap-3 min-h-[44px] text-sm border border-neutral-200 rounded-md px-3 py-2 cursor-pointer" data-pickup={o.pickup ? "1" : undefined}>
                     <input
                       type="radio"
                       name={`ship-${g.group}`}
@@ -819,6 +877,7 @@ function CheckoutDialog({
                     <span className="flex-1">
                       {o.name}
                       {o.speed && <span className="text-xs text-neutral-400"> · {o.speed}</span>}
+                      {o.pickup && o.pickupAddress ? <span className="block text-xs text-neutral-500">{x("pickupFrom")}: {o.pickupAddress}</span> : null}
                     </span>
                     <span className="font-medium">{o.cents === 0 ? t("free") : money(o.cents)}</span>
                   </label>
@@ -851,6 +910,7 @@ function CheckoutDialog({
             {totals.discount > 0 && <Row label={t("discount")} value={`−${money(totals.discount)}`} />}
             {hasPhysical && <Row label={t("shipping")} value={totals.shipping === 0 ? t("free") : money(totals.shipping)} />}
             {store.taxEnabled && <Row label={taxLabel ? te(taxLabel) : t("tax")} value={money(totals.tax)} />}
+            {store.taxEnabled && taxSource === "STRIPE" && <p className="text-[11px] text-neutral-400" data-testid="tax-stripe-note">{x("taxStripe")}</p>}
             {totals.giftCard > 0 && <Row label={t("giftCard")} value={`−${money(totals.giftCard)}`} />}
             <div className="flex justify-between font-medium border-t border-neutral-100 pt-1">
               <span>{t("totalDue")}</span>
@@ -887,7 +947,7 @@ function CheckoutDialog({
 
         {error && <p className="text-sm text-red-600">{error}</p>}
         {store.termsOfSale && <p className="text-[11px] text-neutral-400">{store.termsOfSale}</p>}
-        <button className="btn-primary w-full" disabled={busy || Boolean(minOrderError)}>
+        <button className="btn-primary w-full min-h-[44px]" disabled={busy || Boolean(minOrderError) || Boolean(shipCountryError)}>
           {(totals?.total ?? 1) > 0 && onlineOn && payMethod !== "offline" ? (busy ? t("payOpening") : t("payContinue")) : busy ? t("placingOrder") : t("placeOrder")}
         </button>
       </form>

@@ -4,6 +4,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
 import { getStoreProfile } from "@/lib/store";
 import { STORE_CURRENCIES, STORE_ROUNDINGS } from "@/lib/store-rates";
+import { normaliseCountries, readShipTo } from "@/lib/store-rules";
+import { LAB_PROVIDERS } from "@/lib/labs";
 
 export async function PATCH(req: NextRequest) {
   const user = await getCurrentUser();
@@ -36,7 +38,17 @@ export async function PATCH(req: NextRequest) {
   // Minimum order: goods after coupons, before shipping, tax and gift cards. 0 = no minimum.
   if ("minOrderCents" in body) data.minOrderCents = Math.min(100000000, Math.max(0, Math.round(Number(body.minOrderCents) || 0)));
   if (typeof body.offlineInstructions === "string") data.offlineInstructions = body.offlineInstructions.slice(0, 1000);
-  if (body.taxMode === "AUTO" || body.taxMode === "MANUAL") data.taxMode = body.taxMode;
+  if (body.taxMode === "AUTO" || body.taxMode === "MANUAL" || body.taxMode === "STRIPE") data.taxMode = body.taxMode;
+  // Store build 2026-12-11: where the store ships, and how lab orders are made.
+  if ("shipCountries" in body) data.shipCountries = normaliseCountries(body.shipCountries);
+  if (typeof body.labProvider === "string" && ["", "auto", ...LAB_PROVIDERS.map((l) => l.id)].includes(body.labProvider)) data.labProvider = body.labProvider;
+  if (typeof body.labColorCorrection === "boolean") data.labColorCorrection = body.labColorCorrection;
+  if (typeof body.labPackaging === "string") data.labPackaging = body.labPackaging.slice(0, 40);
+  if (["economy", "expedited", "express"].includes(body.labShipSpeed)) data.labShipSpeed = body.labShipSpeed;
+  if (body.studioAddress && typeof body.studioAddress === "object") {
+    const a = readShipTo(body.studioAddress);
+    data.studioAddress = a.line1 || a.city ? JSON.stringify(a) : "";
+  }
   if (typeof body.taxShipping === "boolean") data.taxShipping = body.taxShipping;
   if (typeof body.taxNexus === "string") {
     data.taxNexus = body.taxNexus

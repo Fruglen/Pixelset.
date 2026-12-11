@@ -90,6 +90,9 @@ export async function completeOrderPayment(
   await db.storePayout.updateMany({ where: { orderId: order.id }, data: { status: "PAID", paidAt: new Date(), ...(pay.method ? { method: pay.method } : {}) } });
   await settleOrderMaths(order.id).catch(() => undefined);
 
+  // Store build (S49): file the tax Stripe worked out, now that the order is paid.
+  await import("./store-tax").then((m) => m.recordStripeTax(order.id)).catch(() => "");
+
   const links = await issueDownloadLinks(order.id);
   const profile = await db.storeProfile.findUnique({ where: { userId: order.userId } });
   const currency = profile?.currency || "USD";

@@ -7,7 +7,7 @@ import { COUNTRIES, TAX_REGIONS, resolveTax } from "@/lib/store-rates";
 type Settings = { taxEnabled: boolean; taxMode: string; taxRate: number; taxNexus: string; taxShipping: boolean };
 type Rate = { id: string; name: string; country: string; region: string; ratePct: number; active: boolean };
 
-export default function TaxesClient({ settings, rates }: { settings: Settings; rates: Rate[] }) {
+export default function TaxesClient({ settings, rates, stripeTax = false }: { settings: Settings; rates: Rate[]; stripeTax?: boolean }) {
   const router = useRouter();
   const [s, setS] = useState(settings);
   const [rateText, setRateText] = useState(String(settings.taxRate));
@@ -68,6 +68,13 @@ export default function TaxesClient({ settings, rates }: { settings: Settings; r
 
   return (
     <div className="max-w-3xl space-y-6">
+      <a href="/store/taxes/report" className="card p-4 flex items-center justify-between gap-3 text-sm hover:bg-neutral-50 min-h-[44px]" data-testid="tax-report-link">
+        <span>
+          <span className="font-medium">Tax report</span>
+          <span className="block text-xs text-neutral-500">Tax collected by state, province and country, ready for filing. Download as a spreadsheet.</span>
+        </span>
+        <span className="text-neutral-400">›</span>
+      </a>
       <div className="card p-5 space-y-4">
         <h2 className="font-medium">Tax collection</h2>
         <label className="flex items-center gap-2 text-sm">
@@ -76,7 +83,18 @@ export default function TaxesClient({ settings, rates }: { settings: Settings; r
         </label>
         {s.taxEnabled && (
           <>
-            <div className="grid md:grid-cols-2 gap-3">
+            <div className="grid md:grid-cols-3 gap-3">
+              <label className={`card p-3 cursor-pointer text-sm ${s.taxMode === "STRIPE" ? "ring-1 ring-neutral-900" : ""}`} data-testid="tax-mode-stripe">
+                <input type="radio" className="mr-2" checked={s.taxMode === "STRIPE"} onChange={() => setS({ ...s, taxMode: "STRIPE" })} />
+                <span className="font-medium">Exact tax by address</span>
+                <p className="text-xs text-neutral-500 mt-1">
+                  Stripe Tax works out the right sales tax, VAT or GST for each buyer&rsquo;s full address, city and county rates included, and
+                  keeps a record for filing.
+                </p>
+                <p className={`text-xs mt-1 ${stripeTax ? "text-green-700" : "text-amber-700"}`} data-testid="stripe-tax-status">
+                  {stripeTax ? "Connected." : "Automatic sales tax is not connected yet. Until it is, the built in rates below are used, so checkout keeps working."}
+                </p>
+              </label>
               <label className={`card p-3 cursor-pointer text-sm ${s.taxMode === "AUTO" ? "ring-1 ring-neutral-900" : ""}`}>
                 <input type="radio" className="mr-2" checked={s.taxMode === "AUTO"} onChange={() => setS({ ...s, taxMode: "AUTO" })} />
                 <span className="font-medium">Automatic local tax</span>
@@ -99,7 +117,7 @@ export default function TaxesClient({ settings, rates }: { settings: Settings; r
                 <input className="input" inputMode="decimal" value={rateText} onChange={(e) => setRateText(e.target.value)} />
               </div>
             )}
-            {s.taxMode === "AUTO" && (
+            {(s.taxMode === "AUTO" || s.taxMode === "STRIPE") && (
               <div>
                 <label className="label">Collect only in these regions (leave empty to collect everywhere in the table)</label>
                 <select

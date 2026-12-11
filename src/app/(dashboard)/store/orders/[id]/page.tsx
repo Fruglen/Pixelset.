@@ -4,7 +4,8 @@ import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/utils";
 import { categoryLabel, getStoreProfile } from "@/lib/store";
-import { labConnected, labConnectionNote } from "@/lib/lab";
+import { labConnected, parseAddress, releaseDueLabOrders } from "@/lib/lab";
+import { labConnection } from "@/lib/labs";
 import OrderActions from "./order-actions";
 import LabPanel from "./lab-panel";
 import ResendDownloads from "./resend-downloads";
@@ -20,6 +21,8 @@ export const dynamic = "force-dynamic";
 
 export default async function OrderDetailPage({ params }: { params: { id: string } }) {
   const user = (await requirePageUser());
+  // Send any lab order whose review hold has ended (also done by the timed job).
+  await releaseDueLabOrders(user.id).catch(() => []);
   const order = await db.order.findFirst({
     where: { id: params.id, userId: user.id },
     include: {
@@ -44,6 +47,14 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   );
   const storeProfile = await getStoreProfile(user.id);
   const fmtMoney = (c: number) => formatStoreMoney(c, storeProfile.currency);
+  // Store build: which lab prints this order (by where it is going), and photos that can be swapped in.
+  const conn = labConnection(
+    { userId: user.id, labEnabled: storeProfile.labEnabled, labProvider: storeProfile.labProvider, labEndpoint: storeProfile.labEndpoint, labEmail: storeProfile.labEmail },
+    order.pickup || order.atCost ? parseAddress(storeProfile.studioAddress).country || order.shippingCountry || "US" : order.shippingCountry || "US"
+  );
+  const swapPhotos = hasLabItems && order.collectionId
+    ? await db.photo.findMany({ where: { collectionId: order.collectionId, mediaType: { not: "VIDEO" } }, orderBy: { createdAt: "desc" }, take: 400, select: { id: true, filename: true } })
+    : [];
   const labSettings = {
     labEnabled: storeProfile.labEnabled,
     labName: storeProfile.labName,
@@ -133,7 +144,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             Fulfillment: <span className="font-medium">{order.fulfillment}</span>
             {hasLabItems &&
               (labConnected(labSettings)
-                ? ` · lab orders go to ${labSettings.labName}`
+                ? ` · lab orders go to ${conn.provider?.name ?? labSettings.labName}`
                 : " · lab items queued, no lab connected")}
           </p>
         </div>
@@ -244,25 +255,44 @@ export default async function OrderDetailPage({ params }: { params: { id: string
       <LabPanel
         orderId={order.id}
         hasLabItems={hasLabItems}
-        connected={labConnected(labSettings)}
-        connectionNote={labConnectionNote(labSettings)}
+        connected={conn.connected}
+        connectionLabel={conn.label}
+        connectionNote={conn.note}
         labOrders={order.labOrders.map((lo) => ({
           id: lo.id,
           status: lo.status,
           lab: lo.lab,
+          provider: lo.provider,
           payload: lo.payload,
           isReprint: lo.isReprint,
           sentAt: lo.sentAt ? formatDateTime(lo.sentAt) : "",
           response: lo.response,
           createdAt: formatDateTime(lo.createdAt),
           trackingNumber: lo.trackingNumber,
+          trackingUrl: lo.trackingUrl,
           carrier: lo.carrier,
           labReference: lo.labReference,
+          costLabel: lo.costCents ? fmtMoney(lo.costCents) : "",
           events: events
             .filter((e) => e.labOrderId === lo.id)
             .map((e) => ({ id: e.id, status: e.status, note: e.note, source: e.source, at: formatDateTime(e.createdAt) })),
         }))}
         held={awaiting}
+        holdUntil={order.labHoldUntil && order.labHoldUntil.getTime() > Date.now() ? formatDateTime(order.labHoldUntil) : ""}
+        items={order.items
+          .filter((i) => i.category !== "DIGITAL" && i.product && !i.product.selfFulfilled)
+          .map((i) => ({ id: i.id, label: `${i.productName}, ${i.variantName} x ${i.qty}`, photoName: i.photoName, photoUrl: i.printFileUrl || i.photoUrl, cropMode: i.cropMode, isDesign: !!i.designId }))}
+        photos={swapPhotos}
+        colorCorrection={order.labColorCorrection}
+        colorDefault={storeProfile.labColorCorrection}
+        colorSupport={conn.provider?.colorCorrection ?? "no"}
+        packaging={order.labPackaging}
+        packagingDefault={storeProfile.labPackaging}
+        packagingOptions={conn.provider?.packaging ?? []}
+        pickup={order.pickup}
+        pickupReadyAt={order.pickupReadyAt ? formatDateTime(order.pickupReadyAt) : ""}
+        atCost={order.atCost}
+        fulfillment={order.fulfillment}
       />
 
       <SupportActions orderId={order.id} />

@@ -107,7 +107,16 @@ model User {
   signupMessage        String       @default("")
   signupEnabled        Boolean      @default(false)
   subscribers          Subscriber[]
-  pushDevices        PushDevice[] // D12
+  // Store + plans build 2026-12-11
+  totpSecret           String        @default("") // P13 sealed with the secret vault
+  totpEnabledAt        DateTime?
+  totpRecovery         String        @default("[]") // P13 JSON of hashed one-time recovery codes
+  appleSub             String?       @unique // P15 Sign in with Apple subject
+  referralCode         String?       @unique // P20
+  referredById         String? // P20
+  galleryPolicies      Json? // P18 {terms, privacy, refunds, requireAccept}
+  storeDesigns         StoreDesign[]
+  pushDevices          PushDevice[] // D12
 }
 
 model Session {
@@ -1138,6 +1147,13 @@ model StoreProfile {
   giftCardSharing String  @default("Email") // Email | Link
   minOrderCents       Int      @default(0) // payments worker: smallest order a client can place
   paypalPayments      Boolean  @default(false)
+  // Store build 2026-12-11
+  shipCountries       String   @default("") // S46 csv of ISO country codes the store ships to; empty = everywhere
+  labProvider         String   @default("") // S09 "" | whcc | prodigi | custom | email
+  labColorCorrection  Boolean  @default(false) // S24 ask the lab to colour-correct by default
+  labPackaging        String   @default("") // S28 "" = standard, otherwise the lab's gift packaging id
+  labShipSpeed        String   @default("economy") // economy | expedited | express
+  studioAddress       String   @default("") // JSON {name,line1,line2,city,region,postal,country}: at-cost and pickup lab orders ship here
 }
 
 model PriceSheet {
@@ -1179,6 +1195,11 @@ model Product {
   packageItems String @default("")
   allPhotos    Boolean          @default(false) // payments worker: digital product that unlocks every photo in the gallery
   pickCount    Int              @default(0) // payments worker: digital package, client picks this many photos
+  // Store build 2026-12-11
+  photoSlots   Int              @default(1) // S18 how many photos the client places in this product
+  layoutIds    String           @default("") // S17/S18 csv of layout ids offered (empty = all that fit)
+  labSku       String           @default("") // S09 the lab's product reference / SKU
+  mockupScene  String           @default("") // S08 "" = pick from the category
 }
 
 model ProductVariant {
@@ -1189,6 +1210,8 @@ model ProductVariant {
   priceCents Int     @default(0)
   order      Int     @default(0)
   labCostCents Int @default(0)
+  labSku       String  @default("") // store build: lab SKU for this size (overrides the product's)
+  labOptions   String  @default("") // store build: JSON of lab options for this size (paper, finish...)
 }
 
 model Coupon {
@@ -1211,6 +1234,16 @@ model Coupon {
   bannerText String @default("")
 
   @@unique([userId, code])
+  // Store build 2026-12-11 (S39, S40, S42)
+  startsAt           DateTime?
+  scope              String    @default("ORDER") // ORDER | ITEMS
+  productIds         String    @default("") // csv: ITEMS scope applies to these products
+  categories         String    @default("") // csv: ITEMS scope applies to these categories
+  priceSheetIds      String    @default("") // csv: only galleries on these price sheets; empty = all
+  perCollectionLimit Int? // most uses per gallery
+  buyProductId       String    @default("") // S40 buy this...
+  buyQty             Int       @default(1)
+  getProductId       String    @default("") // ...get one of this free ("" = cheapest item)
 }
 
 model GiftCard {
@@ -1282,6 +1315,18 @@ model Order {
   paymentRef      String      @default("") // Stripe payment intent or PayPal capture id
   refundedCents   Int         @default(0)
   paidAt          DateTime?
+  // Store build 2026-12-11
+  shipTo             String      @default("") // JSON {name,line1,line2,city,region,postal,country,phone}
+  pickup             Boolean     @default(false) // S47
+  pickupReadyAt      DateTime?
+  labHoldUntil       DateTime? // S27 lab order is sent after this time
+  labColorCorrection String      @default("") // S24 "" = store default | on | off
+  labPackaging       String      @default("") // S28 "" = store default | standard | <lab packaging id>
+  atCost             Boolean     @default(false) // S25 the photographer's own order at lab cost
+  taxSource          String      @default("") // S49 manual | table | stripe
+  taxCalcId          String      @default("") // Stripe Tax calculation id
+  taxTxnId           String      @default("") // Stripe Tax transaction id (for filing)
+  platformFeeCents   Int         @default(0) // S03 commission actually kept by Pixora on the card payment
 }
 
 // Phase 5A — lab fulfillment pipeline: one complete lab order payload per
@@ -1304,6 +1349,11 @@ model LabOrder {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  // Store build 2026-12-11
+  provider    String    @default("") // adapter that sent it
+  trackingUrl String    @default("")
+  costCents   Int       @default(0) // what the lab charged, when it tells us
+  checkedAt   DateTime?
 }
 
 model OrderItem {
@@ -1327,6 +1377,11 @@ model OrderItem {
   // digital fulfillment: expiring 7-day download link
   downloadToken   String?   @unique
   downloadExpires DateTime?
+  // Store build 2026-12-11 (S17, S18)
+  designId        String    @default("")
+  photoIds        String    @default("") // csv of every photo used
+  printFileUrl    String    @default("") // print-ready file made from the design
+  cropMode        String    @default("") // S27 "" / fill = fill the paper, fit = whole photo with borders
 }
 
 // ---------------------------------------------------------------------------
@@ -1574,6 +1629,11 @@ model ShippingMethod {
   createdAt    DateTime @default(now())
 
   @@index([userId])
+  // Store build 2026-12-11 (S46, S47)
+  kind          String   @default("SHIP") // SHIP | PICKUP
+  pickupAddress String   @default("")
+  pickupNote    String   @default("")
+  countries     String   @default("") // csv ISO codes this method serves; empty = all
 }
 
 // Manual tax rates by region (override the automatic table).
@@ -1814,6 +1874,62 @@ model PasswordResetToken {
   expiresAt DateTime
   usedAt    DateTime?
   createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model StoreDesign {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collectionId String
+  productId    String
+  variantId    String   @default("")
+  kind         String   @default("COLLAGE") // CARD | COLLAGE
+  layoutId     String
+  dataJson     String   @default("{}") // {slots:[{photoId}], texts:{}, bg, ink}
+  printFileUrl String   @default("")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+  @@index([collectionId])
+}
+
+model StoreShowcase {
+  id           String   @id @default(cuid())
+  userId       String
+  collectionId String   @unique
+  photoIds     String   @default("") // csv, in order
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model Referral {
+  id             String    @id @default(cuid())
+  referrerId     String
+  referredUserId String    @unique
+  status         String    @default("SIGNED_UP") // SIGNED_UP | SUBSCRIBED | CREDITED
+  creditCents    Int       @default(0)
+  creditedAt     DateTime?
+  note           String    @default("")
+  createdAt      DateTime  @default(now())
+
+  @@index([referrerId])
+}
+
+model DomainOrder {
+  id        String   @id @default(cuid())
+  userId    String
+  domain    String
+  kind      String   @default("CONNECT") // CONNECT | PURCHASE
+  target    String   @default("SITE") // SITE | GALLERY | BOTH
+  status    String   @default("STARTED") // STARTED | DONE | FAILED
+  provider  String   @default("")
+  note      String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@index([userId])
 }

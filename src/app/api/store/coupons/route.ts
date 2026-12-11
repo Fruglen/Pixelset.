@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
+import { couponRuleFields } from "@/lib/store-admin";
 
 const TYPES = ["PERCENT", "FIXED", "FREE_SHIPPING", "FREE_PRODUCT"];
 
@@ -31,6 +32,7 @@ export async function POST(req: NextRequest) {
       minSpendCents: Math.max(0, Math.round(Number(body.minSpendCents) || 0)),
       useLimit: body.useLimit ? Math.max(1, Math.round(Number(body.useLimit))) : null,
       expiresAt: body.expiresAt ? new Date(`${body.expiresAt}T23:59:59`) : null,
+      ...(await couponRuleFields(user.id, body)),
       // Gallery banner (data side; the gallery render mount is a hand-off).
       showBanner: body.showBanner === true,
       bannerText: typeof body.bannerText === "string" ? body.bannerText.trim().slice(0, 140) : "",

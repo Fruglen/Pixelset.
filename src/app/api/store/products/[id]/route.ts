@@ -56,6 +56,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   // Full variant replacement when provided (existing order-item snapshots are unaffected).
   if (Array.isArray(body.variants)) {
+    // Sizes are replaced as a set; a size that keeps its name keeps its lab code and options.
+    const before = await db.productVariant.findMany({ where: { productId: product.id } });
+    const kept = new Map(before.map((b) => [b.name, b]));
     await db.productVariant.deleteMany({ where: { productId: product.id } });
     let i = 0;
     for (const v of body.variants) {
@@ -66,6 +69,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
           name: v.name.trim(),
           priceCents: Math.max(0, Math.round(Number(v.priceCents) || 0)),
           labCostCents: Math.max(0, Math.round(Number(v.labCostCents) || 0)),
+          labSku: kept.get(v.name.trim())?.labSku ?? "",
+          labOptions: kept.get(v.name.trim())?.labOptions ?? "",
           order: i++,
         },
       });
