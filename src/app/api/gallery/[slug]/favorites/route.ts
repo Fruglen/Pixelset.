@@ -20,11 +20,27 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     return NextResponse.json({ error: "Confirm your email to use these favorites", needsVerification: true }, { status: 403 });
   }
   const body = await req.json();
-  const name = typeof body.name === "string" && body.name.trim() ? body.name.trim() : "My Favorites";
-  const selectionLimit =
-    body.selectionLimit === null || body.selectionLimit === undefined
-      ? null
-      : Number(body.selectionLimit) || null;
+  let name = typeof body.name === "string" && body.name.trim() ? body.name.trim().slice(0, 80) : "My Favorites";
+  // G58: the photographer's limit wins. A client can only make a list stricter.
+  const asked = body.selectionLimit === null || body.selectionLimit === undefined ? null : Math.round(Number(body.selectionLimit)) || null;
+  let selectionLimit = collection.favoriteLimit ?? asked;
+  if (collection.favoriteLimit && asked && asked > 0) selectionLimit = Math.min(asked, collection.favoriteLimit);
+  // G57: start a copy of a list the photographer prepared.
+  let instructions = "";
+  let presetId = "";
+  if (typeof body.presetId === "string" && body.presetId) {
+    const preset = await db.favoriteList.findFirst({ where: { id: body.presetId, collectionId: collection.id, isPreset: true } });
+    if (!preset) return NextResponse.json({ error: "That list is no longer offered" }, { status: 404 });
+    const mine = await db.favoriteList.findFirst({ where: { collectionId: collection.id, clientEmail: access.email, presetId: preset.id } });
+    if (mine) {
+      writeGalleryAccess(collection.id, withOwnedList(access, mine.id));
+      return NextResponse.json({ id: mine.id, name: mine.name, instructions: mine.instructions, selectionLimit: mine.selectionLimit, existing: true });
+    }
+    name = preset.name;
+    instructions = preset.instructions;
+    selectionLimit = preset.selectionLimit ?? collection.favoriteLimit ?? null;
+    presetId = preset.id;
+  }
 
   const list = await db.favoriteList.create({
     data: {
@@ -33,10 +49,12 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
       clientName: access.name,
       name,
       selectionLimit,
+      instructions,
+      presetId,
     },
   });
   writeGalleryAccess(collection.id, withOwnedList(access, list.id));
   await upsertContact(collection.userId, access.email, access.name, "GALLERY", { tag: "gallery client", makeClient: true });
   await logActivity(collection.id, "LIST_CREATED", `Favorite list “${name}” created`, access.email);
-  return NextResponse.json({ id: list.id });
+  return NextResponse.json({ id: list.id, name: list.name, instructions: list.instructions, selectionLimit: list.selectionLimit });
 }

@@ -4,6 +4,11 @@ import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
 import { CAMPAIGN_KINDS, validAudience } from "@/lib/campaigns";
 
+const cleanUrl = (v: string, allowLocal: boolean) => {
+  const u = v.trim().slice(0, 500);
+  return /^https?:\/\/[^\s"<>]+$/i.test(u) || (allowLocal && /^\/(uploads|api\/preview)\/[^\s"<>]+$/.test(u)) ? u : "";
+};
+
 // Fix batch 2026-11-20: one campaign, read + edit (drafts only) + delete, with its per recipient send log.
 export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
@@ -30,6 +35,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (typeof body.subject === "string") data.subject = body.subject.slice(0, 200);
   if (typeof body.body === "string") data.body = body.body.slice(0, 20000);
   if (CAMPAIGN_KINDS.some((k) => k.id === body.kind)) data.kind = body.kind;
+  // Gallery build 2026-12-11 (G105): cover image and button.
+  if (typeof body.coverImageUrl === "string") data.coverImageUrl = cleanUrl(body.coverImageUrl, true);
+  if (typeof body.buttonLabel === "string") data.buttonLabel = body.buttonLabel.trim().slice(0, 60);
+  if (typeof body.buttonUrl === "string") data.buttonUrl = cleanUrl(body.buttonUrl, false);
   if (body.audience !== undefined) {
     if (!validAudience(body.audience)) return NextResponse.json({ error: "Unknown recipient source" }, { status: 400 });
     data.audience = body.audience;

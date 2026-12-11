@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { fileToTemp, ingestFile, precheckUpload, safeName } from "@/lib/uploads";
 import { filterPublicUrls } from "@/lib/safe-fetch";
+import { parseVideoEmbed } from "@/lib/media";
 
 export const runtime = "nodejs";
 
@@ -26,9 +27,37 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       : [];
     const set = await db.photoSet.findFirst({ where: { id: setId, collectionId: collection.id } });
     if (!set) return NextResponse.json({ error: "Set not found" }, { status: 404 });
+    // G15: YouTube and Vimeo links become embedded video items that play inside the gallery.
+    const embeds = submitted.map((u) => ({ u, e: parseVideoEmbed(u) })).filter((x) => x.e);
+    let embedded = 0;
+    if (embeds.length > 0) {
+      const max = await db.photo.aggregate({ where: { setId: set.id }, _max: { order: true } });
+      let o = (max._max.order ?? -1) + 1;
+      for (const { e } of embeds) {
+        const title = typeof body.title === "string" && body.title.trim() ? safeName(body.title.trim()) : `${e!.provider === "youtube" ? "YouTube" : "Vimeo"} video`;
+        await db.photo.create({
+          data: {
+            collectionId: collection.id,
+            setId: set.id,
+            filename: title,
+            url: "",
+            isExternal: true,
+            mediaType: "EMBED",
+            embedUrl: e!.embedUrl,
+            posterUrl: e!.thumbUrl,
+            width: 1280,
+            height: 720,
+            order: o++,
+          },
+        });
+        embedded++;
+      }
+    }
+    const rest = submitted.filter((u) => !parseVideoEmbed(u));
+    if (rest.length === 0 && embedded > 0) return NextResponse.json({ added: embedded, embedded, rejected: 0 });
     // GLE-124: https on a public host only.
-    const urls = await filterPublicUrls(submitted);
-    if (urls.length === 0) return NextResponse.json({ error: "No valid URLs. Links must be public https addresses." }, { status: 400 });
+    const urls = await filterPublicUrls(rest);
+    if (urls.length === 0) return NextResponse.json({ error: "No valid URLs. Links must be public https addresses, or YouTube or Vimeo video links." }, { status: 400 });
 
     const maxOrder = await db.photo.aggregate({
       where: { setId: set.id },
@@ -51,7 +80,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         })
       );
     }
-    return NextResponse.json({ added: created.length, rejected: submitted.length - urls.length });
+    return NextResponse.json({ added: created.length + embedded, embedded, rejected: rest.length - urls.length });
   }
 
   // --- File upload (multipart), through the shared Phase 5B pipeline ---

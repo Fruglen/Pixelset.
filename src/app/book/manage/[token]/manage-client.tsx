@@ -26,7 +26,7 @@ export function ManageClient({
   token: string;
   questionnaire: { name: string; fields: QField[] } | null;
   contract: { token: string; title: string; body: string } | null;
-  payment: { cents: number } | null;
+  payment: { cents: number; bookingId?: string; online?: boolean } | null;
   payMethods: { stripe: boolean; paypal: boolean; manual: boolean };
 }) {
   const router = useRouter();
@@ -134,10 +134,22 @@ export function ManageClient({
       {next === "payment" && payment ? (
         <div className="card p-5 space-y-3">
           <h2 className="font-display text-lg">Retainer, {money(payment.cents)}</h2>
-          <p className="text-sm text-neutral-600">
-            Online payment is not enabled yet, and you have not been charged. Your photographer will arrange the retainer with you.
-            Once they record it, you can confirm your booking here.
-          </p>
+          {payment.online && payment.bookingId ? (
+            <>
+              <p className="text-sm text-neutral-600">Pay the retainer securely by card, Apple Pay, Google Pay or PayPal, then come back here to confirm your booking.</p>
+              <a className="btn-primary inline-flex items-center justify-center min-h-[48px] w-full" href={`/pay/booking/${payment.bookingId}`}>
+                Pay the retainer
+              </a>
+            </>
+          ) : (
+            <div role="status" data-payments-status="none" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              <p className="font-medium">Payments not connected yet</p>
+              <p className="mt-1">
+                You can&apos;t pay online here right now, and you have not been charged. Your photographer will arrange the retainer with you.
+                Once they record it, you can confirm your booking here.
+              </p>
+            </div>
+          )}
         </div>
       ) : null}
 

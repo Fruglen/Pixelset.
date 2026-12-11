@@ -1,5 +1,10 @@
 import { db } from "./db";
+import { ADD_ON_PRICES } from "./pricing";
+import { createBillingPortal, stripeRequest } from "./processors";
+import { prorate } from "./pay-math";
+import { notify } from "./notify";
 import {
+  PAID_TIERS,
   BillingState,
   GalleryTier,
   PlanState,
@@ -123,78 +128,235 @@ export async function getBillingState(userId: string): Promise<PlanState | null>
   const u = await loadUser(userId);
   if (!u) return null;
   const state = parsePlan(u.plan);
-  if (state.billing.processor === "stripe" && state.billing.stripeSubscriptionId) {
+  // Webhooks keep a Stripe subscription in step; only ask Stripe directly when
+  // the saved period has run out (a missed webhook), before any local close.
+  const b = state.billing;
+  if (b.processor === "stripe" && b.stripeSubscriptionId && stripeBillingConnected() && b.periodEnd && new Date(b.periodEnd) <= new Date()) {
+    const before = JSON.stringify(state);
     await syncStripeMirror(state).catch(() => undefined);
+    if (JSON.stringify(state) !== before) await save(userId, state);
+    if (b.periodEnd && new Date(b.periodEnd) > new Date()) return state;
   }
   if (processBilling(state)) await save(userId, state);
   return state;
 }
 
 // ---------------------------------------------------------------------------
-// Stripe (only used when STRIPE_SECRET_KEY is set)
+// Stripe (only used when STRIPE_SECRET_KEY is set). All calls go through
+// stripeRequest in processors.ts, which honours STRIPE_API_BASE for tests.
 // ---------------------------------------------------------------------------
 
-async function stripeForm(
-  path: string,
-  params: Record<string, string>,
-  method: "GET" | "POST" = "POST",
-): Promise<Record<string, unknown>> {
-  const key = process.env.STRIPE_SECRET_KEY as string;
-  const url = method === "GET" && Object.keys(params).length
-    ? `https://api.stripe.com/v1/${path}?${new URLSearchParams(params).toString()}`
-    : `https://api.stripe.com/v1/${path}`;
-  const res = await fetch(url, {
-    method,
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: method === "POST" ? new URLSearchParams(params).toString() : undefined,
-  });
-  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) {
-    const err = json.error as { message?: string } | undefined;
-    throw new Error(err?.message || `Stripe request failed (${res.status})`);
-  }
-  return json;
+type StripeObj = Record<string, unknown>;
+type PlanItemKind = "plan" | "video" | "campaigns";
+
+const PLAN_PRODUCT_ID = "pixora_plan";
+
+function intervalOf(cycle: "monthly" | "annual"): "month" | "year" {
+  return cycle === "annual" ? "year" : "month";
 }
 
-/** Find or create the single Stripe product that carries plan prices. */
-async function stripeProductId(b: BillingState): Promise<string> {
-  const found = await stripeForm("products/search", { query: "name:'Pixora Plans'" }, "GET");
-  const data = (found.data as Record<string, unknown>[] | undefined) ?? [];
-  if (data.length && typeof data[0].id === "string") return data[0].id;
-  const created = await stripeForm("products", { name: "Pixora Plans", description: "Pixora plan subscription" });
+/** Price of one unit of a subscription line for one period, in cents. */
+export function planItemUnitCents(kind: PlanItemKind, cycle: "monthly" | "annual"): number {
+  const months = cycle === "annual" ? 12 : 1;
+  if (kind === "plan") return planSetPriceCents(PAID_TIERS, cycle);
+  if (kind === "video") return ADD_ON_PRICES.videoHour * months;
+  return ADD_ON_PRICES.campaignBlock * months;
+}
+
+/** The Stripe line items a subscription should carry: the plan, plus paid add-ons with quantities. */
+export function subscriptionLines(addOns: { extraVideoHours: number; extraCampaignBlocks: number }, cycle: "monthly" | "annual") {
+  const lines: { kind: PlanItemKind; quantity: number; unitCents: number }[] = [{ kind: "plan", quantity: 1, unitCents: planItemUnitCents("plan", cycle) }];
+  if (addOns.extraVideoHours > 0) lines.push({ kind: "video", quantity: addOns.extraVideoHours, unitCents: planItemUnitCents("video", cycle) });
+  if (addOns.extraCampaignBlocks > 0) lines.push({ kind: "campaigns", quantity: addOns.extraCampaignBlocks, unitCents: planItemUnitCents("campaigns", cycle) });
+  return lines;
+}
+
+/** Find or create the one Stripe product that carries Pixora's prices. */
+async function stripeProductId(): Promise<string> {
+  try {
+    const found = await stripeRequest(`products/${PLAN_PRODUCT_ID}`, {}, { method: "GET" });
+    if (typeof found.id === "string") return found.id;
+  } catch {
+    /* not created yet */
+  }
+  const created = await stripeRequest("products", { id: PLAN_PRODUCT_ID, name: "Pixora", description: "Pixora plan and add-ons" });
   return created.id as string;
 }
 
-/** Create a recurring Stripe price for an amount (prices are immutable). */
-async function stripePriceId(b: BillingState, amountCents: number, cycle: "monthly" | "annual"): Promise<string> {
-  const product = await stripeProductId(b);
-  const price = await stripeForm("prices", {
-    product,
+/** Find or create the recurring price for a line (Stripe prices cannot be edited, so each amount gets its own lookup key). */
+async function stripePriceId(kind: PlanItemKind, cycle: "monthly" | "annual"): Promise<string> {
+  const amount = planItemUnitCents(kind, cycle);
+  const lookup = `pixora_${kind}_${intervalOf(cycle)}_${amount}`;
+  const found = await stripeRequest("prices", { lookup_keys: [lookup], active: "true", limit: 1 }, { method: "GET" });
+  const data = (found.data as StripeObj[] | undefined) ?? [];
+  if (data.length && typeof data[0].id === "string") return data[0].id;
+  const price = await stripeRequest("prices", {
+    product: await stripeProductId(),
     currency: "usd",
-    unit_amount: String(amountCents),
-    "recurring[interval]": cycle === "annual" ? "year" : "month",
-    nickname: `plans-${amountCents}-${cycle}`,
+    unit_amount: amount,
+    recurring: { interval: intervalOf(cycle) },
+    lookup_key: lookup,
+    nickname: lookup,
+    metadata: { pixora: kind },
   });
   return price.id as string;
+}
+
+function itemKind(item: StripeObj): PlanItemKind | "" {
+  const price = (item.price ?? {}) as { metadata?: Record<string, string>; lookup_key?: string };
+  const k = price.metadata?.pixora || (price.lookup_key || "").split("_")[1] || "";
+  return k === "plan" || k === "video" || k === "campaigns" ? k : "";
+}
+
+/** Copy what Stripe says about a subscription into the local plan state. Returns true when anything changed. */
+export function applyStripeSubscription(state: PlanState, sub: StripeObj): boolean {
+  const before = JSON.stringify({ g: state.gallery, w: state.website, s: state.studio, b: { ...state.billing, history: [] } });
+  const b = state.billing;
+  const status = typeof sub.status === "string" ? sub.status : "";
+  const items = ((sub.items as { data?: StripeObj[] } | undefined)?.data ?? []) as StripeObj[];
+  // Stripe puts the period on the subscription (older API versions) or on its items (newer ones).
+  const first = items[0] ?? {};
+  const pStart = typeof sub.current_period_start === "number" ? sub.current_period_start : typeof first.current_period_start === "number" ? first.current_period_start : null;
+  const pEnd = typeof sub.current_period_end === "number" ? sub.current_period_end : typeof first.current_period_end === "number" ? first.current_period_end : null;
+  if (pStart) b.periodStart = new Date((pStart as number) * 1000).toISOString();
+  if (pEnd) b.periodEnd = new Date((pEnd as number) * 1000).toISOString();
+  b.processor = "stripe";
+  if (typeof sub.id === "string") b.stripeSubscriptionId = sub.id;
+  if (typeof sub.customer === "string") b.stripeCustomerId = sub.customer;
+
+  if (status === "canceled" || status === "unpaid" || status === "incomplete_expired") {
+    state.gallery = "free";
+    state.website = "free";
+    state.studio = "free";
+    b.status = "CLOSED";
+    b.cancelAtPeriodEnd = false;
+    b.stripeSubscriptionId = "";
+    b.addOns.extraVideoHours = 0;
+    b.addOns.extraCampaignBlocks = 0;
+  } else if (status === "active" || status === "trialing" || status === "past_due") {
+    state.gallery = PAID_TIERS.gallery;
+    state.website = PAID_TIERS.website;
+    state.studio = PAID_TIERS.studio;
+    b.status = "ACTIVE";
+    b.cancelAtPeriodEnd = sub.cancel_at_period_end === true;
+    b.autoRenew = !b.cancelAtPeriodEnd;
+    b.pending = null;
+    let video = 0;
+    let campaigns = 0;
+    for (const it of items) {
+      const kind = itemKind(it);
+      const qty = typeof it.quantity === "number" ? it.quantity : 1;
+      const recurring = ((it.price ?? {}) as { recurring?: { interval?: string } }).recurring;
+      if (kind === "plan" && recurring?.interval) b.cycle = recurring.interval === "year" ? "annual" : "monthly";
+      if (kind === "video") video = qty;
+      if (kind === "campaigns") campaigns = qty;
+    }
+    if (items.some((it) => itemKind(it) !== "")) {
+      b.addOns.extraVideoHours = video;
+      b.addOns.extraCampaignBlocks = campaigns;
+    }
+  }
+  return before !== JSON.stringify({ g: state.gallery, w: state.website, s: state.studio, b: { ...b, history: [] } });
 }
 
 /** Mirror a live Stripe subscription's period and status into local state. */
 async function syncStripeMirror(state: PlanState) {
   const b = state.billing;
   if (!b.stripeSubscriptionId) return;
-  const sub = await stripeForm(`subscriptions/${b.stripeSubscriptionId}`, {}, "GET");
-  const status = typeof sub.status === "string" ? sub.status : "";
-  const periodEnd = typeof sub.current_period_end === "number" ? new Date(sub.current_period_end * 1000) : null;
-  const periodStart = typeof sub.current_period_start === "number" ? new Date(sub.current_period_start * 1000) : null;
-  if (periodStart) b.periodStart = periodStart.toISOString();
-  if (periodEnd) b.periodEnd = periodEnd.toISOString();
-  if (status === "canceled" || status === "unpaid" || status === "incomplete_expired") {
-    b.cancelAtPeriodEnd = true;
+  const sub = await stripeRequest(`subscriptions/${b.stripeSubscriptionId}`, {}, { method: "GET" });
+  applyStripeSubscription(state, sub);
+}
+
+/** Which account a Stripe subscription belongs to: its metadata first, then a search of saved plan states. */
+async function userForSubscription(subId: string, metaUserId?: string) {
+  if (metaUserId) {
+    const u = await loadUser(metaUserId);
+    if (u) return u;
   }
-  if (sub.cancel_at_period_end === true) b.cancelAtPeriodEnd = true;
+  if (!subId) return null;
+  return db.user.findFirst({ where: { plan: { contains: `"stripeSubscriptionId":"${subId}"` } }, select: { id: true, email: true, name: true, plan: true } });
+}
+
+/** Webhook: customer.subscription.created / updated / deleted. */
+export async function syncSubscriptionEvent(sub: StripeObj, deleted = false): Promise<string> {
+  const meta = (sub.metadata ?? {}) as Record<string, string>;
+  const u = await userForSubscription(String(sub.id ?? ""), meta.userId);
+  if (!u) return "no matching account";
+  const state = parsePlan(u.plan);
+  const wasActive = state.billing.status === "ACTIVE";
+  const wasCancelling = state.billing.cancelAtPeriodEnd;
+  // A different, newer subscription already owns this account: ignore stale events.
+  if (state.billing.stripeSubscriptionId && state.billing.stripeSubscriptionId !== sub.id && state.billing.status === "ACTIVE") return "stale subscription";
+  const changed = applyStripeSubscription(state, deleted ? { ...sub, status: "canceled" } : sub);
+  if (!changed) return "no change";
+  const b = state.billing;
+  if (b.status === "CLOSED" && wasActive) {
+    pushHistory(b, "CLOSE", "The subscription ended in Stripe, so the account moved to the Free plan.");
+    await notify(u.id, "SYSTEM", "Your Pixora plan has ended", "Your account is now on the Free plan. You can subscribe again any time.", "/settings/plan");
+  } else if (b.status === "ACTIVE" && !wasActive) {
+    pushHistory(b, "SUBSCRIBE", "Subscription started through Stripe.", planSetPriceCents(state, b.cycle));
+  } else if (b.cancelAtPeriodEnd && !wasCancelling) {
+    pushHistory(b, "CANCEL", `Cancellation scheduled. The plan stays active until ${b.periodEnd ? new Date(b.periodEnd).toLocaleDateString() : "the end of the period"}.`);
+  } else if (!b.cancelAtPeriodEnd && wasCancelling) {
+    pushHistory(b, "REACTIVATE", "Cancellation undone. The subscription will renew as normal.");
+  }
+  await save(u.id, state);
+  return `plan ${b.status.toLowerCase()}`;
+}
+
+/** Webhook: invoice.paid / invoice.payment_failed for a plan subscription. */
+export async function recordSubscriptionInvoice(inv: StripeObj, paid: boolean): Promise<string> {
+  const parent = (inv.parent ?? {}) as { subscription_details?: { subscription?: string; metadata?: Record<string, string> } };
+  const subId = typeof inv.subscription === "string" ? inv.subscription : parent.subscription_details?.subscription || "";
+  const details = (inv.subscription_details ?? parent.subscription_details ?? {}) as { metadata?: Record<string, string> };
+  if (!subId) return "not a subscription invoice";
+  const u = await userForSubscription(subId, details.metadata?.userId);
+  if (!u) return "no matching account";
+  const state = parsePlan(u.plan);
+  const b = state.billing;
+  const amount = typeof inv.amount_paid === "number" && paid ? inv.amount_paid : typeof inv.amount_due === "number" ? inv.amount_due : 0;
+  if (paid) {
+    const reason = inv.billing_reason === "subscription_create" ? "First payment received." : inv.billing_reason === "subscription_update" ? "Plan change charged with proration." : "Subscription renewed.";
+    pushHistory(b, "RENEW", `${reason} Stripe charged ${fmt(amount)}.`, amount);
+  } else {
+    pushHistory(b, "PAYMENT_FAILED", `Stripe could not charge ${fmt(amount)} for your plan. Update your card from Manage billing to keep your plan.`, 0);
+    await notify(u.id, "SYSTEM", "Your plan payment did not go through", "Update your card in Settings > Plan > Manage billing so your plan stays active.", "/settings/plan");
+  }
+  await save(u.id, state);
+  return paid ? "invoice recorded" : "failed payment recorded";
+}
+
+/** Stripe's own billing page for this account (update card, receipts, cancel). */
+export async function billingPortalUrl(userId: string, origin: string): Promise<{ url: string } | { error: string }> {
+  const u = await loadUser(userId);
+  if (!u) return { error: "Account not found" };
+  const b = parsePlan(u.plan).billing;
+  if (!stripeBillingConnected()) return { error: "Payments not connected yet" };
+  if (!b.stripeCustomerId) return { error: "Subscribe first, then you can manage billing here." };
+  return createBillingPortal(b.stripeCustomerId, `${origin}/settings/plan`);
+}
+
+/** Bring a live subscription's line items in line with the wanted cycle and add-ons, with proration. */
+async function updateStripeItems(state: PlanState, cycle: "monthly" | "annual", addOns: { extraVideoHours: number; extraCampaignBlocks: number }) {
+  const b = state.billing;
+  const sub = await stripeRequest(`subscriptions/${b.stripeSubscriptionId}`, {}, { method: "GET" });
+  const current = (((sub.items as { data?: StripeObj[] } | undefined)?.data ?? []) as StripeObj[]).map((it) => ({ id: String(it.id), kind: itemKind(it) }));
+  const wanted = subscriptionLines(addOns, cycle);
+  const items: Record<string, unknown>[] = [];
+  for (const w of wanted) {
+    const have = current.find((c) => c.kind === w.kind);
+    const price = await stripePriceId(w.kind, cycle);
+    items.push(have ? { id: have.id, price, quantity: w.quantity } : { price, quantity: w.quantity });
+  }
+  for (const c of current) {
+    if (c.kind !== "" && !wanted.some((w) => w.kind === c.kind)) items.push({ id: c.id, deleted: "true" });
+  }
+  // A subscription made before item kinds were tagged: swap its first item for the plan price.
+  if (!current.some((c) => c.kind === "plan") && current.length) {
+    items[0] = { ...items[0], id: current[0].id };
+  }
+  const updated = await stripeRequest(`subscriptions/${b.stripeSubscriptionId}`, { items, proration_behavior: "create_prorations" });
+  applyStripeSubscription(state, updated);
 }
 
 // ---------------------------------------------------------------------------
@@ -218,16 +380,16 @@ export function previewChange(state: PlanState, target: TierSet, cycle: "monthly
   if (b.status !== "ACTIVE" || !b.periodStart || !b.periodEnd) {
     return { currentPriceCents: currentPrice, newPriceCents: newPrice, creditCents: 0, dueCents: newPrice, netCents: newPrice, cycleChanged: cycle !== b.cycle, periodEnd: b.periodEnd };
   }
-  const start = new Date(b.periodStart).getTime();
-  const end = new Date(b.periodEnd).getTime();
-  const now = Date.now();
-  const frac = Math.max(0, Math.min(1, (end - now) / Math.max(1, end - start)));
-  const credit = Math.round(currentPrice * frac);
-  if (cycle !== b.cycle) {
-    return { currentPriceCents: currentPrice, newPriceCents: newPrice, creditCents: credit, dueCents: newPrice, netCents: newPrice - credit, cycleChanged: true, periodEnd: b.periodEnd };
-  }
-  const due = Math.round(newPrice * frac);
-  return { currentPriceCents: currentPrice, newPriceCents: newPrice, creditCents: credit, dueCents: due, netCents: due - credit, cycleChanged: false, periodEnd: b.periodEnd };
+  const cycleChanged = cycle !== b.cycle;
+  const p = prorate({
+    currentPriceCents: currentPrice,
+    newPriceCents: newPrice,
+    periodStartMs: new Date(b.periodStart).getTime(),
+    periodEndMs: new Date(b.periodEnd).getTime(),
+    nowMs: Date.now(),
+    cycleChanged,
+  });
+  return { currentPriceCents: currentPrice, newPriceCents: newPrice, creditCents: p.creditCents, dueCents: p.dueCents, netCents: p.netCents, cycleChanged, periodEnd: b.periodEnd };
 }
 
 function applyTiers(state: PlanState, target: TierSet) {
@@ -257,6 +419,9 @@ export async function subscribeOrChange(
   // Downgrading everything to Free is a cancellation: paid access runs to
   // the end of the period, per the policy (no refunds).
   if (newPrice === 0) {
+    if (b.status === "ACTIVE" && b.processor === "stripe" && b.stripeSubscriptionId) {
+      return { ok: true, state: await cancelSubscription(userId) };
+    }
     if (b.status === "ACTIVE") {
       b.cancelAtPeriodEnd = true;
       pushHistory(b, "CANCEL", `Downgrade to the Free plans scheduled for ${b.periodEnd ? new Date(b.periodEnd).toLocaleDateString() : "the end of the period"}. No refund is due under the cancellation policy.`);
@@ -268,14 +433,20 @@ export async function subscribeOrChange(
     return { ok: true, simulated: true, state };
   }
 
-  // Real Stripe path for a brand new subscription.
-  if (stripeBillingConnected() && b.status !== "ACTIVE") {
-    const priceId = await stripePriceId(b, newPrice, cycle);
-    const session = await stripeForm("checkout/sessions", {
+  // Stripe Checkout for a brand new subscription: the plan plus any add-ons
+  // already chosen, as separate line items.
+  if (stripeBillingConnected() && !(b.status === "ACTIVE" && b.processor === "stripe" && b.stripeSubscriptionId)) {
+    const lines = subscriptionLines(b.addOns, cycle);
+    const line_items: Record<string, unknown>[] = [];
+    for (const l of lines) line_items.push({ price: await stripePriceId(l.kind, cycle), quantity: l.quantity });
+    const meta = { kind: "plan", userId, cycle };
+    const session = await stripeRequest("checkout/sessions", {
       mode: "subscription",
-      "line_items[0][price]": priceId,
-      "line_items[0][quantity]": "1",
-      customer_email: u.email,
+      line_items,
+      ...(b.stripeCustomerId ? { customer: b.stripeCustomerId } : { customer_email: u.email }),
+      client_reference_id: userId,
+      metadata: meta,
+      subscription_data: { metadata: meta },
       success_url: `${origin}/api/account/billing/return?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/settings/plan?billing=cancelled`,
     });
@@ -284,26 +455,20 @@ export async function subscribeOrChange(
     return { ok: true, url: session.url as string, state };
   }
 
-  // Real Stripe path for changing an existing subscription: update the price
-  // and let Stripe create prorations.
+  // Changing a live Stripe subscription (monthly <-> yearly): swap the prices
+  // and let Stripe work out the proration on the next invoice.
   if (stripeBillingConnected() && b.processor === "stripe" && b.stripeSubscriptionId) {
-    const sub = await stripeForm(`subscriptions/${b.stripeSubscriptionId}`, {}, "GET");
-    const items = (sub.items as { data?: Record<string, unknown>[] } | undefined)?.data ?? [];
-    const itemId = items.length ? (items[0].id as string) : "";
-    if (itemId) {
-      const priceId = await stripePriceId(b, newPrice, cycle);
-      await stripeForm(`subscriptions/${b.stripeSubscriptionId}`, {
-        "items[0][id]": itemId,
-        "items[0][price]": priceId,
-        proration_behavior: "create_prorations",
-      });
-      const preview = previewChange(state, target, cycle);
-      applyTiers(state, target);
-      b.cycle = cycle;
-      pushHistory(b, "CHANGE", "Plan changed through Stripe with proration.", preview.netCents);
-      await save(userId, state);
-      return { ok: true, state };
+    const preview = previewChange(state, target, cycle);
+    if (b.cancelAtPeriodEnd) {
+      await stripeRequest(`subscriptions/${b.stripeSubscriptionId}`, { cancel_at_period_end: "false" });
+      b.cancelAtPeriodEnd = false;
     }
+    await updateStripeItems(state, cycle, b.addOns);
+    applyTiers(state, target);
+    b.cycle = cycle;
+    pushHistory(b, "CHANGE", `Billing changed to ${cycle === "annual" ? "yearly" : "monthly"} through Stripe with proration.`, preview.netCents);
+    await save(userId, state);
+    return { ok: true, state };
   }
 
   // No verified payment path applies (for example an active subscription
@@ -315,27 +480,40 @@ function fmt(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`;
 }
 
-/** Complete a Stripe Checkout return: verify the session, then activate. */
-export async function activateStripeCheckout(userId: string, sessionId: string): Promise<boolean> {
+/**
+ * Activate a plan from a completed Stripe Checkout session. Called from the
+ * return page (session id only, checked with Stripe) and from the
+ * checkout.session.completed webhook (verified session passed in). Safe to
+ * run twice.
+ */
+export async function activateStripeCheckout(userId: string, sessionId: string, verified?: StripeObj): Promise<boolean> {
   const u = await loadUser(userId);
   if (!u) return false;
   const state = parsePlan(u.plan);
   const b = state.billing;
-  if (!b.pending || b.pending.sessionId !== sessionId) return false;
-  const session = await stripeForm(`checkout/sessions/${sessionId}`, {}, "GET");
+  const session = verified ?? (await stripeRequest(`checkout/sessions/${encodeURIComponent(sessionId)}`, {}, { method: "GET" }));
+  if (session.mode !== "subscription") return false;
+  // The session must belong to this account.
+  const meta = (session.metadata ?? {}) as Record<string, string>;
+  if (session.client_reference_id !== userId && meta.userId !== userId) return false;
   if (session.payment_status !== "paid" && session.status !== "complete") return false;
-  const target = { gallery: b.pending.gallery, website: b.pending.website, studio: b.pending.studio };
-  applyTiers(state, target);
+  const subId = typeof session.subscription === "string" ? session.subscription : "";
+  if (b.status === "ACTIVE" && b.processor === "stripe" && b.stripeSubscriptionId === subId) return true;
+  const cycle: "monthly" | "annual" = meta.cycle === "monthly" ? "monthly" : meta.cycle === "annual" ? "annual" : b.pending?.cycle ?? "monthly";
+  applyTiers(state, PAID_TIERS);
   b.status = "ACTIVE";
-  b.cycle = b.pending.cycle;
+  b.cycle = cycle;
   b.processor = "stripe";
-  b.stripeCustomerId = typeof session.customer === "string" ? session.customer : "";
-  b.stripeSubscriptionId = typeof session.subscription === "string" ? session.subscription : "";
+  b.stripeCustomerId = typeof session.customer === "string" ? session.customer : b.stripeCustomerId;
+  b.stripeSubscriptionId = subId;
   b.periodStart = new Date().toISOString();
   b.periodEnd = periodEndFor(new Date(), b.cycle).toISOString();
   b.cancelAtPeriodEnd = false;
+  b.autoRenew = true;
   b.pending = null;
-  pushHistory(b, "SUBSCRIBE", "Subscribed through Stripe Checkout.", planSetPriceCents(state, b.cycle));
+  pushHistory(b, "SUBSCRIBE", "Subscribed through Stripe Checkout.", typeof session.amount_total === "number" ? session.amount_total : planSetPriceCents(state, b.cycle));
+  // Pick up the exact period and line items when Stripe has them ready.
+  if (subId) await syncStripeMirror(state).catch(() => undefined);
   await save(userId, state);
   return true;
 }
@@ -351,7 +529,8 @@ export async function cancelSubscription(userId: string): Promise<PlanState> {
   if (b.status === "ACTIVE") {
     b.cancelAtPeriodEnd = true;
     if (b.processor === "stripe" && b.stripeSubscriptionId) {
-      await stripeForm(`subscriptions/${b.stripeSubscriptionId}`, { cancel_at_period_end: "true" }).catch(() => undefined);
+      await stripeRequest(`subscriptions/${b.stripeSubscriptionId}`, { cancel_at_period_end: "true" });
+      b.autoRenew = false;
     }
     pushHistory(
       b,
@@ -370,7 +549,8 @@ export async function reactivateSubscription(userId: string): Promise<PlanState>
   if (b.status === "ACTIVE" && b.cancelAtPeriodEnd) {
     b.cancelAtPeriodEnd = false;
     if (b.processor === "stripe" && b.stripeSubscriptionId) {
-      await stripeForm(`subscriptions/${b.stripeSubscriptionId}`, { cancel_at_period_end: "false" }).catch(() => undefined);
+      await stripeRequest(`subscriptions/${b.stripeSubscriptionId}`, { cancel_at_period_end: "false" });
+      b.autoRenew = true;
     }
     pushHistory(b, "REACTIVATE", "Cancellation undone. The subscription will renew as normal.");
     await save(userId, state);
@@ -381,6 +561,11 @@ export async function reactivateSubscription(userId: string): Promise<PlanState>
 export async function setAutoRenew(userId: string, value: boolean): Promise<PlanState> {
   const state = await getBillingState(userId);
   if (!state) throw new Error("Account not found");
+  const sb = state.billing;
+  if (sb.processor === "stripe" && sb.stripeSubscriptionId && sb.status === "ACTIVE") {
+    // With Stripe, turning auto renew off is the same as cancelling at period end.
+    return value ? reactivateSubscription(userId) : cancelSubscription(userId);
+  }
   state.billing.autoRenew = value;
   pushHistory(state.billing, "AUTORENEW", value ? "Auto renewal turned on." : "Auto renewal turned off. The plans will drop to Free at the end of the paid period.");
   await save(userId, state);
@@ -400,9 +585,22 @@ export async function setAddOn(
   if (key === "extraVideoHours") b.addOns.extraVideoHours = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
   if (key === "extraCampaignBlocks") b.addOns.extraCampaignBlocks = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
   const after = addOnsMonthlyCents(b);
-  // Add-ons have no payment path yet: removing is always fine, adding is not.
-  if (after > before && !planSwitchAllowed()) {
-    throw new UnpaidChangeError("Add-ons can't be purchased yet because payments are not enabled.");
+  const viaStripe = key !== "editor" && stripeBillingConnected() && b.status === "ACTIVE" && b.processor === "stripe" && !!b.stripeSubscriptionId;
+  if (viaStripe) {
+    // Paid add-ons are line items on the Stripe subscription; Stripe prorates the change.
+    const wanted = { extraVideoHours: b.addOns.extraVideoHours, extraCampaignBlocks: b.addOns.extraCampaignBlocks };
+    await updateStripeItems(state, b.cycle, wanted);
+    b.addOns.extraVideoHours = wanted.extraVideoHours;
+    b.addOns.extraCampaignBlocks = wanted.extraCampaignBlocks;
+  } else if (after > before && !planSwitchAllowed()) {
+    // Adding needs a paid route; removing is always fine.
+    throw new UnpaidChangeError(
+      !stripeBillingConnected()
+        ? "Payments not connected yet. Add-ons can be bought once Stripe is connected."
+        : key === "editor"
+          ? "The Photo Editor add-on is not for sale yet."
+          : "Add-ons are added to your Pixora subscription. Subscribe to the Pixora plan first, then add them here."
+    );
   }
   const label =
     key === "editor"
@@ -415,7 +613,9 @@ export async function setAddOn(
   pushHistory(
     b,
     "ADDON",
-    `${label}. No billing is connected to this account, so nothing was charged. Add-ons now total ${fmt(after)} a month.`,
+    viaStripe
+      ? `${label}. Stripe adds the prorated difference to your next invoice. Add-ons now total ${fmt(after)} a month.`
+      : `${label}. No billing is connected to this account, so nothing was charged. Add-ons now total ${fmt(after)} a month.`,
     after - before,
   );
   await save(userId, state);

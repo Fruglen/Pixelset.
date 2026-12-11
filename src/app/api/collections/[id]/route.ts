@@ -7,6 +7,8 @@ import { slugify, generatePin, endOfDay } from "@/lib/utils";
 import { permissionError } from "@/lib/team";
 import { hardDeleteCollection } from "@/lib/photo-trash";
 import { generateTvCode } from "@/lib/tv-code";
+import { openForOwner, sealForOwner } from "@/lib/secret-vault";
+import { DOWNLOAD_SIZES } from "@/lib/design";
 
 async function ownedCollection(id: string) {
   const user = await getCurrentUser();
@@ -60,8 +62,13 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   // Privacy
   // GLE-123: the dashboard never receives the stored value, so a blank field
   // means "unchanged". Removing the password is an explicit action.
-  if (body.clearPassword === true) data.password = "";
-  else if (typeof body.password === "string" && body.password) data.password = await hashSecret(body.password);
+  if (body.clearPassword === true) {
+    data.password = "";
+    data.passwordEnc = "";
+  } else if (typeof body.password === "string" && body.password) {
+    data.password = await hashSecret(body.password);
+    data.passwordEnc = sealForOwner(body.password);
+  }
   for (const key of ["emailRegistration", "watermark", "downloadEnabled", "pinEnabled", "allowSingle", "allowZip", "videoDownloadEnabled", "expiryReminder"]) {
     if (typeof body[key] === "boolean") data[key] = body[key];
   }
@@ -79,6 +86,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (pinTurningOn && (!collection.downloadPin || body.regeneratePin === true)) {
     newPin = generatePin();
     data.downloadPin = await hashSecret(newPin);
+    data.downloadPinEnc = sealForOwner(newPin);
     if (collection.downloadPin) data.pinUseCount = 0;
   }
 
@@ -90,6 +98,61 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     if (String(data.expiresAt) !== String(collection.expiresAt)) data.expiryReminderSentAt = null;
   }
   if (typeof body.expiryReminderDays === "number") data.expiryReminderDays = Math.min(60, Math.max(0, Math.round(body.expiryReminderDays)));
+
+  // ---- Gallery build 2026-12-11 ----
+  const hex = (v: unknown) => (typeof v === "string" && (v === "" || /^#[0-9a-fA-F]{6}$/.test(v)) ? v : null);
+  for (const key of ["customBg", "customText", "customAccent"]) {
+    if (key in body) {
+      const v = hex(body[key]);
+      if (v === null) return NextResponse.json({ error: "Colours must look like #1a2b3c" }, { status: 400 });
+      data[key] = v;
+    }
+  }
+  for (const key of ["showFilenames", "clientCanHide", "pinSingle", "emailSingle", "signupPopup", "expiryReminderIncludePin", "expiryReminderIncludePassword"]) {
+    if (typeof body[key] === "boolean") data[key] = body[key];
+  }
+  const intOrNull = (v: unknown, min: number, max: number) => {
+    if (v === null || v === "" || v === undefined) return null;
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : null;
+  };
+  if ("expiryReminderDays2" in body) data.expiryReminderDays2 = intOrNull(body.expiryReminderDays2, 0, 60);
+  if ("expiryReminderDays3" in body) data.expiryReminderDays3 = intOrNull(body.expiryReminderDays3, 0, 60);
+  if (typeof body.expiryReminderText === "string") data.expiryReminderText = body.expiryReminderText.slice(0, 2000);
+  if ("downloadCapTotal" in body) data.downloadCapTotal = intOrNull(body.downloadCapTotal, 1, 1000000);
+  if ("favoriteLimit" in body) data.favoriteLimit = intOrNull(body.favoriteLimit, 1, 100000);
+  if (typeof body.signupPopupDelay === "number") data.signupPopupDelay = Math.min(300, Math.max(3, Math.round(body.signupPopupDelay)));
+  if (typeof body.singleSize === "string") {
+    if (body.singleSize !== "" && !DOWNLOAD_SIZES.some((d) => d.id === body.singleSize)) return NextResponse.json({ error: "Unknown download size" }, { status: 400 });
+    data.singleSize = body.singleSize;
+  }
+  if (typeof body.downloadAllowedEmails === "string") {
+    const emails = Array.from(new Set(body.downloadAllowedEmails.split(/[\s,;]+/).map((e: string) => e.toLowerCase().trim()).filter((e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))));
+    data.downloadAllowedEmails = emails.slice(0, 500).join("\n");
+  }
+  if (typeof body.tags === "string") {
+    const tags = Array.from(new Set(body.tags.split(",").map((t: string) => t.trim().replace(/\s+/g, " ").slice(0, 40)).filter(Boolean)));
+    data.tags = tags.slice(0, 20).join(",");
+  }
+  if (typeof body.assistCards === "string") {
+    const ok = ["fullscreen", "favorites", "downloads", "store", "share"];
+    data.assistCards = body.assistCards.split(",").filter((x: string) => ok.includes(x)).join(",");
+  }
+  if ("contactId" in body) {
+    if (!body.contactId) data.contactId = null;
+    else {
+      const contact = await db.contact.findFirst({ where: { id: String(body.contactId), userId: collection.userId }, select: { id: true } });
+      if (!contact) return NextResponse.json({ error: "That contact was not found" }, { status: 400 });
+      data.contactId = contact.id;
+    }
+  }
+  // A new expiry date, or changed reminder days, re-arms every reminder.
+  if ("expiresAt" in body || "expiryReminderDays2" in body || "expiryReminderDays3" in body) {
+    if ("expiresAt" in body && String(data.expiresAt) !== String(collection.expiresAt)) {
+      data.expiryRemindersSent = "";
+      data.expiryOwnerNotifiedAt = null;
+    }
+  }
 
   // Store + slideshow (Phase 4)
   for (const key of ["storeEnabled", "slideshowEnabled"]) {
@@ -131,6 +194,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     hasPassword: !!updated.password,
     hasDownloadPin: !!updated.downloadPin,
     tvCode: updated.tvCode,
+    pin: openForOwner(updated.downloadPinEnc),
   });
 }
 

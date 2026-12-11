@@ -1,16 +1,14 @@
-import { NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { startInvoicePayment } from "@/lib/invoice-pay-start";
 
-// Public invoice payment. Online payment is parked (GLE-134, same rule as
-// GLE-120), so a client request never settles an invoice or instalment, for
-// any method, amount, or tip. Live payments settle only through the
-// signature-checked Stripe webhook and the PayPal capture return; the
-// photographer records anything else from the dashboard.
-export async function POST() {
-  return NextResponse.json(
-    {
-      error: "Online payment is not enabled yet. You have not been charged, and your photographer will arrange payment with you.",
-      onlinePaymentEnabled: false,
-    },
-    { status: 409 }
-  );
+export const runtime = "nodejs";
+
+// Public invoice payment. POST { installmentId?, method: "card" | "paypal",
+// tipCents?, giftCardCode? } returns { url } for Stripe Checkout or PayPal.
+// A client request never marks an invoice paid: that happens only when
+// Stripe's webhook or a PayPal capture confirms the money, or when a gift
+// card the photographer issued covers the whole amount.
+export async function POST(req: NextRequest, { params }: { params: { token: string } }) {
+  const body = await req.json().catch(() => ({}));
+  return startInvoicePayment(req, params.token, body);
 }

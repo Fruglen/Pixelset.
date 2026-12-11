@@ -77,6 +77,20 @@ export async function GET(req: NextRequest) {
     );
   }
 
+  // G50: when the photographer listed who may download, only those emails can.
+  const allowedEmails = collection.downloadAllowedEmails.split("\n").map((e) => e.trim().toLowerCase()).filter(Boolean);
+  if (allowedEmails.length > 0 && !isOwner) {
+    if (!access.email) return err("Downloads are for invited clients. Enter your email first.", 401, { needsEmail: true });
+    if (!allowedEmails.includes(access.email)) return err("Downloads are reserved for this gallery's clients.", 403, { notClient: true });
+    if (!isEmailVerified(collection.id, access) && (await verificationMailAvailable(collection.id))) {
+      return err("Confirm your email to download.", 403, { needsVerification: true });
+    }
+  }
+  // G44: ask for an email before a single photo download, so it can be tracked.
+  if (!all && collection.emailSingle && !isOwner && !access.email) {
+    return err("Enter your email to download this photo.", 401, { needsEmail: true });
+  }
+
   // Restrict downloads to clients only: registered email plus PIN.
   if (collection.clientOnlyDownloads && !isOwner && !access.email) {
     return err("Downloads are for registered clients. Enter your email first.", 401, { needsEmail: true });
@@ -117,7 +131,9 @@ export async function GET(req: NextRequest) {
   const px = sizeDef?.px ?? null;
 
   let pinUnlocked = false;
-  if ((collection.pinEnabled || collection.clientOnlyDownloads) && collection.downloadPin && !isOwner) {
+  // G43: the PIN can be limited to Download All; single photos then skip it.
+  const pinApplies = all || collection.pinSingle || collection.clientOnlyDownloads;
+  if (pinApplies && (collection.pinEnabled || collection.clientOnlyDownloads) && collection.downloadPin && !isOwner) {
     // GLE-118: only a PIN actually submitted counts. The first click carries no
     // PIN and must not burn an attempt. No await between check and record.
     if (!pin) return err("Incorrect download PIN", 401);
@@ -157,8 +173,17 @@ export async function GET(req: NextRequest) {
     collectionWatermark: collection.watermark,
   };
 
+  // G51: sets with downloads turned off.
+  const noDownloadSetIds = new Set(collection.sets.filter((s) => !s.downloadEnabled).map((s) => s.id));
+  // G48: one total for the whole collection, shared by every client.
+  async function totalCapLeft(): Promise<number | null> {
+    if (collection!.downloadCapTotal === null || isOwner) return null;
+    const rows = await db.downloadLog.count({ where: { collectionId: collection!.id } });
+    return Math.max(0, collection!.downloadCapTotal - rows);
+  }
+
   async function chargePin() {
-    if (collection!.pinEnabled && !isOwner) {
+    if (pinApplies && collection!.pinEnabled && !isOwner) {
       await db.collection.update({ where: { id: collection!.id }, data: { pinUseCount: { increment: 1 } } });
     }
   }
@@ -169,8 +194,22 @@ export async function GET(req: NextRequest) {
     if (!photo || (!isOwner && photo.isPrivate) || !visibleSetIds.has(photo.setId) || (quickPhotoIds && !quickPhotoIds.includes(photo.id))) {
       return err("Photo not found", 404);
     }
+    // G46: single photo downloads can be locked to one size.
+    if (!isOwner && !group && collection.singleSize && photo.mediaType !== "VIDEO") {
+      sizeId = capPx && collection.singleSize === "original" ? "high3600" : collection.singleSize;
+      sizeDef = DOWNLOAD_SIZES.find((s) => s.id === sizeId);
+      renderOpts.px = sizeDef?.px ?? null;
+      renderOpts.watermark = !pinUnlocked && wmSizes.includes(sizeId) ? watermarkFromUser(collection.user) : null;
+    } else
     if (!isOwner && photo.mediaType === "IMAGE" && !offered.includes(sizeId) && !(capPx && sizeId === "high3600" && offered.includes("original"))) {
       return err("That size is not offered", 400);
+    }
+    if (photo.mediaType === "EMBED") return err("This video is hosted elsewhere and cannot be downloaded here", 400);
+    if (!isOwner && photo.hiddenByClient && photo.hiddenByClient !== access.email) return err("Photo not found", 404);
+    if (!isOwner && noDownloadSetIds.has(photo.setId)) return err("Downloads are turned off for this set", 403);
+    {
+      const left = await totalCapLeft();
+      if (left !== null && left <= 0) return err(`This gallery's download limit has been reached (${collection.downloadCapTotal} downloads).`, 403, { remaining: 0 });
     }
     if (photo.mediaType === "VIDEO" && !collection.videoDownloadEnabled && !isOwner) return err("Video downloads are disabled for this gallery", 403);
     // GLE-175: a single film can have downloads turned off by the photographer.
@@ -246,6 +285,9 @@ export async function GET(req: NextRequest) {
     (p) =>
       visibleSetIds.has(p.setId) &&
       (isOwner || !p.isPrivate) &&
+      p.mediaType !== "EMBED" &&
+      (isOwner || !noDownloadSetIds.has(p.setId)) &&
+      (isOwner || !(p as { hiddenByClient?: string }).hiddenByClient || (p as { hiddenByClient?: string }).hiddenByClient === access.email) &&
       (!quickPhotoIds || quickPhotoIds.includes(p.id)) &&
       (p.mediaType !== "VIDEO" || (collection.videoDownloadEnabled && !p.downloadDisabled) || isOwner)
   );
@@ -261,6 +303,17 @@ export async function GET(req: NextRequest) {
       return err(
         `This gallery allows ${collection.freeDownloadCap} free downloads per client. You have ${remaining} left, and this ZIP holds ${fresh} new photo${fresh === 1 ? "" : "s"}. Download individual photos instead.`,
         403
+      );
+    }
+  }
+
+  {
+    const left = await totalCapLeft();
+    if (left !== null && downloadable.length > left) {
+      return err(
+        `This gallery has ${left} download${left === 1 ? "" : "s"} left of ${collection.downloadCapTotal}, and this ZIP holds ${downloadable.length} files. Download individual photos instead.`,
+        403,
+        { remaining: left }
       );
     }
   }

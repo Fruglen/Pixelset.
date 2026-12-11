@@ -21,6 +21,8 @@ export default async function GalleryToolsPage() {
     { title: "Watermark designer", body: "Design the watermark rendered into gallery previews.", href: "/collections/settings?tab=watermark", cta: "Open designer" },
     { title: "Collection presets", body: "Save design, privacy, download and store settings and apply them to new collections.", href: "/collections/settings?tab=presets", cta: "Manage presets" },
     { title: "Gallery homepage", body: "Publish a page listing chosen galleries, optionally on your own domain.", href: "/collections/homepage", cta: "Set up homepage" },
+    { title: "Match photos with QR cards", body: "Print a card per collection, photograph it before each client, and a whole shoot sorts itself into the right collections.", href: "/collections/tools/qr-match", cta: "Open QR matching" },
+    { title: "Folders", body: "Group collections under one link with one password.", href: "/collections/folders", cta: "Manage folders" },
     { title: "Upload from a phone", body: "Every collection's Photos tab has an Upload from phone QR code for camera roll uploads.", href: "/collections", cta: "Pick a collection" },
     { title: "Favorite lists for Lightroom", body: "Each collection's Activities tab copies a client's picks as a Lightroom ready filename list.", href: "/collections", cta: "Pick a collection" },
     { title: "Export your data", body: "Download your galleries, registrations, orders and every other record.", href: "/reports", cta: "Open exports" },

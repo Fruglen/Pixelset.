@@ -24,7 +24,7 @@ export default async function GallerySettingsPage() {
       timezones={TIMEZONES.includes(user.timezone) ? TIMEZONES : [user.timezone, ...TIMEZONES]}
       positions={WATERMARK_POSITIONS}
     />
-    <PreviewQualitySection initial={{ previewSize: user.previewSize, previewQuality: user.previewQuality }} />
+    <PreviewQualitySection initial={{ previewSize: user.previewSize, previewQuality: user.previewQuality, previewSharpen: (user as { previewSharpen?: string }).previewSharpen }} />
     </>
   );
 }

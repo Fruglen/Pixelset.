@@ -7,6 +7,18 @@
 export const PLAN_PRICE_CENTS = 1000;
 /** Storage the paid plan includes, as shown on the pricing page. */
 export const PLAN_STORAGE_LABEL = "1 TB";
+/**
+ * Storage the paid plan includes, in bytes. This is the ONE number every
+ * upload check and storage meter reads. Glen is choosing between 200 GB and
+ * 1 TB: change it here (and PLAN_STORAGE_LABEL above) when he decides.
+ */
+export const PLAN_STORAGE_BYTES = 1024 ** 4; // 1 TB
+/** Storage on the free start, in bytes. */
+export const FREE_STORAGE_BYTES = 3 * 1024 ** 3; // 3 GB
+/** How much of the plan's storage may be RAW originals, in bytes (same as the plan until Glen sets a RAW cap). */
+export const PLAN_RAW_STORAGE_BYTES = PLAN_STORAGE_BYTES;
+/** Size of one extra-storage add-on block, in bytes. The price is not decided yet. */
+export const STORAGE_ADDON_BLOCK_BYTES = 1024 ** 4; // 1 TB per block
 
 export interface PublicPlan {
   id: "free" | "pixora";

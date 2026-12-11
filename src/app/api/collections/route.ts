@@ -5,6 +5,7 @@ import { slugify, generatePassword, generatePin } from "@/lib/utils";
 import { PRESET_FIELDS } from "@/lib/design";
 import { sealGeneratedSecrets } from "@/lib/gallery-secrets";
 import { readGalleryDefaults } from "@/lib/gallery-prefs";
+import { sealForOwner } from "@/lib/secret-vault";
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
@@ -54,8 +55,17 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // G42: every new collection gets its own 4-digit download PIN, switched on
+  // unless the chosen preset turned the PIN off on purpose.
+  if (typeof presetData.downloadPin !== "string" || !presetData.downloadPin) presetData.downloadPin = generatePin();
+  if (typeof presetData.pinEnabled !== "boolean") presetData.pinEnabled = true;
+  const plainSecrets = { password: typeof presetData.password === "string" ? presetData.password : "", pin: String(presetData.downloadPin) };
+
   // GLE-123: generated secrets are stored hashed and returned this one time.
   const generated = await sealGeneratedSecrets(presetData);
+  // Owner-readable copies (see secret-vault.ts).
+  presetData.downloadPinEnc = sealForOwner(plainSecrets.pin);
+  if (plainSecrets.password) presetData.passwordEnc = sealForOwner(plainSecrets.password);
 
   const collection = await db.collection.create({
     data: {

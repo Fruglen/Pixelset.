@@ -95,6 +95,17 @@ model User {
   subscriptions Subscription[]
   courses Course[]
 
+  // Gallery build 2026-12-11
+  previewSharpen       String       @default("standard") // G16 none | light | standard | strong
+  galleryHomePassword  String       @default("") // G98
+  galleryHomeSort      String       @default("newest") // G99 newest | oldest | name | event
+  galleryHomeShow      String       @default("about,email,phone,website,social") // G99 profile details shown
+  galleryMenuCollapsed Boolean      @default(false) // G92
+  signupSlug           String?      @unique // G113 standalone sign-up page /join/[slug]
+  signupTitle          String       @default("")
+  signupMessage        String       @default("")
+  signupEnabled        Boolean      @default(false)
+  subscribers          Subscriber[]
 }
 
 model Session {
@@ -120,6 +131,10 @@ model Folder {
   isPublic    Boolean      @default(false)
   createdAt   DateTime     @default(now())
   collections Collection[]
+  // Gallery build 2026-12-11 (G77/G99)
+  password       String       @default("")
+  sortBy         String       @default("name") // name | date
+  showOnHomepage Boolean      @default(true)
 }
 
 model Collection {
@@ -221,6 +236,35 @@ model Collection {
   orders        Order[]
   mobileApp     MobileApp?
   accessGroups  AccessGroup[]
+
+  // Gallery build 2026-12-11
+  customBg                      String    @default("") // G20 custom colours (hex), empty = palette
+  customText                    String    @default("")
+  customAccent                  String    @default("")
+  showFilenames                 Boolean   @default(true) // G29
+  clientCanHide                 Boolean   @default(false) // G32
+  expiryReminderDays2           Int? // G36 second and third reminder
+  expiryReminderDays3           Int?
+  expiryReminderText            String    @default("") // extra note added to the reminder email
+  expiryReminderIncludePin      Boolean   @default(false)
+  expiryReminderIncludePassword Boolean   @default(false)
+  expiryRemindersSent           String    @default("") // csv of reminder slots (1,2,3) sent for the current expiry date
+  expiryOwnerNotifiedAt         DateTime? // G37
+  pinSingle                     Boolean   @default(true) // G43 PIN also needed for single photo downloads
+  emailSingle                   Boolean   @default(false) // G44 ask for an email before a single photo download
+  singleSize                    String    @default("") // G46 lock single photo downloads to one size
+  downloadCapTotal              Int? // G48 total downloads for the whole collection
+  downloadAllowedEmails         String    @default("") // G50 one email per line; empty = anyone allowed
+  tags                          String    @default("") // G88 csv
+  signupPopup                   Boolean   @default(false) // G112
+  signupPopupDelay              Int       @default(20) // seconds
+  favoriteLimit                 Int? // G58 photographer-set max picks for client lists
+  assistCards                   String    @default("fullscreen,favorites,downloads,store,share") // G71
+  duplicatedFromId              String    @default("") // G83
+  // Owner-readable copies of the gallery password and download PIN (AES-256-GCM, see src/lib/secret-vault.ts).
+  // The hashed columns above still do the checking; these let the photographer look a PIN up and include it in emails and exports.
+  passwordEnc String @default("")
+  downloadPinEnc String @default("")
 }
 
 model PhotoSet {
@@ -237,6 +281,9 @@ model PhotoSet {
   externalSource  String     @default("")
   externalSyncedAt DateTime?
   photos          Photo[]
+  // Gallery build 2026-12-11
+  description      String     @default("") // G04
+  downloadEnabled  Boolean    @default(true) // G51
 }
 
 model Photo {
@@ -269,6 +316,15 @@ model Photo {
   deletedAt    DateTime?
   createdAt    DateTime   @default(now())
   favorites    Favorite[]
+  // Gallery build 2026-12-11
+  embedUrl         String     @default("") // G15 YouTube/Vimeo item (mediaType EMBED)
+  playbackUrl      String     @default("") // G11 plan-resolution MP4 used for playback
+  posterTime       Float? // G13 second the poster frame was taken from
+  capturedAt       DateTime? // G69 EXIF capture time
+  hiddenByClient   String     @default("") // G32 email of the client who hid it
+  hiddenAt         DateTime?
+  replacedAt       DateTime? // API republish
+  storageKb Int @default(0) // storage metering: kilobytes this item uses (original + playback copy)
   comments     Comment[]
   chapters     Chapter[]
 }
@@ -298,6 +354,11 @@ model FavoriteList {
   submittedAt    DateTime? // Phase 5B — client marked the list finished
   createdAt      DateTime   @default(now())
   favorites      Favorite[]
+  // Gallery build 2026-12-11
+  instructions   String     @default("") // G57
+  presetId       String     @default("") // copied from this photographer-made list
+  isPreset       Boolean    @default(false) // photographer-made template (clientEmail "")
+  shareToken     String?    @unique // G61
 }
 
 model Favorite {
@@ -409,6 +470,10 @@ model Campaign {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
   sends      CampaignSend[]
+  // Gallery build 2026-12-11 (G105)
+  coverImageUrl String         @default("")
+  buttonLabel   String         @default("")
+  buttonUrl     String         @default("")
 }
 
 model CampaignSend {
@@ -419,6 +484,11 @@ model CampaignSend {
   status     String   @default("LOGGED") // DELIVERED | LOGGED | FAILED
   detail     String   @default("")
   createdAt  DateTime @default(now())
+  // Gallery build 2026-12-11 (G108)
+  token          String?   @unique
+  openedAt       DateTime?
+  opens          Int       @default(0)
+  unsubscribedAt DateTime?
 }
 
 model EmailRegistration {
@@ -502,7 +572,6 @@ model Website {
   customFonts String @default("[]")
   fontDisplay String @default("")
   fontBody String @default("")
-
 }
 
 model SitePage {
@@ -520,10 +589,9 @@ model SitePage {
   seoDescription String   @default("")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+  password       String   @default("")
 
   @@unique([websiteId, slug])
-  password String @default("")
-
 }
 
 model BlogPost {
@@ -638,6 +706,8 @@ model StudioProfile {
   marketingOptInText    String    @default("")
   customVariablesJson   String    @default("[]") // M60: [{ key, label, value }] usable as {{key}} in documents
 
+  terminalLocationId String    @default("") // payments worker: Stripe Terminal location for Tap to Pay
+  tipsEnabled        Boolean   @default(true)
 }
 
 model SessionType {
@@ -817,6 +887,11 @@ model Booking {
   offerExpiresAt DateTime?
   zoomMeetingId  String @default("")
 
+  // payments worker
+  tipCents      Int                    @default(0)
+  giftCardCents Int                    @default(0)
+  paidCents     Int                    @default(0)
+  processorRef  String                 @default("")
 }
 
 model ContractTemplate {
@@ -960,7 +1035,12 @@ model Invoice {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   featuredPhotoUrl String @default("")
-
+  // payments worker
+  paymentMethods   String    @default("") // csv of card,paypal,manual; empty = studio default
+  cancelledAt      DateTime?
+  creditCents      Int       @default(0) // paid by gift card
+  processorRef     String    @default("")
+  refundedCents    Int       @default(0)
 }
 
 model InvoiceInstallment {
@@ -973,6 +1053,8 @@ model InvoiceInstallment {
   paidAt        DateTime?
   paymentMethod String    @default("")
   order         Int       @default(0)
+  processorRef  String    @default("") // payments worker
+  refundedCents Int       @default(0)
 }
 
 model Quote {
@@ -1090,6 +1172,8 @@ model StoreProfile {
   maintainMarkup  Boolean @default(true)
   rounding        String  @default(".00") // .00 | .50 | .99 (markup-derived prices)
   giftCardSharing String  @default("Email") // Email | Link
+  minOrderCents       Int      @default(0) // payments worker: smallest order a client can place
+  paypalPayments      Boolean  @default(false)
 }
 
 model PriceSheet {
@@ -1129,7 +1213,8 @@ model Product {
   pricingMode String @default("FIXED")
   markupPct Float @default(0)
   packageItems String @default("")
-
+  allPhotos    Boolean          @default(false) // payments worker: digital product that unlocks every photo in the gallery
+  pickCount    Int              @default(0) // payments worker: digital package, client picks this many photos
 }
 
 model ProductVariant {
@@ -1140,7 +1225,6 @@ model ProductVariant {
   priceCents Int     @default(0)
   order      Int     @default(0)
   labCostCents Int @default(0)
-
 }
 
 model Coupon {
@@ -1159,11 +1243,10 @@ model Coupon {
   expiresAt     DateTime?
 
   createdAt DateTime @default(now())
-
-  @@unique([userId, code])
   showBanner Boolean @default(false)
   bannerText String @default("")
 
+  @@unique([userId, code])
 }
 
 model GiftCard {
@@ -1178,6 +1261,8 @@ model GiftCard {
   recipient     String  @default("")
 
   createdAt DateTime @default(now())
+  kind      String    @default("GIFT") // GIFT (store, sessions, invoices) | PRINT_CREDIT (prints only)
+  expiresAt DateTime?
 
   @@unique([userId, code])
 }
@@ -1227,7 +1312,12 @@ model Order {
   feeCents Int @default(0)
   commissionCents Int @default(0)
   payoutCents Int @default(0)
-
+  // payments worker: processor trail for card, wallet and PayPal payments
+  processor       String      @default("") // "" | stripe | paypal
+  stripeSessionId String      @default("")
+  paymentRef      String      @default("") // Stripe payment intent or PayPal capture id
+  refundedCents   Int         @default(0)
+  paidAt          DateTime?
 }
 
 // Phase 5A — lab fulfillment pipeline: one complete lab order payload per
@@ -1292,21 +1382,31 @@ model MobileApp {
   contactEmail String  @default("")
   contactPhone String  @default("")
   enabled      Boolean @default(true)
-  // Studio builder (Dec 11): stored look, cover, call to action, links, logo, chosen photos, domain
+  // Studio builder (Dec 11): layout, font, social links, branding, chosen photos, domain (theme/cover/cta/logo columns are shared with the block below)
   layout       String  @default("GRID") // GRID | MASONRY | STORY
-  theme        String  @default("LIGHT") // LIGHT | DARK
   fontStyle    String  @default("CLASSIC") // CLASSIC | MODERN | SOFT
-  coverStyle   String  @default("FULL") // FULL | FRAMED | SPLIT | TEXT
-  coverPhotoId String  @default("")
-  ctaLabel     String  @default("")
-  ctaUrl       String  @default("")
   socialJson   String  @default("{}") // { instagram, facebook, tiktok, website, pinterest, youtube }
-  logoUrl      String  @default("")
   showBranding Boolean @default(true)
   photoIdsJson String  @default("") // "" = whole collection (first 200); else JSON array of chosen photo ids (max 200)
   customDomain String  @default("")
 
   createdAt DateTime @default(now())
+
+  // Gallery build 2026-12-11 (A02-A11)
+  photoIds     String  @default("") // curated csv, max 200; empty = first 200
+  theme        String  @default("echo") // echo | spring | lark | sage
+  gridLayout   String  @default("vertical") // vertical | horizontal
+  colorMode    String  @default("light") // light | dark
+  coverStyle   String  @default("full") // full | third | none
+  coverPhotoId String  @default("")
+  ctaLabel     String  @default("")
+  ctaUrl       String  @default("")
+  instagram    String  @default("")
+  facebook     String  @default("")
+  tiktok       String  @default("")
+  websiteUrl   String  @default("")
+  showLogo     Boolean @default(true)
+  logoUrl      String  @default("")
 }
 
 // ---------------------------------------------------------------------------
@@ -1459,6 +1559,7 @@ model PaymentLink {
   token       String   @unique @default(cuid())
   active      Boolean  @default(true)
   createdAt   DateTime @default(now())
+  allowTips   Boolean  @default(true) // payments worker
 
   @@index([userId])
 }
@@ -1476,14 +1577,13 @@ model StudioPayment {
   tipCents    Int      @default(0)
   method      String   @default("card")
   createdAt   DateTime @default(now())
-
-  @@index([userId])
   status String @default("SUCCEEDED")
   feeCents Int @default(0)
   refundedCents Int @default(0)
   processor String @default("")
   processorRef String @default("")
 
+  @@index([userId])
 }
 
 // ==== Phase 5B website ====
@@ -1609,6 +1709,7 @@ model BookingCoupon {
   expiresAt     DateTime?
   sessionTypeId String    @default("")
   createdAt     DateTime  @default(now())
+
   @@unique([userId, code])
   @@index([userId])
 }
@@ -1628,6 +1729,7 @@ model AlbumDesign {
   status      String   @default("DRAFT")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+
   @@index([userId])
 }
 
@@ -1653,6 +1755,7 @@ model Subscription {
   history              String    @default("[]") // JSON billing history events
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
+
   @@index([userId])
 }
 
@@ -1670,6 +1773,7 @@ model Course {
   accesses    CourseAccess[]
   createdAt   DateTime       @default(now())
   updatedAt   DateTime       @updatedAt
+
   @@index([userId])
 }
 
@@ -1682,6 +1786,7 @@ model CourseLesson {
   videoUrl  String   @default("")
   order     Int      @default(0)
   createdAt DateTime @default(now())
+
   @@index([courseId])
 }
 
@@ -1691,8 +1796,9 @@ model CourseAccess {
   course    Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
   email     String   @default("")
   grantedAt DateTime @default(now())
-  @@index([courseId])
+
   @@unique([courseId, email])
+  @@index([courseId])
 }
 
 // Fix batch 2026-11-20: in dashboard support bubble. Messages land in the
@@ -1816,4 +1922,31 @@ model QuestionnaireLink {
   createdAt       DateTime @default(now())
 
   @@index([userId])
+}
+
+// Gallery build 2026-12-11 (G113/G114): marketing subscribers who joined from
+// the standalone sign-up page, a gallery pop-up or a gallery checkbox.
+model Subscriber {
+  id             String    @id @default(cuid())
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email          String
+  name           String    @default("")
+  source         String    @default("SIGNUP_PAGE") // SIGNUP_PAGE | POPUP | REGISTRATION | DOWNLOAD | FAVORITES | CHECKOUT
+  collectionIds  String    @default("") // csv of collections they joined from
+  status         String    @default("SUBSCRIBED") // SUBSCRIBED | UNSUBSCRIBED | CLEANED
+  unsubscribedAt DateTime?
+  cleanedAt      DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@unique([userId, email])
+}
+
+// payments worker: every Stripe webhook event we have handled, so a repeat
+// delivery of the same event never settles anything twice.
+model StripeEvent {
+  id        String   @id // Stripe event id (evt_...)
+  type      String
+  status    String   @default("DONE") // PROCESSING | DONE
+  createdAt DateTime @default(now())
 }

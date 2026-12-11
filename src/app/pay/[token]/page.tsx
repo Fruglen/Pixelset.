@@ -39,6 +39,9 @@ export default async function PayPage({ params, searchParams }: { params: { toke
   const totals = calcTotals(items, invoice.taxRate, invoice.discountType, invoice.discountValue, invoice.tipCents);
   const status = invoiceEffectiveStatus(invoice.status, invoice.installments);
   const business = invoice.user.businessName || invoice.user.name;
+  // Payment methods the photographer allowed on this invoice (empty = all that are on).
+  const allowedMethods = invoice.paymentMethods.split(",").map((m) => m.trim()).filter(Boolean);
+  const allow = (m: string) => allowedMethods.length === 0 || allowedMethods.includes(m);
 
   const brand = await brandFor(invoice.userId);
   // Fix batch 2026-11-20: site palette + font theme for the document
@@ -212,10 +215,11 @@ export default async function PayPage({ params, searchParams }: { params: { toke
               paidAt: i.paidAt ? formatDate(i.paidAt) : "",
               method: i.paymentMethod,
             }))}
+            tipsEnabled={profile.tipsEnabled}
             payMethods={{
-              stripe: profile.showStripe,
-              paypal: profile.showPaypal,
-              manual: profile.showManual && profile.manualEnabled,
+              stripe: profile.showStripe && allow("card"),
+              paypal: profile.showPaypal && allow("paypal"),
+              manual: profile.showManual && profile.manualEnabled && allow("manual"),
               manualInstructions: profile.manualInstructions,
               live: clientPaymentMethods(profile),
             }}

@@ -20,18 +20,12 @@ ALTER TABLE "ContractTemplate" ADD COLUMN     "fieldsJson" TEXT NOT NULL DEFAULT
 ADD COLUMN     "requireBusinessSignature" BOOLEAN NOT NULL DEFAULT false;
 
 -- AlterTable
-ALTER TABLE "MobileApp" ADD COLUMN     "coverPhotoId" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "coverStyle" TEXT NOT NULL DEFAULT 'FULL',
-ADD COLUMN     "ctaLabel" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "ctaUrl" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "customDomain" TEXT NOT NULL DEFAULT '',
+ALTER TABLE "MobileApp" ADD COLUMN     "customDomain" TEXT NOT NULL DEFAULT '',
 ADD COLUMN     "fontStyle" TEXT NOT NULL DEFAULT 'CLASSIC',
 ADD COLUMN     "layout" TEXT NOT NULL DEFAULT 'GRID',
-ADD COLUMN     "logoUrl" TEXT NOT NULL DEFAULT '',
 ADD COLUMN     "photoIdsJson" TEXT NOT NULL DEFAULT '',
 ADD COLUMN     "showBranding" BOOLEAN NOT NULL DEFAULT true,
-ADD COLUMN     "socialJson" TEXT NOT NULL DEFAULT '{}',
-ADD COLUMN     "theme" TEXT NOT NULL DEFAULT 'LIGHT';
+ADD COLUMN     "socialJson" TEXT NOT NULL DEFAULT '{}';
 
 -- AlterTable
 ALTER TABLE "Project" ADD COLUMN     "archivedAt" TIMESTAMP(3),

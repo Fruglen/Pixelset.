@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { PaymentsStatusPanel, type PaymentsStatusLite } from "@/components/payments-badge";
 
 interface Profile {
   bookingSlug: string;
@@ -21,6 +23,8 @@ interface Profile {
   showStripe: boolean;
   showPaypal: boolean;
   showManual: boolean;
+  tipsEnabled?: boolean;
+  terminalLocationId?: string;
   googleCalendarSync: boolean;
   googleEmail: string;
   googleSyncAt: string | null;
@@ -38,10 +42,12 @@ interface Processors {
 export function StudioSettings({
   profile,
   processors,
+  payments,
   googleNote = "",
 }: {
   profile: Profile;
   processors?: Processors;
+  payments?: PaymentsStatusLite;
   googleNote?: string;
 }) {
   const router = useRouter();
@@ -89,6 +95,15 @@ export function StudioSettings({
     }
     router.refresh();
     return true;
+  }
+
+  const [switchMsg, setSwitchMsg] = useState("");
+  async function switchProcessor(to: string) {
+    setSwitchMsg("");
+    const res = await fetch("/api/studio/payments/switch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ to }) });
+    const out = await res.json().catch(() => ({}));
+    setSwitchMsg(res.ok ? out.message || "Saved" : out.error || "Could not switch");
+    if (res.ok) router.refresh();
   }
 
   async function save() {
@@ -257,41 +272,37 @@ export function StudioSettings({
       <section className="card p-5 space-y-5">
         <h2 className="font-display text-lg">Payments</h2>
 
-        <div className="border border-neutral-200 rounded-md p-4">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium">Pixora Payments</p>
-              <p className="text-xs text-neutral-500 mt-0.5">
-                Stripe-powered cards, Apple Pay and Google Pay · 2.9% + $0.30 per transaction.
-              </p>
-            </div>
-            <button
-              className={profile.pixoraPaymentsConnected ? "btn-secondary" : "btn-primary"}
-              onClick={() => patch({ pixoraPaymentsConnected: !profile.pixoraPaymentsConnected })}
-            >
-              {profile.pixoraPaymentsConnected ? "Disconnect" : "Set up"}
-            </button>
-          </div>
-          {profile.pixoraPaymentsConnected && processors?.stripe ? (
-            <p className="text-xs text-emerald-600 mt-2">
-              Connected. Card, Apple Pay, Google Pay, Link, Affirm and Klarna run through Stripe Checkout on pay pages.
-            </p>
-          ) : null}
-        </div>
+        {payments ? <PaymentsStatusPanel status={payments} /> : null}
 
         <div className="border border-neutral-200 rounded-md p-4 space-y-3">
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium">Your own Stripe account</p>
-              <p className="text-xs text-neutral-500 mt-0.5">Connect an existing Stripe account instead.</p>
-            </div>
-            <button
-              className={profile.stripeConnected ? "btn-secondary" : "btn-primary"}
-              onClick={() => patch({ stripeConnected: !profile.stripeConnected })}
-            >
-              {profile.stripeConnected ? "Disconnect" : "Connect"}
-            </button>
+          <div>
+            <p className="text-sm font-medium">Who takes your card payments</p>
+            <p className="text-xs text-neutral-500 mt-0.5">
+              Cards, Apple Pay and Google Pay through Stripe Checkout · {`2.9% + $0.30`} per payment. Pick one; you can switch at any time.
+            </p>
           </div>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {[
+              { id: "pixora", title: "Pixora Payments", text: "Pixora's Stripe account takes the payment. Nothing to set up.", on: profile.pixoraPaymentsConnected && !profile.stripeConnected },
+              { id: "stripe", title: "Your own Stripe account", text: "Payments go straight into your Stripe account.", on: profile.stripeConnected },
+              { id: "off", title: "Off", text: "No card payments. Clients pay you another way.", on: !profile.pixoraPaymentsConnected && !profile.stripeConnected },
+            ].map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                aria-pressed={o.on}
+                onClick={() => switchProcessor(o.id)}
+                className={`text-left rounded-md border p-3 min-h-[44px] ${o.on ? "border-neutral-900 bg-neutral-50" : "border-neutral-200 hover:border-neutral-400"}`}
+              >
+                <span className="block text-sm font-medium">
+                  {o.title}
+                  {o.on ? <span className="ml-2 text-xs font-normal text-emerald-700">In use</span> : null}
+                </span>
+                <span className="block text-xs text-neutral-500 mt-0.5">{o.text}</span>
+              </button>
+            ))}
+          </div>
+          {switchMsg ? <p className="text-xs text-neutral-600" role="status">{switchMsg}</p> : null}
           {profile.stripeConnected ? (
             <div className="space-y-2">
               <div>
@@ -302,18 +313,36 @@ export function StudioSettings({
                   value={form.stripeAccount}
                   onChange={(e) => setForm({ ...form, stripeAccount: e.target.value })}
                 />
+                {!form.stripeAccount ? <p className="text-xs text-amber-700 mt-1">Add your account ID and press Save, or card payments stay off.</p> : null}
               </div>
               {processors?.stripeConnect ? (
                 <a className="text-xs underline text-neutral-600" href="/api/studio/payments/connect">
-                  Connect or reconnect with Stripe (OAuth)
+                  Connect or reconnect with Stripe
                 </a>
               ) : (
-                <p className="text-xs text-neutral-400">
-                  OAuth connect is not available, paste your account ID instead.
-                </p>
+                <p className="text-xs text-neutral-400">One-click Stripe connect is not set up on this server, so paste your account ID instead.</p>
               )}
             </div>
           ) : null}
+          {(profile.pixoraPaymentsConnected || profile.stripeConnected) && payments && !payments.connected ? (
+            <p className="text-xs text-amber-700">Your choice is saved. Payments start as soon as the Stripe keys are on the server.</p>
+          ) : null}
+        </div>
+
+        <div className="border border-neutral-200 rounded-md p-4 flex items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-medium">Tips</p>
+            <p className="text-xs text-neutral-500 mt-0.5">Let clients add a tip when they book, pay an invoice or use a payment link.</p>
+          </div>
+          <button className={profile.tipsEnabled !== false ? "btn-secondary" : "btn-primary"} onClick={() => patch({ tipsEnabled: profile.tipsEnabled === false })}>
+            {profile.tipsEnabled !== false ? "Turn off" : "Turn on"}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          <Link className="underline" href="/studio/reports/payouts">Payouts, instant payouts and tax forms</Link>
+          <Link className="underline" href="/studio/reports/transactions">Transactions, refunds and disputes</Link>
+          <Link className="underline" href="/studio/reports/links">Payment links and QR codes</Link>
         </div>
 
         <div className="border border-neutral-200 rounded-md p-4 space-y-3">
@@ -385,9 +414,8 @@ export function StudioSettings({
             <Toggle on={profile.showManual} label="Manual / pay another way" onChange={(v) => patch({ showManual: v })} />
           </div>
           <p className="text-xs text-neutral-400 mt-2">
-            Connections charge for real only when the server keys above are in place; until then pay pages use a recorded demo checkout
-            and say so. Tap to Pay runs through Stripe Terminal on your phone when Stripe is live; in person payments can always be
-            recorded from an invoice.
+            Clients are only charged when payments are connected (see the badge above). Until then pay pages say &ldquo;Payments not
+            connected yet&rdquo; and nothing is charged. You can always record a payment you took in person from an invoice.
           </p>
         </div>
       </section>

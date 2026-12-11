@@ -30,6 +30,29 @@ async function loadOrder(token: string) {
   const misses: string[] = [];
   const seen = new Map<string, number>();
   for (const it of items) {
+    // "All photos" purchase: every photo in the gallery the order came from.
+    if (!it.photoId && it.productId && item.order.collectionId) {
+      const product = await db.product.findUnique({ where: { id: it.productId }, select: { allPhotos: true } });
+      if (product?.allPhotos) {
+        const all = await db.photo.findMany({ where: { collectionId: item.order.collectionId, isPrivate: false }, orderBy: { createdAt: "asc" } });
+        for (const ph of all) {
+          const bytes = await loadBytes(ph.url);
+          if (!bytes) {
+            misses.push(ph.filename);
+            continue;
+          }
+          let name = (ph.filename || `file-${ph.id}`).replace(/[\\/:*?"<>|]+/g, "-");
+          const n = (seen.get(name) ?? 0) + 1;
+          seen.set(name, n);
+          if (n > 1) {
+            const dot = name.lastIndexOf(".");
+            name = dot > 0 ? `${name.slice(0, dot)}-${n}${name.slice(dot)}` : `${name}-${n}`;
+          }
+          files.push({ name, bytes });
+        }
+        continue;
+      }
+    }
     const photo = it.photoId ? await db.photo.findUnique({ where: { id: it.photoId } }) : null;
     const url = photo?.url ?? it.photoUrl;
     if (!url) {

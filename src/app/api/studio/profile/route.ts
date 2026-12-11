@@ -14,7 +14,7 @@ export async function PATCH(req: NextRequest) {
   // Payment configuration is Owner-only (team-role enforcement).
   const paymentKeys = [
     "pixoraPaymentsConnected", "stripeConnected", "paypalConnected", "manualEnabled",
-    "showStripe", "showPaypal", "showManual", "stripeAccount", "paypalEmail", "manualInstructions",
+    "showStripe", "showPaypal", "showManual", "stripeAccount", "paypalEmail", "manualInstructions", "tipsEnabled",
   ];
   if (paymentKeys.some((k) => k in body)) {
     const denied = await permissionError("payments");
@@ -42,6 +42,7 @@ export async function PATCH(req: NextRequest) {
     "showStripe",
     "showPaypal",
     "showManual",
+    "tipsEnabled",
     "googleCalendarSync",
   ];
   for (const k of bools) if (typeof body[k] === "boolean") data[k] = body[k];

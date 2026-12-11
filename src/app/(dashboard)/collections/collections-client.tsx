@@ -8,6 +8,7 @@ import { useDashT } from "@/components/dash-lang";
 import type { DashKey } from "@/lib/dashboard-i18n";
 import { GalleryToolbar } from "./gallery-toolbar";
 import { COLLECTION_SORTS, type CollectionSort } from "@/lib/gallery-prefs";
+import { CollectionExtras } from "./collection-extras";
 
 // GLE-201: Collections page.
 // - Empty state: centered "Get Started", "Your first gallery is three steps away",
@@ -30,6 +31,10 @@ type CollectionItem = {
   createdAt: string;
   updatedAt: string;
   cover: string;
+  // Gallery build 2026-12-11
+  tags?: string[];
+  clientEmail?: string;
+  clientName?: string;
 };
 
 type FolderItem = { id: string; name: string; slug: string | null; isPublic: boolean };
@@ -100,6 +105,7 @@ export default function CollectionsClient({
   const [sort, setSort] = useState<CollectionSort>(initialSort);
   const [view, setView] = useState<"grid" | "list">("grid");
   const [now] = useState(() => Date.now());
+  const [tag, setTag] = useState("");
 
   // GLE-150: /collections?new=1 (end of welcome tour) opens create dialog
   useEffect(() => {
@@ -117,9 +123,9 @@ export default function CollectionsClient({
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const rows = collections.filter((c) => (!q || c.name.toLowerCase().includes(q)) && matchesChip(c, chip, now));
+    const rows = collections.filter((c) => (!q || c.name.toLowerCase().includes(q) || (c.tags ?? []).some((t) => t.toLowerCase().includes(q))) && matchesChip(c, chip, now) && (!tag || (c.tags ?? []).includes(tag)));
     return [...rows].sort(SORTERS[sort] ?? SORTERS.modified);
-  }, [collections, search, chip, sort, now]);
+  }, [collections, search, chip, sort, now, tag]);
 
   async function createCollection(e: React.FormEvent) {
     e.preventDefault();
@@ -257,6 +263,13 @@ export default function CollectionsClient({
         ))}
       </div>
 
+      <CollectionExtras
+        items={collections.map((c) => ({ id: c.id, name: c.name, status: c.status, expiresAt: c.expiresAt, tags: c.tags ?? [], clientEmail: c.clientEmail ?? "", clientName: c.clientName ?? "" }))}
+        tag={tag}
+        onTag={setTag}
+        now={now}
+      />
+
       {filtered.length === 0 ? (
         <div className="text-center py-16">
           <p className="text-neutral-500">No collections match your filters.</p>
@@ -365,6 +378,16 @@ function CountsRow({ c }: { c: CollectionItem }) {
 
 function CardMenu({ c }: { c: CollectionItem }) {
   const [open, setOpen] = useState(false);
+  const router = useRouter();
+  // G83: copy the settings, sets and prepared lists into a new draft collection.
+  async function duplicate() {
+    const name = window.prompt("Name for the copy:", `${c.name} (copy)`);
+    if (!name || !name.trim()) return;
+    const res = await fetch(`/api/collections/${c.id}/duplicate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: name.trim() }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return alert(d.error || "Could not duplicate the collection");
+    router.push(`/collections/${d.id}`);
+  }
   return (
     <div className="relative">
       <button
@@ -399,6 +422,9 @@ function CardMenu({ c }: { c: CollectionItem }) {
           <Link href={`/collections/${c.id}/activities`} className="block px-3 py-1.5 hover:bg-neutral-50">
             Activities
           </Link>
+          <button type="button" onClick={duplicate} className="block w-full text-left px-3 py-1.5 hover:bg-neutral-50" data-testid="duplicate-collection">
+            Duplicate
+          </button>
         </div>
       )}
     </div>
@@ -486,6 +512,15 @@ function CollectionCard({ collection: c, now }: { collection: CollectionItem; no
           <p className={`text-xs mt-1 ${STATUS_STYLES[c.status] ?? "text-neutral-500"}`}>{statusLabel(c, now)}</p>
           <p className="text-xs text-neutral-500 mt-0.5">{dateLine(c)}</p>
         </Link>
+        {c.tags && c.tags.length > 0 && (
+          <p className="flex flex-wrap gap-1 mt-2">
+            {c.tags.slice(0, 4).map((t) => (
+              <span key={t} className="text-[11px] px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-600">
+                {t}
+              </span>
+            ))}
+          </p>
+        )}
         <div className="flex items-center justify-between gap-2 mt-3">
           <CountsRow c={c} />
           <CardMenu c={c} />

@@ -5,6 +5,8 @@ import { GaTag } from "@/components/ga-tag";
 import { FbPixelTag } from "@/components/fb-pixel-tag";
 import { GalleryHomeView } from "@/components/gallery-home-view";
 import { homeViewData } from "@/lib/gallery-home";
+import { hasAccess } from "@/lib/home-access";
+import { PasswordGate } from "@/components/password-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +18,7 @@ export const dynamic = "force-dynamic";
 async function loadUser(slug: string) {
   return db.user.findUnique({
     where: { galleryHomeSlug: slug },
-    select: { id: true, name: true, businessName: true, galleryHomeTitle: true, galleryGaId: true, galleryFbPixelId: true, brandLogoUrl: true, galleryFaviconUrl: true },
+    select: { id: true, name: true, businessName: true, galleryHomeTitle: true, galleryGaId: true, galleryFbPixelId: true, brandLogoUrl: true, galleryFaviconUrl: true, galleryHomePassword: true, galleryHomeSort: true, galleryHomeShow: true },
   });
 }
 
@@ -29,10 +31,14 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function GalleryHomePage({ params }: { params: { slug: string } }) {
+export default async function GalleryHomePage({ params, searchParams }: { params: { slug: string }; searchParams?: { tag?: string } }) {
   const user = await loadUser(params.slug);
   if (!user) notFound();
-  const data = await homeViewData(user);
+  // G98: a password on the whole homepage.
+  if (!hasAccess("home", user.id, user.galleryHomePassword)) {
+    return <PasswordGate kind="home" slug={params.slug} title={user.galleryHomeTitle || "Client Galleries"} who={user.businessName || user.name} />;
+  }
+  const data = await homeViewData(user, { tag: searchParams?.tag });
   return (
     <div className="min-h-screen bg-white">
       <GalleryHomeView data={data} />

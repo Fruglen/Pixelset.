@@ -31,6 +31,8 @@ export default async function PriceSheetEditorPage({ params }: { params: { id: s
           category: p.category,
           description: p.description,
           selfFulfilled: p.selfFulfilled,
+          allPhotos: p.allPhotos,
+          pickCount: p.pickCount,
           shippingCents: p.shippingCents,
           active: p.active,
           pricingMode: p.pricingMode,

@@ -17,6 +17,8 @@ export type StoreData = {
     variants: { id: string; name: string; priceCents: number }[];
     frames?: { name: string; priceCents: number }[];
     includes?: string[];
+    allPhotos?: boolean; // one price for every photo in the gallery
+    pickCount?: number; // download package: choose up to N photos for one price
   }[];
   storeOpen?: boolean;
   closedMessage?: string;
@@ -32,6 +34,8 @@ type CartLine = {
   productId: string;
   variantId: string;
   photoId: string;
+  photoIds?: string[]; // "pick N" download package: every photo chosen so far
+  pickCount?: number;
   qty: number;
   frame?: string; // Phase 5B: chosen frame option name
   // display snapshots
@@ -71,7 +75,8 @@ type PaymentMethod = { id: string; label: string; instructions?: string };
 const CATEGORIES = ["PRINT", "CANVAS", "METAL", "ACRYLIC", "WOOD", "FRAMED", "ALBUM", "CARD", "DIGITAL", "PACKAGE"];
 const categoryLabel = (tr: T, cat: string) => (CATEGORIES.includes(cat) ? tr.t(`cat_${cat}` as StoreKey) : cat);
 
-export function useGalleryStore(slug: string, store: StoreData | null, lang = "en") {
+// optIn (G111): the mailing list consent sentence to show at checkout, "" for none.
+export function useGalleryStore(slug: string, store: StoreData | null, lang = "en", optIn = "") {
   const tr = useMemo(() => galleryT(lang), [lang]);
   const { t } = tr;
   const storageKey = `pxl_cart_${slug}`;
@@ -135,6 +140,22 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
             setCartOpen(true);
           }}
           onAdd={(line) => {
+            // "Pick N" download package: more photos join the same package until it is full.
+            if (line.pickCount) {
+              const open = cart.find(
+                (l) => l.productId === line.productId && l.variantId === line.variantId && l.pickCount && (l.photoIds ?? [l.photoId]).length < l.pickCount
+              );
+              const already = cart.some((l) => l.productId === line.productId && l.variantId === line.variantId && (l.photoIds ?? [l.photoId]).includes(line.photoId));
+              if (!already) {
+                persist(
+                  open
+                    ? cart.map((l) => (l === open ? { ...l, photoIds: [...(l.photoIds ?? [l.photoId]), line.photoId] } : l))
+                    : [...cart, { ...line, photoIds: [line.photoId] }]
+                );
+              }
+              setToast(true);
+              return;
+            }
             const existing = cart.find(
               (l) =>
                 l.productId === line.productId &&
@@ -176,6 +197,7 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
           slug={slug}
           store={store}
           cart={cart}
+          optIn={optIn}
           onClose={() => setCheckoutOpen(false)}
           onComplete={() => persist([])}
         />
@@ -355,7 +377,10 @@ function BuyDialog({
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs text-neutral-400">{t("digitalDelivery")}</p>
+                  <p className="text-xs text-neutral-400">
+                    {product.allPhotos ? `${t("allPhotosNote")} ` : product.pickCount ? `${t("pickNote", { count: String(product.pickCount) })} ` : ""}
+                    {t("digitalDelivery")}
+                  </p>
                 )}
 
                 <button
@@ -365,14 +390,15 @@ function BuyDialog({
                     onAdd({
                       productId: product.id,
                       variantId: variant.id,
-                      photoId: photo.id,
+                      photoId: product.allPhotos && product.category === "DIGITAL" ? "" : photo.id,
+                      pickCount: product.category === "DIGITAL" && !product.allPhotos && product.pickCount ? product.pickCount : undefined,
                       qty: product.category === "DIGITAL" ? 1 : qty,
                       frame: frame?.name,
                       productName: product.name,
                       variantName: frame ? `${variant.name}, ${frame.name}` : variant.name,
                       unitCents: unit,
                       photoUrl: photo.url,
-                      photoName: photo.filename,
+                      photoName: product.allPhotos && product.category === "DIGITAL" ? t("allPhotosLine") : photo.filename,
                     });
                     setProductId(null);
                   }}
@@ -478,11 +504,17 @@ function CartDrawer({
                 <p className="text-sm font-medium truncate">
                   {l.productName}, {l.variantName}
                 </p>
-                <p className="text-xs text-neutral-400 truncate">{l.photoName}</p>
+                <p className="text-xs text-neutral-400 truncate">
+                  {l.pickCount ? t("pickChosen", { chosen: String((l.photoIds ?? [l.photoId]).length), count: String(l.pickCount) }) : l.photoName}
+                </p>
                 <div className="flex items-center gap-2 mt-1">
-                  <button className="text-xs border rounded px-1.5" onClick={() => onQty(i, Math.max(1, l.qty - 1))}>−</button>
-                  <span className="text-xs">{l.qty}</span>
-                  <button className="text-xs border rounded px-1.5" onClick={() => onQty(i, Math.min(50, l.qty + 1))}>+</button>
+                  {!l.pickCount && l.photoId ? (
+                    <>
+                      <button className="text-xs border rounded px-1.5" onClick={() => onQty(i, Math.max(1, l.qty - 1))}>−</button>
+                      <span className="text-xs">{l.qty}</span>
+                      <button className="text-xs border rounded px-1.5" onClick={() => onQty(i, Math.min(50, l.qty + 1))}>+</button>
+                    </>
+                  ) : null}
                   <button className="text-xs underline text-red-500 ml-2" onClick={() => onRemove(i)}>
                     {t("remove")}
                   </button>
@@ -513,6 +545,7 @@ function CheckoutDialog({
   slug,
   store,
   cart,
+  optIn,
   onClose,
   onComplete,
 }: {
@@ -520,12 +553,14 @@ function CheckoutDialog({
   slug: string;
   store: StoreData;
   cart: CartLine[];
+  optIn: string;
   onClose: () => void;
   onComplete: () => void;
 }) {
   const { t, te } = tr;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [joinList, setJoinList] = useState(false);
   const [address, setAddress] = useState("");
   const [coupon, setCoupon] = useState("");
   const [giftCard, setGiftCard] = useState("");
@@ -534,6 +569,9 @@ function CheckoutDialog({
   const [shipSel, setShipSel] = useState<Record<string, string>>({});
   const [groups, setGroups] = useState<ShippingGroup[]>([]);
   const [payMethods, setPayMethods] = useState<PaymentMethod[]>([]);
+  const [payMethod, setPayMethod] = useState("");
+  const [onlineOn, setOnlineOn] = useState(false);
+  const [minOrderError, setMinOrderError] = useState("");
   const [taxLabel, setTaxLabel] = useState("");
   const [totals, setTotals] = useState<Totals | null>(null);
   const [busy, setBusy] = useState(false);
@@ -545,6 +583,9 @@ function CheckoutDialog({
     awaitingPayment: boolean;
     offlineInstructions: string;
     emailDelivered: boolean;
+    receiptUrl: string;
+    payOnline: boolean;
+    paymentError: string;
   } | null>(null);
 
   const hasPhysical = cart.some((l) => {
@@ -552,7 +593,7 @@ function CheckoutDialog({
     return p?.category !== "DIGITAL";
   });
 
-  const lines = cart.map((l) => ({ productId: l.productId, variantId: l.variantId, photoId: l.photoId, qty: l.qty, frame: l.frame ?? "" }));
+  const lines = cart.map((l) => ({ productId: l.productId, variantId: l.variantId, photoId: l.photoId, photoIds: l.photoIds, qty: l.qty, frame: l.frame ?? "" }));
   const regions = TAX_REGIONS.filter((r) => r.country === country);
   const extras = { country: country === "OTHER" ? "" : country, region, shipping: shipSel };
 
@@ -568,7 +609,11 @@ function CheckoutDialog({
       setTotals(json.totals);
       setGroups(json.shippingGroups ?? []);
       setTaxLabel(json.taxLabel ?? "");
-      setPayMethods(json.paymentMethods ?? []);
+      const methods: PaymentMethod[] = json.paymentMethods ?? [];
+      setPayMethods(methods);
+      setOnlineOn(!!json.onlinePaymentEnabled);
+      setMinOrderError(json.minOrderError ?? "");
+      setPayMethod((cur) => (methods.some((m) => m.id === cur) ? cur : methods[0]?.id ?? ""));
     } else setError(te(json.error));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coupon, giftCard, slug, JSON.stringify(lines), JSON.stringify(extras)]);
@@ -591,13 +636,32 @@ function CheckoutDialog({
         customerName: name,
         customerEmail: email,
         shippingAddress: address,
+        paymentMethod: payMethod,
         ...extras,
         confirm: true,
       }),
     });
     const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setBusy(false);
+      return setError(te(json.error, t("couldNotOrder")));
+    }
+    // G111: the buyer ticked the mailing list box. Never blocks the order.
+    if (optIn && joinList) {
+      await fetch(`/api/gallery/${slug}/subscribe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, name, source: "CHECKOUT" }),
+        keepalive: true,
+      }).catch(() => undefined);
+    }
+    // Card, wallet or PayPal: the order is saved, now pay on the secure page.
+    if (json.checkoutUrl) {
+      onComplete();
+      window.location.href = json.checkoutUrl;
+      return;
+    }
     setBusy(false);
-    if (!res.ok) return setError(te(json.error, t("couldNotOrder")));
     setDone({
       orderNumber: json.orderNumber,
       totals: json.totals,
@@ -605,6 +669,9 @@ function CheckoutDialog({
       awaitingPayment: !!json.awaitingPayment,
       offlineInstructions: json.offlineInstructions ?? "",
       emailDelivered: !!json.emailDelivered,
+      receiptUrl: json.receiptUrl ?? "",
+      payOnline: !!json.awaitingPayment && json.paymentMethod !== "offline",
+      paymentError: json.paymentError ?? "",
     });
     onComplete();
   }
@@ -623,9 +690,20 @@ function CheckoutDialog({
               {done.awaitingPayment ? t("dueOffline", { amount: money(done.totals.total) }) : t("giftCovered")}
             </p>
           </div>
-          {done.awaitingPayment && (
+          {done.awaitingPayment && done.payOnline && (
+            <div className="border border-amber-200 bg-amber-50 rounded-md p-4 text-sm space-y-2">
+              <p>{t("payNotFinished")}</p>
+              {done.paymentError ? <p className="text-red-700">{done.paymentError}</p> : null}
+              {done.receiptUrl ? (
+                <a href={done.receiptUrl} className="btn-primary w-full inline-flex items-center justify-center min-h-[44px]">
+                  {t("payNow")}
+                </a>
+              ) : null}
+            </div>
+          )}
+          {done.awaitingPayment && !done.payOnline && (
             <div className="border border-amber-200 bg-amber-50 rounded-md p-4 text-sm space-y-1">
-              <p>{t("onlinePayOff")}</p>
+              <p>{onlineOn ? "" : t("payNotConnected")}</p>
               <p className="font-medium">{t("howToPay")}</p>
               <p className="text-neutral-600 whitespace-pre-line">
                 {done.offlineInstructions || t("photographerWillContact")}
@@ -677,6 +755,12 @@ function CheckoutDialog({
             <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
         </div>
+        {optIn && (
+          <label className="flex items-start gap-3 min-h-[44px] text-sm text-neutral-600 cursor-pointer">
+            <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={joinList} onChange={(e) => setJoinList(e.target.checked)} />
+            <span>{optIn}</span>
+          </label>
+        )}
         {hasPhysical && (
           <div>
             <label className="label">{t("shippingAddress")}</label>
@@ -775,19 +859,36 @@ function CheckoutDialog({
           </div>
         )}
 
-        {(totals?.total ?? 1) > 0 && (
-          <div className="text-xs text-neutral-600 bg-neutral-50 rounded-md p-3 space-y-1">
-            <p className="font-medium">{t("onlinePayOff")}</p>
+        {(totals?.total ?? 1) > 0 && onlineOn && (
+          <fieldset className="space-y-2">
+            <legend className="label">{t("payHow")}</legend>
+            {payMethods.map((m) => (
+              <label key={m.id} className="flex items-start gap-3 min-h-[44px] border border-neutral-200 rounded-md px-3 py-2.5 text-sm cursor-pointer">
+                <input type="radio" name="pay-method" className="mt-1" checked={payMethod === m.id} onChange={() => setPayMethod(m.id)} />
+                <span>
+                  <span className="font-medium">{m.id === "card" ? t("payCardWallet") : m.id === "paypal" ? t("payPaypal") : t("payDirect")}</span>
+                  {m.id === "offline" && payMethod === "offline" ? (
+                    <span className="block text-xs text-neutral-500 whitespace-pre-line mt-0.5">{m.instructions || t("photographerWillContact")}</span>
+                  ) : null}
+                </span>
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {(totals?.total ?? 1) > 0 && !onlineOn && (
+          <div className="text-xs text-neutral-600 bg-neutral-50 rounded-md p-3 space-y-1" data-payments="not-connected">
+            <p className="font-medium">{t("payNotConnected")}</p>
             <p className="whitespace-pre-line">
               {payMethods.find((m) => m.id === "offline")?.instructions || t("photographerWillContact")}
             </p>
           </div>
         )}
+        {minOrderError && <p className="text-sm text-amber-700">{minOrderError}</p>}
 
         {error && <p className="text-sm text-red-600">{error}</p>}
         {store.termsOfSale && <p className="text-[11px] text-neutral-400">{store.termsOfSale}</p>}
-        <button className="btn-primary w-full" disabled={busy}>
-          {busy ? t("placingOrder") : t("placeOrder")}
+        <button className="btn-primary w-full" disabled={busy || Boolean(minOrderError)}>
+          {(totals?.total ?? 1) > 0 && onlineOn && payMethod !== "offline" ? (busy ? t("payOpening") : t("payContinue")) : busy ? t("placingOrder") : t("placeOrder")}
         </button>
       </form>
     </div>

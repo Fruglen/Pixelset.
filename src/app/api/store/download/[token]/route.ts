@@ -26,6 +26,12 @@ export async function GET(_req: NextRequest, { params }: { params: { token: stri
     );
   }
 
+  // An "all photos" purchase has no single photo: hand over the whole gallery as a ZIP.
+  if (!item.photoId && item.productId) {
+    const product = await db.product.findUnique({ where: { id: item.productId }, select: { allPhotos: true } });
+    if (product?.allPhotos) return NextResponse.redirect(new URL(`/api/store/download/${params.token}/bundle`, _req.url));
+  }
+
   const photo = item.photoId ? await db.photo.findUnique({ where: { id: item.photoId } }) : null;
   const url = photo?.url ?? item.photoUrl;
   if (!url) return NextResponse.json({ error: "File unavailable" }, { status: 404 });

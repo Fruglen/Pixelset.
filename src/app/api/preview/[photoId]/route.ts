@@ -15,7 +15,7 @@ export async function GET(req: NextRequest, { params }: { params: { photoId: str
     where: { id: params.photoId },
     include: {
       set: true,
-      collection: { include: { accessGroups: true, user: { select: { previewSize: true, previewQuality: true } } } },
+      collection: { include: { accessGroups: true, user: { select: { previewSize: true, previewQuality: true, previewSharpen: true } } } },
     },
   });
   const qs = req.nextUrl.searchParams.get("qs") ?? "";
@@ -43,7 +43,7 @@ export async function GET(req: NextRequest, { params }: { params: { photoId: str
   const width = renditionWidth(asked, user.previewSize);
   const quality = clampQuality(user.previewQuality);
   const cached = await renditionCached(photo.id, width, quality);
-  const out = await previewRendition({ id: photo.id, url: src, isExternal: photo.isExternal && photo.mediaType === "IMAGE" }, width, quality);
+  const out = await previewRendition({ id: photo.id, url: src, isExternal: photo.isExternal && photo.mediaType === "IMAGE" }, width, quality, user.previewSharpen);
   if (!out) return NextResponse.json({ error: "Could not render the preview" }, { status: 502 });
   return new NextResponse(new Uint8Array(out), {
     headers: {

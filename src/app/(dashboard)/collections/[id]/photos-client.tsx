@@ -21,6 +21,7 @@ type PhotoItem = {
   watermarkMode: string;
   filmType: string; // GLE-143, videos only
   downloadDisabled: boolean; // GLE-175, videos only
+  hiddenByClient?: string; // G32
   // GLE-146: client notes left on a video in the gallery (timecodeSec null = plain comment)
   notes: { id: string; authorName: string; authorEmail: string; body: string; timecodeSec: number | null; createdAt: string }[];
 };
@@ -31,8 +32,21 @@ type SetItem = {
   clientEmail: string;
   externalSource: string;
   externalSyncedAt: string;
+  description?: string; // G04
+  downloadEnabled?: boolean; // G51
   photos: PhotoItem[];
 };
+
+// G85: sort orders for the photos of one set (the order is saved for clients too).
+const SORTS: { id: string; label: string }[] = [
+  { id: "name", label: "File name (A to Z)" },
+  { id: "nameDesc", label: "File name (Z to A)" },
+  { id: "captured", label: "Date taken (oldest first)" },
+  { id: "capturedDesc", label: "Date taken (newest first)" },
+  { id: "uploaded", label: "Upload date (oldest first)" },
+  { id: "uploadedDesc", label: "Upload date (newest first)" },
+  { id: "random", label: "Shuffle" },
+];
 
 const UPLOAD_ACCEPT =
   "image/*,video/mp4,video/quicktime,video/x-m4v,video/x-msvideo,.mp4,.mov,.m4v,.avi,.cr2,.cr3,.nef,.arw,.dng,.raf,.orf,.rw2";
@@ -78,6 +92,18 @@ function fmtTimecodeInput(sec: number): string {
 type ChapterRow = { title: string; start: string };
 
 function Thumb({ p }: { p: PhotoItem }) {
+  if (p.mediaType === "EMBED") {
+    return (
+      <div className="w-full h-full relative bg-neutral-900">
+        {p.posterUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={p.posterUrl} alt={p.filename} className="w-full h-full object-cover opacity-80" loading="lazy" />
+        ) : null}
+        <span className="absolute inset-0 flex items-center justify-center text-white/90 text-2xl">▶</span>
+        <span className="absolute bottom-1 right-1 text-[9px] bg-black/70 text-white px-1 rounded">EMBEDDED VIDEO</span>
+      </div>
+    );
+  }
   if (p.mediaType === "VIDEO") {
     return (
       <div className="w-full h-full relative bg-neutral-900">
@@ -173,6 +199,15 @@ export default function PhotosClient({
       .catch(() => {});
   }, []);
   const [starredOnly, setStarredOnly] = useState(false);
+  // G87: search inside this collection. G84: copy filenames. G91: keyboard shortcuts.
+  const [search, setSearch] = useState("");
+  const [toolMsg, setToolMsg] = useState("");
+  const [clipboard, setClipboard] = useState<{ ids: string[]; cut: boolean } | null>(null);
+  const [showKeys, setShowKeys] = useState(false);
+  const [posterBusy, setPosterBusy] = useState(false);
+  const [posterMsg, setPosterMsg] = useState("");
+  const needle = search.trim().toLowerCase();
+  const shown = (p: PhotoItem) => (!starredOnly || p.starred) && (!needle || p.filename.toLowerCase().includes(needle));
   // GLE-143/146: the video whose details panel is open
   const [detailId, setDetailId] = useState<string | null>(null);
   const detailRef = useRef<HTMLVideoElement>(null);
@@ -466,6 +501,94 @@ export default function PhotosClient({
       setBulkBusy(false);
     }
   }
+
+  async function sortSet(setId: string, by: string) {
+    const res = await fetch(`/api/sets/${setId}/sort`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ by }) });
+    const d = await res.json().catch(() => ({}));
+    setToolMsg(res.ok ? `Sorted ${d.count} photo${d.count === 1 ? "" : "s"}. Clients see the same order.` : d.error || "Could not sort");
+    if (res.ok) router.refresh();
+  }
+
+  async function copyFilenames() {
+    const pool = sets.flatMap((st) => st.photos).filter((p) => (selected.size > 0 ? selected.has(p.id) : shown(p)));
+    const names = pool.map((p) => p.filename);
+    if (names.length === 0) return setToolMsg("No photos to copy names from.");
+    try {
+      await navigator.clipboard.writeText(names.join("\n"));
+      setToolMsg(`Copied ${names.length} file name${names.length === 1 ? "" : "s"}.`);
+    } catch {
+      prompt("Copy these file names:", names.join(", "));
+    }
+  }
+
+  async function usePosterFrame() {
+    if (!detail || !detailRef.current) return;
+    setPosterBusy(true);
+    setPosterMsg("");
+    const res = await fetch(`/api/photos/${detail.id}/poster`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ time: detailRef.current.currentTime }),
+    });
+    const d = await res.json().catch(() => ({}));
+    setPosterBusy(false);
+    setPosterMsg(res.ok ? "Thumbnail updated." : d.error || "Could not set the thumbnail");
+    if (res.ok) router.refresh();
+  }
+
+  // G91: keyboard shortcuts for the photo grid.
+  const keyState = useRef({ selected, clipboard, targetSet, allPhotoIds, detailId });
+  keyState.current = { selected, clipboard, targetSet, allPhotoIds, detailId };
+  const bulkRef = useRef(bulk);
+  bulkRef.current = bulk;
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable)) return;
+      const st = keyState.current;
+      const mod = e.metaKey || e.ctrlKey;
+      const key = e.key.toLowerCase();
+      if (mod && key === "a") {
+        e.preventDefault();
+        setSelected(new Set(st.allPhotoIds));
+      } else if (e.key === "Escape") {
+        if (st.detailId) setDetailId(null);
+        else setSelected(new Set());
+      } else if ((e.key === "Delete" || e.key === "Backspace") && st.selected.size > 0) {
+        e.preventDefault();
+        bulkRef.current("delete", {}, `Move ${st.selected.size} photo${st.selected.size === 1 ? "" : "s"} to Trash?`);
+      } else if (mod && (key === "c" || key === "x") && st.selected.size > 0) {
+        e.preventDefault();
+        setClipboard({ ids: Array.from(st.selected), cut: key === "x" });
+        setToolMsg(`${st.selected.size} photo${st.selected.size === 1 ? "" : "s"} ready to ${key === "x" ? "move" : "copy"}. Pick a set in "Upload to", then press Ctrl or Cmd + V.`);
+      } else if (mod && key === "v" && st.clipboard && st.targetSet) {
+        e.preventDefault();
+        const clip = st.clipboard;
+        fetch(`/api/collections/${collection.id}/photos/bulk`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ photoIds: clip.ids, action: clip.cut ? "move" : "copy", setId: st.targetSet }),
+        })
+          .then((r) => r.json().catch(() => ({})))
+          .then((d) => {
+            setToolMsg(d.error || `${d.count} photo${d.count === 1 ? "" : "s"} ${clip.cut ? "moved" : "copied"}.`);
+            if (clip.cut) setClipboard(null);
+            router.refresh();
+          });
+      } else if (e.key === " " && st.selected.size === 1) {
+        e.preventDefault();
+        const id = Array.from(st.selected)[0];
+        const p = sets.flatMap((x) => x.photos).find((x) => x.id === id);
+        if (p?.mediaType === "VIDEO") setDetailId(id);
+        else if (p) window.open(p.mediaType === "RAW" ? p.posterUrl || p.url : p.url, "_blank", "noopener");
+      } else if (e.key === "?") {
+        setShowKeys((v) => !v);
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [collection.id, sets]);
 
   function bulkRename() {
     const pattern = prompt("Rename the selected photos. Use {n} for a sequence number and {name} for the current name:", "Gallery-{n}");
@@ -941,7 +1064,7 @@ export default function PhotosClient({
 
       {showUrlBox && (
         <div className="card p-4 mb-6">
-          <label className="label">Photo URLs (one per line)</label>
+          <label className="label">Photo links, or YouTube and Vimeo video links (one per line)</label>
           <textarea
             className="input h-24 font-mono text-xs"
             value={urlText}
@@ -950,14 +1073,35 @@ export default function PhotosClient({
           />
           <div className="flex justify-end mt-2">
             <button className="btn-primary" onClick={addByUrl} disabled={uploading}>
-              Add Photos
+              Add
             </button>
           </div>
         </div>
       )}
 
       {/* Sets */}
-      <div className="flex justify-end mb-3">
+      <div className="flex flex-wrap items-center gap-2 mb-3">
+        <input
+          type="search"
+          className="input !w-full sm:!w-64 min-h-[44px] sm:min-h-0"
+          placeholder="Search photos by file name"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          aria-label="Search photos in this collection"
+          data-testid="photo-search"
+        />
+        {needle && (
+          <span className="text-xs text-neutral-500">
+            {sets.reduce((n, st) => n + st.photos.filter(shown).length, 0)} match{sets.reduce((n, st) => n + st.photos.filter(shown).length, 0) === 1 ? "" : "es"}
+          </span>
+        )}
+        <button type="button" className="text-xs px-2 py-1 min-h-[36px] rounded border border-neutral-200 text-neutral-600 hover:text-neutral-900" onClick={copyFilenames} data-testid="copy-filenames">
+          Copy file names{selected.size > 0 ? ` (${selected.size})` : ""}
+        </button>
+        <button type="button" className="hidden md:inline-block text-xs px-2 py-1 rounded border border-neutral-200 text-neutral-600 hover:text-neutral-900" onClick={() => setShowKeys((v) => !v)} aria-expanded={showKeys}>
+          Keyboard shortcuts
+        </button>
+        <span className="flex-1" />
         <button
           type="button"
           onClick={() => setStarredOnly((v) => !v)}
@@ -967,6 +1111,26 @@ export default function PhotosClient({
           ★ {starredOnly ? "Showing starred photos" : "Show starred only"} ({sets.reduce((n, st) => n + st.photos.filter((p) => p.starred).length, 0)})
         </button>
       </div>
+      {toolMsg && (
+        <p className="text-xs text-neutral-600 bg-neutral-50 border border-neutral-200 rounded px-3 py-2 mb-3" role="status">
+          {toolMsg}
+        </p>
+      )}
+      {showKeys && (
+        <div className="card p-4 mb-4 text-sm" data-testid="shortcuts-help">
+          <p className="font-medium mb-2">Keyboard shortcuts</p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-xs text-neutral-600">
+            <dt className="font-mono">Ctrl / Cmd + A</dt><dd>Select every photo</dd>
+            <dt className="font-mono">Esc</dt><dd>Clear the selection</dd>
+            <dt className="font-mono">Ctrl / Cmd + C</dt><dd>Copy the selected photos</dd>
+            <dt className="font-mono">Ctrl / Cmd + X</dt><dd>Cut the selected photos (to move them)</dd>
+            <dt className="font-mono">Ctrl / Cmd + V</dt><dd>Paste into the set chosen in “Upload to”</dd>
+            <dt className="font-mono">Space</dt><dd>Preview the one selected photo or film</dd>
+            <dt className="font-mono">Delete</dt><dd>Move the selected photos to Trash</dd>
+            <dt className="font-mono">?</dt><dd>Show or hide this list</dd>
+          </dl>
+        </div>
+      )}
       {sets.map((set) => (
         <section
           key={set.id}
@@ -997,6 +1161,23 @@ export default function PhotosClient({
               </h3>
             )}
             <span className="text-xs text-neutral-400">{set.photos.length} photos</span>
+            {set.photos.length > 1 && (
+              <select
+                className="input !w-auto !py-1 text-xs"
+                value=""
+                onChange={(e) => e.target.value && sortSet(set.id, e.target.value)}
+                aria-label={`Sort the photos in ${set.name}`}
+                data-testid="set-sort"
+              >
+                <option value="">Sort…</option>
+                {SORTS.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            )}
+            {set.downloadEnabled === false && <span className="text-[10px] uppercase tracking-wide bg-neutral-100 text-neutral-600 px-1.5 py-0.5 rounded">Downloads off</span>}
             {set.photos.length > 0 && (
               <button className="text-xs text-neutral-500 underline" onClick={() => selectSet(set)}>
                 {set.photos.every((p) => selected.has(p.id)) ? "Deselect set" : "Select set"}
@@ -1047,13 +1228,25 @@ export default function PhotosClient({
             </div>
           </div>
 
+          <textarea
+            className="input text-sm mb-3 min-h-[44px]"
+            rows={set.description ? 2 : 1}
+            defaultValue={set.description ?? ""}
+            placeholder="Add a description clients see above this set (optional)"
+            maxLength={1000}
+            aria-label={`Description for ${set.name}`}
+            data-testid="set-description-input"
+            onBlur={(e) => {
+              if (e.target.value.trim() !== (set.description ?? "")) patchSet(set.id, { description: e.target.value });
+            }}
+          />
           {set.photos.length === 0 ? (
             <div className="border border-dashed border-neutral-300 rounded-lg p-8 text-center text-sm text-neutral-400">
               No photos in this set yet. Drop files here to upload them into {set.name}.
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
-              {set.photos.filter((p) => !starredOnly || p.starred).map((p) => (
+              {set.photos.filter(shown).map((p) => (
                 <div key={p.id} className="group relative card overflow-hidden">
                   <div className="aspect-square bg-neutral-100">
                     <Thumb p={p} />
@@ -1067,6 +1260,7 @@ export default function PhotosClient({
                   />
                   <div className="absolute top-8 left-2 flex flex-col gap-1 items-start">
                     {p.starred && <span className="text-[10px] bg-amber-400 text-white px-1.5 py-0.5 rounded">★</span>}
+                    {p.hiddenByClient && <span className="text-[9px] bg-violet-600 text-white px-1.5 py-0.5 rounded" title={`Hidden from guests by ${p.hiddenByClient}`}>Hidden by client</span>}
                     {p.watermarkMode !== "inherit" && (
                       <span className="text-[9px] bg-neutral-800/80 text-white px-1.5 py-0.5 rounded">
                         {p.watermarkMode === "on" ? "WM on" : "WM off"}
@@ -1358,6 +1552,14 @@ export default function PhotosClient({
                 playsInline
                 className="w-full max-h-64 bg-black rounded"
               />
+            )}
+            {detail.url && !detail.isExternal && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" className="btn-secondary text-xs min-h-[44px]" onClick={usePosterFrame} disabled={posterBusy} data-testid="poster-frame">
+                  {posterBusy ? "Saving…" : "Use this frame as the thumbnail"}
+                </button>
+                <span className="text-xs text-neutral-500">{posterMsg || "Pause the film on the moment you like, then press the button."}</span>
+              </div>
             )}
             <div>
               <label className="label">Film type</label>

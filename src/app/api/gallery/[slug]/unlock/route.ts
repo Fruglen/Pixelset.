@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { addSubscriber } from "@/lib/subscribers";
 import {
   clearEmailChallenge,
   confirmEmailChallenge,
@@ -89,6 +90,9 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
         update: { name: name || undefined },
         create: { collectionId: collection.id, email, name },
       });
+      // G111: remember where the consent box was ticked (registration, download or favorites sign-in).
+      const src = body.source === "DOWNLOAD" ? "DOWNLOAD" : body.source === "FAVORITES" ? "FAVORITES" : "REGISTRATION";
+      await addSubscriber({ userId: collection.userId, email, name, source: src, collectionId: collection.id });
       await logActivity(collection.id, "MARKETING_OPT_IN", "Opted in to marketing emails", email);
     }
     if (mode === "prerelease") return NextResponse.json({ ok: true });

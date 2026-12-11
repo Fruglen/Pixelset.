@@ -46,6 +46,9 @@ export async function POST(req: NextRequest) {
       pricingMode,
       markupPct,
       packageItems: packageItemsJson(components),
+      // Digital only: every photo for one price, or a package where the client picks N photos.
+      allPhotos: category === "DIGITAL" && body.allPhotos === true,
+      pickCount: category === "DIGITAL" && body.allPhotos !== true ? Math.min(200, Math.max(0, Math.round(Number(body.pickCount) || 0))) : 0,
       frameOptions: FRAMEABLE.includes(category) ? JSON.stringify(parseFrames(JSON.stringify(body.frames ?? []))) : "[]",
       variants: {
         create: Array.isArray(body.variants)

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import { galleryT } from "@/lib/gallery-i18n";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -35,7 +36,7 @@ export default async function GalleryPage({
   searchParams,
 }: {
   params: { slug: string };
-  searchParams: { qs?: string };
+  searchParams: { qs?: string; list?: string };
 }) {
   const collection = await db.collection.findUnique({
     where: { slug: params.slug },
@@ -78,6 +79,13 @@ export default async function GalleryPage({
     "--g-display": font.display,
     "--g-body": font.body,
   };
+  // G20: custom collection colours override the palette one by one.
+  if (collection.customBg) themeVars["--g-bg"] = collection.customBg;
+  if (collection.customText) {
+    themeVars["--g-text"] = collection.customText;
+    themeVars["--g-muted"] = `${collection.customText}33`;
+  }
+  if (collection.customAccent) themeVars["--g-accent"] = collection.customAccent;
 
   const brand = collection.user.businessName || collection.user.name;
   // Fix batch 2026-11-20: gallery interface language (never the photographer's content)
@@ -202,13 +210,20 @@ export default async function GalleryPage({
       id: s.id,
       name: s.name,
       clientExclusive: s.clientExclusive,
+      description: s.description, // G04
+      downloadEnabled: s.downloadEnabled, // G51
       photos: s.photos
         .filter((p) => (isOwner ? true : !p.isPrivate))
+        // G32: a photo a client hid is only shown to that client (and the owner).
+        .filter((p) => isOwner || !p.hiddenByClient || p.hiddenByClient === access.email)
         .filter((p) => (quickPhotoIds ? quickPhotoIds.includes(p.id) : true))
         .map((p) => {
           const wm = p.mediaType !== "VIDEO" && photoWatermarked(collection.watermark, p.watermarkMode);
           return {
           id: p.id,
+          embedUrl: p.mediaType === "EMBED" ? p.embedUrl : "", // G15
+          hidden: !!p.hiddenByClient, // G32
+          capturedAt: p.capturedAt ? p.capturedAt.toISOString() : null, // G69
           // GLE-115: visitors get the original only for videos they may view.
           // Image and RAW entries stay rendition URLs.
           url: isOwner ? p.url : p.mediaType === "VIDEO" ? entitledVideoUrl(p) : visitorUrl(p, wm),
@@ -312,6 +327,8 @@ export default async function GalleryPage({
           priceCents: effectiveVariantPriceCents(p, v, storeProfile.rounding),
         })),
         frames: parseFrames(p.frameOptions),
+        allPhotos: p.allPhotos,
+        pickCount: p.pickCount,
         includes:
           p.category === "PACKAGE"
             ? parsePackageItems(p.packageItems).map((c) => {
@@ -345,7 +362,64 @@ export default async function GalleryPage({
         text: b.text.includes(b.code) ? b.text : `${b.text} Use code ${b.code}.`,
       }));
 
+  // G48 / G49: what this client already downloaded, and how many downloads are left.
+  const dlKey = access.email || cookies().get("pxl_cid")?.value || "";
+  const capsOn = !isOwner && (collection.freeDownloadCap !== null || collection.downloadCapTotal !== null);
+  let downloadedIds: string[] = [];
+  let downloadsLeft: number | null = null;
+  if (capsOn) {
+    const mine = dlKey
+      ? await db.downloadLog.findMany({ where: { collectionId: collection.id, clientKey: dlKey }, select: { photoId: true } })
+      : [];
+    downloadedIds = Array.from(new Set(mine.map((l) => l.photoId).filter(Boolean)));
+    const lefts: number[] = [];
+    if (collection.freeDownloadCap !== null) lefts.push(Math.max(0, collection.freeDownloadCap - downloadedIds.length));
+    if (collection.downloadCapTotal !== null) {
+      const total = await db.downloadLog.count({ where: { collectionId: collection.id } });
+      lefts.push(Math.max(0, collection.downloadCapTotal - total));
+    }
+    downloadsLeft = Math.min(...lefts);
+  }
+  // G32: only a client the photographer named may hide photos from guests.
+  let canHide = false;
+  if (collection.clientCanHide && !isOwner && !quickPhotoIds && access.email) {
+    const { namedClientEmails } = await import("@/lib/gallery-verify");
+    const named = await namedClientEmails(collection.id);
+    collection.downloadAllowedEmails.split("\n").filter(Boolean).forEach((e) => named.add(e));
+    canHide = named.has(access.email) && !needsVerification;
+  }
+  // G61: a favorite list opened from its share link (the gallery's own gates still apply).
+  let sharedList: GalleryData["sharedList"] = null;
+  if (searchParams.list && /^[A-Za-z0-9_-]{8,40}$/.test(searchParams.list) && collection.favoritesEnabled) {
+    const sl = await db.favoriteList.findFirst({
+      where: { shareToken: searchParams.list, collectionId: collection.id },
+      include: { favorites: { select: { photoId: true } } },
+    });
+    if (sl) sharedList = { name: sl.name, by: sl.clientName.split(/\s+/)[0] || "", photoIds: sl.favorites.map((f) => f.photoId) };
+  }
+  // G57: lists the photographer prepared (name, instructions, limit).
+  const presetLists = await db.favoriteList.findMany({
+    where: { collectionId: collection.id, isPreset: true },
+    orderBy: { createdAt: "asc" },
+    select: { id: true, name: true, instructions: true, selectionLimit: true },
+  });
+
   const data: GalleryData = {
+    showFilenames: collection.showFilenames,
+    clientCanHide: collection.clientCanHide && !quickPhotoIds,
+    pinSingle: collection.pinSingle || collection.clientOnlyDownloads,
+    emailSingle: collection.emailSingle,
+    singleSize: group ? "" : collection.singleSize,
+    downloadsLeft,
+    downloadCapTotal: collection.downloadCapTotal,
+    downloadedIds,
+    signupPopup: collection.signupPopup && !isOwner && !quickPhotoIds,
+    signupPopupDelay: collection.signupPopupDelay,
+    assistCards: collection.assistCards.split(",").filter(Boolean),
+    favoriteLimit: collection.favoriteLimit,
+    presetLists,
+    canHide,
+    sharedList,
     id: collection.id,
     slug: collection.slug,
     name: collection.name,
@@ -417,6 +491,8 @@ export default async function GalleryPage({
       id: l.id,
       name: l.name,
       selectionLimit: l.selectionLimit,
+      instructions: l.instructions,
+      shareToken: l.shareToken ?? "",
       submittedAt: l.submittedAt ? l.submittedAt.toISOString() : null,
       favorites: l.favorites.map((f) => ({ photoId: f.photoId, note: f.note })),
     })),

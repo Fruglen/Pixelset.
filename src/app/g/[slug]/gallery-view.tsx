@@ -8,6 +8,7 @@ import { ArrowLeftIcon, CartIcon, CreditCardIcon, DownloadIcon, HeartIcon, PlayI
 import { useRouter } from "next/navigation";
 import { useGalleryStore, type StoreData } from "./store-client";
 import Slideshow from "./slideshow";
+import { EmbedFrame, PlayerControls, SignupPopup } from "./gallery-extras";
 
 export type GalleryPhoto = {
   id: string;
@@ -30,6 +31,9 @@ export type GalleryPhoto = {
   pv?: string; // Phase 5B platform: preview rendition version (size-quality)
   maxW?: number; // Phase 5B platform: longest preview edge chosen by the photographer
   qs?: string; // GLE-116: Quick Share token, required on rendition URLs
+  capturedAt?: string | null; // G69: EXIF capture time
+  embedUrl?: string; // G15: YouTube/Vimeo player URL (mediaType EMBED)
+  hidden?: boolean; // G32: hidden from guests by the client
 };
 
 /** Best displayable image source for a media item ("" = none, show a tile). */
@@ -78,6 +82,22 @@ export type GalleryData = {
   slug: string;
   name: string;
   hideBranding?: boolean; // Night build (Pricing lane): remove branding plan unlock
+  // Gallery build 2026-12-11
+  showFilenames: boolean;
+  clientCanHide: boolean;
+  canHide: boolean;
+  pinSingle: boolean;
+  emailSingle: boolean;
+  singleSize: string;
+  downloadsLeft: number | null;
+  downloadCapTotal: number | null;
+  downloadedIds: string[];
+  signupPopup: boolean;
+  signupPopupDelay: number;
+  assistCards: string[];
+  favoriteLimit: number | null;
+  presetLists: { id: string; name: string; instructions: string; selectionLimit: number | null }[];
+  sharedList?: { name: string; by: string; photoIds: string[] } | null;
   eventDate: string | null;
   brand: string;
   brandLogoUrl?: string; // Phase 5B platform: account brand logo
@@ -123,12 +143,14 @@ export type GalleryData = {
   viewerEmail: string;
   needsVerification?: boolean; // GLE-122: typed email carries ownership not yet confirmed
   viewerName: string;
-  sets: { id: string; name: string; clientExclusive: boolean; photos: GalleryPhoto[] }[];
+  sets: { id: string; name: string; clientExclusive: boolean; description?: string; downloadEnabled?: boolean; photos: GalleryPhoto[] }[];
   comments: { id: string; photoId: string; authorName: string; body: string; timecodeSec?: number | null; createdAt: string }[];
   lists: {
     id: string;
     name: string;
     selectionLimit: number | null;
+    instructions?: string;
+    shareToken?: string;
     submittedAt: string | null;
     favorites: { photoId: string; note: string }[];
   }[];
@@ -224,6 +246,8 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   const [groupError, setGroupError] = useState("");
   // Final pass: Gallery Assist dismissal (per gallery, this browser) + share menu
   const [assistOff, setAssistOff] = useState(true);
+  // G61: a shared favorite list narrows the grid to that list's photos.
+  const [sharedOnly, setSharedOnly] = useState(!!data.sharedList);
   const [shareOpen, setShareOpen] = useState(false);
   const [shareCopied, setShareCopied] = useState(false);
   // GLE-227 batch (Part E): PRINT STORE header menu, lightbox comments
@@ -250,7 +274,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     } catch {}
   }
   useEffect(() => setDevice(detectDevice()), []);
-  const storeApi = useGalleryStore(data.slug, data.store, data.language);
+  const storeApi = useGalleryStore(data.slug, data.store, data.language, data.campaignOptIn ? t("optIn", { brand: data.brand }) : "");
 
   const viewerEmail = data.viewerEmail;
 
@@ -266,12 +290,14 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   }, []);
 
   const visibleSets = data.sets.filter((s) => s.photos.length > 0);
-  const photos = useMemo(
-    () =>
-      (activeSet === "all" ? visibleSets.flatMap((s) => s.photos) : visibleSets.find((s) => s.id === activeSet)?.photos) ??
-      [],
-    [activeSet, visibleSets]
-  );
+  const photos = useMemo(() => {
+    const base = (activeSet === "all" ? visibleSets.flatMap((s) => s.photos) : visibleSets.find((s) => s.id === activeSet)?.photos) ?? [];
+    if (sharedOnly && data.sharedList) {
+      const ids = new Set(data.sharedList.photoIds);
+      return base.filter((p) => ids.has(p.id));
+    }
+    return base;
+  }, [activeSet, visibleSets, sharedOnly, data.sharedList]);
 
   const activeList = lists.find((l) => l.id === activeListId) ?? lists[0] ?? null;
   const favoritedIds = new Set(activeList?.favorites.map((f) => f.photoId) ?? []);
@@ -359,15 +385,23 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     setVerifyOpen(true);
   }
 
-  async function createList(name: string, limitStr: string) {
+  async function createList(name: string, limitStr: string, presetId = "") {
     const res = await fetch(`/api/gallery/${data.slug}/favorites`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, selectionLimit: limitStr ? Number(limitStr) : null }),
+      body: JSON.stringify({ name, selectionLimit: limitStr ? Number(limitStr) : null, ...(presetId ? { presetId } : {}) }),
     });
     if (res.ok) {
       const created = await res.json();
-      setLists((prev) => [...prev, { id: created.id, name, selectionLimit: limitStr ? Number(limitStr) : null, submittedAt: null, favorites: [] }]);
+      if (created.existing) {
+        router.refresh();
+        setActiveListId(created.id);
+        return;
+      }
+      setLists((prev) => [
+        ...prev,
+        { id: created.id, name: created.name ?? name, selectionLimit: created.selectionLimit ?? null, instructions: created.instructions ?? "", shareToken: "", submittedAt: null, favorites: [] },
+      ]);
       setActiveListId(created.id);
     } else if (res.status === 403) {
       const err = await res.json().catch(() => ({}));
@@ -402,6 +436,8 @@ export default function GalleryView({ data }: { data: GalleryData }) {
       });
       if (res.ok) {
         const result = await res.json();
+        const ln = lists.find((l) => l.id === listId)?.name || t("myFavorites");
+        setFavToast({ text: result.favorited ? `Added to ${ln}` : `Removed from ${ln}`, at: Date.now() });
         setLists((prev) =>
           prev.map((l) =>
             l.id === listId
@@ -421,6 +457,29 @@ export default function GalleryView({ data }: { data: GalleryData }) {
       }
     });
   }
+
+  // G56: rename a list. G61: make (or fetch) its share link.
+  async function renameList(listId: string, name: string): Promise<string | null> {
+    const res = await fetch(`/api/gallery/lists/${listId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) return d.error || "Could not rename the list";
+    setLists((prev) => prev.map((l) => (l.id === listId ? { ...l, name: d.name } : l)));
+    return null;
+  }
+  async function shareList(listId: string): Promise<string> {
+    const res = await fetch(`/api/gallery/lists/${listId}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ share: true }) });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok || !d.sharePath) return "";
+    setLists((prev) => prev.map((l) => (l.id === listId ? { ...l, shareToken: d.shareToken } : l)));
+    return `${window.location.origin}${d.sharePath}`;
+  }
+  // G69: a small pop-up after each pick, with one tap to open the list.
+  const [favToast, setFavToast] = useState<{ text: string; at: number } | null>(null);
+  useEffect(() => {
+    if (!favToast) return;
+    const id = setTimeout(() => setFavToast(null), 4000);
+    return () => clearTimeout(id);
+  }, [favToast]);
 
   async function saveNote(listId: string, photoId: string, note: string) {
     await fetch(`/api/gallery/lists/${listId}/note`, {
@@ -487,7 +546,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     const params = new URLSearchParams();
     params.set("slug", data.slug);
     params.set("size", dlSize);
-    if (data.pinEnabled) params.set("pin", pin);
+    if (data.pinEnabled && pinNeeded) params.set("pin", pin);
     if (data.isQuickShare) params.set("qs", data.quickShareToken);
     if (download?.photoId) params.set("photo", download.photoId);
     if (download?.photoId && dlVariant === "mobile") params.set("variant", "mobile");
@@ -539,7 +598,34 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     a.download = name;
     a.click();
     URL.revokeObjectURL(a.href);
+    // G48 / G49: keep the "already downloaded" marks and the count in step.
+    if (download?.photoId && dlLeft !== null && !downloadedIds.has(download.photoId)) {
+      setDownloadedIds((prev) => new Set(prev).add(download.photoId!));
+      setDlLeft((n) => (n === null ? n : Math.max(0, n - 1)));
+    } else if (download?.all) router.refresh();
     closeDownload();
+  }
+
+  // G43: the PIN can be limited to Download All.
+  const pinNeeded = !!download && (download.all || data.pinSingle);
+  // G51: sets whose downloads are turned off.
+  const noDlPhotoIds = useMemo(
+    () => new Set(data.sets.filter((st) => st.downloadEnabled === false).flatMap((st) => st.photos.map((p) => p.id))),
+    [data.sets]
+  );
+  const [downloadedIds, setDownloadedIds] = useState<Set<string>>(() => new Set(data.downloadedIds));
+  const [dlLeft, setDlLeft] = useState<number | null>(data.downloadsLeft);
+  useEffect(() => {
+    setDownloadedIds(new Set(data.downloadedIds));
+    setDlLeft(data.downloadsLeft);
+  }, [data.downloadedIds, data.downloadsLeft]);
+  async function toggleHidden(p: GalleryPhoto) {
+    const res = await fetch(`/api/gallery/${data.slug}/hide`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ photoId: p.id, hidden: !p.hidden }),
+    });
+    if (res.ok) router.refresh();
   }
 
   function closeDownload() {
@@ -713,7 +799,27 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   // photo's original aspect ratio (portrait stays portrait, landscape stays landscape).
   // GLE-229 (E3): metrics — full-width grid, 5 columns on wide
   // screens, ~4px gutters at Regular spacing.
-  const colClass = data.thumbSize === "large" ? "columns-2 md:columns-3 xl:columns-4" : "columns-2 md:columns-4 xl:columns-5";
+  // G116: tablets get their own steps. Portrait tablets show 3 columns (2 for
+  // large thumbnails), landscape tablets 4 (3), and only wide screens go denser.
+  const colClass = data.thumbSize === "large" ? "columns-2 lg:columns-3 xl:columns-4" : "columns-2 md:columns-3 lg:columns-4 xl:columns-5";
+  // G116: swipe left or right in the photo viewer on touch screens.
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const onSwipeStart = (e: React.TouchEvent) => {
+    const tch = e.touches.length === 1 ? e.touches[0] : null;
+    swipeStart.current = tch ? { x: tch.clientX, y: tch.clientY } : null;
+  };
+  const onSwipeEnd = (e: React.TouchEvent) => {
+    const from = swipeStart.current;
+    swipeStart.current = null;
+    const tch = e.changedTouches[0];
+    if (!from || !tch) return;
+    const dx = tch.clientX - from.x;
+    const dy = tch.clientY - from.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    // films keep their own touch controls (seek bar)
+    if ((e.target as HTMLElement).closest("video, iframe, input, [role=slider]")) return;
+    setLightboxIdx((i) => (i === null ? null : dx < 0 ? Math.min(lbItems.length - 1, i + 1) : Math.max(0, i - 1)));
+  };
   const embedUrl = data.coverVideoUrl ? videoEmbedUrl(data.coverVideoUrl) : "";
   const current = lightboxIdx !== null ? lbItems[lightboxIdx] ?? null : null;
   const currentFilm = current ? filmLabel(t, current) : "";
@@ -898,22 +1004,52 @@ export default function GalleryView({ data }: { data: GalleryData }) {
         )}
       </div>
 
+      {data.signupPopup && <SignupPopup slug={data.slug} galleryId={data.id} brand={data.brand} delaySec={data.signupPopupDelay} hasEmail={!!viewerEmail} />}
       {/* ---------- GRID ---------- */}
       <div className="px-1 py-6" id="grid">
+        {data.sharedList && (
+          <div className="mx-auto mb-6 flex max-w-2xl flex-wrap items-center justify-center gap-3 px-4 text-center text-sm" data-testid="shared-list-banner">
+            <span>
+              {sharedOnly ? `Showing “${data.sharedList.name}”, a list of ${data.sharedList.photoIds.length} favorites${data.sharedList.by ? ` from ${data.sharedList.by}` : ""}.` : "Showing the whole gallery."}
+            </span>
+            <button className="underline underline-offset-4 min-h-[44px]" onClick={() => setSharedOnly((v) => !v)}>
+              {sharedOnly ? "See the whole gallery" : "Back to the shared list"}
+            </button>
+          </div>
+        )}
+        {activeSet !== "all" && visibleSets.find((st) => st.id === activeSet)?.description ? (
+          <p className="mx-auto mb-6 max-w-2xl whitespace-pre-line px-4 text-center text-sm leading-relaxed opacity-80" data-testid="set-description">
+            {visibleSets.find((st) => st.id === activeSet)!.description}
+          </p>
+        ) : null}
         {data.galleryAssist && !data.isOwner && !data.isQuickShare && !assistOff && (
           <div className="mb-8 max-w-6xl mx-auto px-4">
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {data.assistCards.includes("fullscreen") && (
               <div className="rounded border p-4" style={{ borderColor: "var(--g-muted)" }}>
                 <p className="gallery-display text-base mb-1">⤢ {t("assistFullTitle")}</p>
                 <p className="text-sm opacity-70">{t("assistFullBody")}</p>
               </div>
-              {data.favoritesEnabled && (
+              )}
+              {storeApi.enabled && data.assistCards.includes("store") && (
+                <div className="rounded border p-4" style={{ borderColor: "var(--g-muted)" }} data-testid="assist-store">
+                  <p className="gallery-display text-base mb-1"><CartIcon className="inline-block h-4 w-4 align-[-0.125em]" /> Order prints and more</p>
+                  <p className="text-sm opacity-70">Open any photo and tap the cart to order prints and keepsakes made from it.</p>
+                </div>
+              )}
+              {data.socialSharing && data.assistCards.includes("share") && (
+                <div className="rounded border p-4" style={{ borderColor: "var(--g-muted)" }} data-testid="assist-share">
+                  <p className="gallery-display text-base mb-1"><ShareIcon className="inline-block h-4 w-4 align-[-0.125em]" /> Share with family and friends</p>
+                  <p className="text-sm opacity-70">Use the share button to send this gallery, or one photo, by message, email or social media.</p>
+                </div>
+              )}
+              {data.favoritesEnabled && data.assistCards.includes("favorites") && (
                 <div className="rounded border p-4" style={{ borderColor: "var(--g-muted)" }}>
                   <p className="gallery-display text-base mb-1"><HeartIcon className="inline-block h-4 w-4 align-[-0.125em]" /> {t("assistFavTitle")}</p>
                   <p className="text-sm opacity-70">{t("assistFavBody", { brand: data.brand })}</p>
                 </div>
               )}
-              {data.downloadEnabled && (
+              {data.downloadEnabled && data.assistCards.includes("downloads") && (
                 <div className="rounded border p-4" style={{ borderColor: "var(--g-muted)" }}>
                   <p className="gallery-display text-base mb-1"><DownloadIcon className="inline-block h-4 w-4 align-[-0.125em]" /> {t("assistDlTitle")}</p>
                   <p className="text-sm opacity-70">{data.allowZip ? t("assistDlZip") : t("assistDlSingle")}</p>
@@ -961,6 +1097,8 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                   onBuy={storeApi.enabled ? () => storeApi.buy({ ...p, url: displaySrc(p) || p.url }) : null}
                   onShare={() => setShareOpen(true)}
                   spacing={data.gridSpacing}
+                  downloaded={dlLeft !== null && downloadedIds.has(p.id)}
+                  noDownload={noDlPhotoIds.has(p.id)}
                 />
               ))}
             </div>
@@ -979,6 +1117,8 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                 onBuy={storeApi.enabled ? () => storeApi.buy({ ...p, url: displaySrc(p) || p.url }) : null}
                 onShare={() => setShareOpen(true)}
                 spacing={data.gridSpacing}
+                downloaded={dlLeft !== null && downloadedIds.has(p.id)}
+                noDownload={noDlPhotoIds.has(p.id)}
               />
             ))}
           </div>
@@ -1089,6 +1229,8 @@ export default function GalleryView({ data }: { data: GalleryData }) {
             )}
             {data.downloadEnabled &&
               data.allowSingle &&
+              current.mediaType !== "EMBED" &&
+              !noDlPhotoIds.has(current.id) &&
               (current.mediaType !== "VIDEO" || (data.videoDownloadEnabled && !current.downloadDisabled)) && (
                 <button onClick={() => setDownload({ photoId: current.id, all: false })} className="p-2 text-neutral-700 hover:text-black" title={t("download")} data-testid="lightbox-download">
                   <DownloadIcon className="h-5 w-5" />
@@ -1115,7 +1257,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
             )}
           </div>
 
-          <div className="flex-1 relative flex items-center justify-center min-h-0 px-12 pb-2">
+          <div className="flex-1 relative flex items-center justify-center min-h-0 px-12 pb-2" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
             {current.mediaType === "VIDEO" && !current.url ? (
               current.posterUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -1129,6 +1271,8 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                 <p className="gallery-display text-2xl md:text-4xl break-all">{current.filename.replace(/\.[^.]+$/, "")}</p>
                 <p className="text-xs text-neutral-400">{t("playAllOf", { n: (lightboxIdx ?? 0) + 1, total: playlist.length })}</p>
               </div>
+            ) : current.mediaType === "EMBED" ? (
+              <EmbedFrame src={current.embedUrl || ""} title={current.filename} />
             ) : current.mediaType === "VIDEO" ? (
               <div className="w-full h-full min-h-0 flex flex-col items-center justify-center gap-2">
                 <div className="flex-1 min-h-0 w-full flex items-center justify-center">
@@ -1150,6 +1294,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                     data-testid="lightbox-video"
                   />
                 </div>
+                <PlayerControls videoRef={videoRef} mediaKey={current.id} />
                 {currentChapters.length > 0 && chapterDuration > 0 && (
                   <ChapterNav chapters={currentChapters} duration={chapterDuration} time={videoTime} onSeek={seekTo} />
                 )}
@@ -1174,7 +1319,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
             )}
             {lightboxIdx !== null && lightboxIdx > 0 && (
               <button
-                className="absolute left-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 text-4xl font-light px-2"
+                className="absolute left-0 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 text-4xl font-light min-h-[44px] min-w-[44px] px-2"
                 onClick={() => setLightboxIdx(lightboxIdx - 1)}
                 data-testid="lightbox-prev"
               >
@@ -1183,7 +1328,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
             )}
             {lightboxIdx !== null && lightboxIdx < lbItems.length - 1 && (
               <button
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 text-4xl font-light px-2"
+                className="absolute right-0 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 text-4xl font-light min-h-[44px] min-w-[44px] px-2"
                 onClick={() => setLightboxIdx(lightboxIdx + 1)}
                 data-testid="lightbox-next"
               >
@@ -1193,7 +1338,12 @@ export default function GalleryView({ data }: { data: GalleryData }) {
           </div>
 
           <div className="shrink-0 pb-3 pt-1 px-4 flex items-baseline justify-center gap-4">
-            <p className="text-sm text-neutral-500 text-center">{current.filename}</p>
+            {(data.showFilenames || data.isOwner) && <p className="text-sm text-neutral-500 text-center" data-testid="lightbox-filename">{current.filename}</p>}
+            {data.canHide && (
+              <button onClick={() => toggleHidden(current)} className="text-xs text-neutral-500 hover:text-neutral-800 underline underline-offset-2 min-h-[32px]" data-testid="lightbox-hide">
+                {current.hidden ? "Show to guests again" : "Hide from guests"}
+              </button>
+            )}
             {!data.isQuickShare && (
               <button onClick={() => setLbCommentsOpen((v) => !v)} className="text-xs text-neutral-400 hover:text-neutral-700 underline underline-offset-2" data-testid="lightbox-comments-toggle">
                 {t("comments", { n: currentComments.length })}
@@ -1374,6 +1524,11 @@ export default function GalleryView({ data }: { data: GalleryData }) {
           allPhotos={visibleSets.flatMap((s) => s.photos)}
           onClose={() => setShowFavorites(false)}
           onCreate={(name, limit) => requireIdentity(() => createList(name, limit))}
+          onStartPreset={(id) => requireIdentity(() => createList("", "", id))}
+          onRename={renameList}
+          onShare={shareList}
+          presetLists={data.presetLists}
+          fixedLimit={data.favoriteLimit}
           onToggle={toggleFavorite}
           onSaveNote={saveNote}
           onSubmit={submitList}
@@ -1385,6 +1540,23 @@ export default function GalleryView({ data }: { data: GalleryData }) {
           brand={data.brand}
           lang={data.language}
         />
+      )}
+
+      {favToast && !showFavorites && (
+        <div className="fixed inset-x-0 bottom-4 z-[55] flex justify-center px-4 pointer-events-none" data-testid="fav-toast">
+          <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-neutral-900 py-1.5 pl-4 pr-1.5 text-sm text-white shadow-lg">
+            <span className="truncate max-w-[55vw]">{favToast.text}</span>
+            <button
+              className="min-h-[36px] rounded-full bg-white px-3 text-xs font-medium text-neutral-900"
+              onClick={() => {
+                setFavToast(null);
+                setShowFavorites(true);
+              }}
+            >
+              View favorites
+            </button>
+          </div>
+        </div>
       )}
 
       {/* ---------- DOWNLOAD DIALOG ---------- */}
@@ -1424,15 +1596,23 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                   </button>
                 </div>
               </div>
-            ) : data.pinEnabled && !viewerEmail && !dlAuthed ? (
+            ) : ((data.pinEnabled && pinNeeded) || (data.emailSingle && !download.all)) && !viewerEmail && !dlAuthed ? (
               // GLE-232 (E9): single download is auth-first — a
               // DOWNLOAD PHOTO sign-in (email + PIN) before any size choice.
               // The PIN is still validated server-side by /api/download.
               <form
                 className="space-y-3"
                 data-testid="download-auth"
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
+                  // G44: the email is registered with the gallery so the download is tracked to it.
+                  if (dlEmail && !viewerEmail) {
+                    await fetch(`/api/gallery/${data.slug}/unlock`, {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ mode: "identify", email: dlEmail, name: "", optIn: data.campaignOptIn && idOptIn, source: "DOWNLOAD" }),
+                    }).catch(() => {});
+                  }
                   setDlAuthed(true);
                 }}
               >
@@ -1442,10 +1622,18 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                   <label className="label">{t("yourEmail")}</label>
                   <input className="input" type="email" required value={dlEmail} onChange={(e) => setDlEmail(e.target.value)} placeholder="you@example.com" autoFocus />
                 </div>
+                {data.pinEnabled && pinNeeded && (
                 <div>
                   <label className="label">{t("pinLabel")}</label>
                   <input className="input" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} placeholder="••••" />
                 </div>
+                )}
+                {data.campaignOptIn && (
+                  <label className="flex items-start gap-2 text-xs text-neutral-600">
+                    <input type="checkbox" className="mt-0.5 h-4 w-4" checked={idOptIn} onChange={(e) => setIdOptIn(e.target.checked)} />
+                    <span>Send me news and offers from {data.brand}</span>
+                  </label>
+                )}
                 <div className="flex justify-end gap-2">
                   <button type="button" className="btn-secondary" onClick={closeDownload}>
                     {t("cancel")}
@@ -1493,6 +1681,10 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                   if (target && target.mediaType !== "IMAGE") {
                     return <p className="text-xs text-neutral-500">{t("rawsOriginal")}</p>;
                   }
+                  if (target && data.singleSize && !data.isOwner) {
+                    // G46: single photos come in one size chosen by the photographer.
+                    return <p className="text-xs text-neutral-500">Size: {sizeLabel(t, data.singleSize)}</p>;
+                  }
                   return (
                     <div>
                       <label className="label">{t("size")}</label>
@@ -1506,7 +1698,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                     </div>
                   );
                 })()}
-                {data.pinEnabled && (
+                {data.pinEnabled && pinNeeded && (
                   <div>
                     <label className="label">{t("pinLabel")}</label>
                     <input
@@ -1519,10 +1711,18 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                     />
                   </div>
                 )}
-                {data.freeDownloadCap !== null && !data.isOwner && (
-                  <p className="text-xs text-neutral-500">
-                    {download.all ? t("freeCapZip", { n: data.freeDownloadCap }) : t("freeCap", { n: data.freeDownloadCap })}
+                {dlLeft !== null && !data.isOwner ? (
+                  <p className="text-xs text-neutral-600" data-testid="downloads-left">
+                    {dlLeft === 0 ? "You have used all the downloads for this gallery." : `You have ${dlLeft} download${dlLeft === 1 ? "" : "s"} left in this gallery.`}
+                    {download.photoId && downloadedIds.has(download.photoId) ? " You already downloaded this one, so it will not count again." : ""}
                   </p>
+                ) : (
+                  data.freeDownloadCap !== null &&
+                  !data.isOwner && (
+                    <p className="text-xs text-neutral-500">
+                      {download.all ? t("freeCapZip", { n: data.freeDownloadCap }) : t("freeCap", { n: data.freeDownloadCap })}
+                    </p>
+                  )
                 )}
                 <MobileSaveSteps device={device} all={download.all} stage="before" lang={data.language} />
                 {dlParts && (
@@ -2019,7 +2219,11 @@ function GridItem({
   onBuy,
   onShare,
   spacing,
+  downloaded = false,
+  noDownload = false,
 }: {
+  downloaded?: boolean;
+  noDownload?: boolean;
   photo: GalleryPhoto;
   data: GalleryData;
   favorited: boolean;
@@ -2044,7 +2248,18 @@ function GridItem({
       }`}
       onClick={onOpen}
     >
-      {photo.mediaType === "VIDEO" ? (
+      {photo.mediaType === "EMBED" ? (
+        <div className="relative w-full aspect-video flex items-center justify-center" style={{ background: "var(--g-muted)" }} data-testid="embed-tile">
+          {photo.posterUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photo.posterUrl} alt={photo.filename} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+          ) : null}
+          <span className="relative inline-flex h-14 w-14 items-center justify-center rounded-full bg-black/60 text-white">
+            <PlayIcon className="h-6 w-6" />
+          </span>
+          <span className="absolute top-2 left-2 text-[10px] tracking-wide uppercase bg-black/60 text-white px-1.5 py-0.5 rounded pointer-events-none">{t("video")}</span>
+        </div>
+      ) : photo.mediaType === "VIDEO" ? (
         <div className="w-full" style={ratioStyle}>
           {photo.url ? (
             <video
@@ -2082,7 +2297,7 @@ function GridItem({
           <span className="text-[10px] tracking-widest uppercase border px-2 py-0.5 rounded" style={{ borderColor: "var(--g-text)" }}>
             RAW
           </span>
-          <span className="text-xs opacity-80 break-all">{photo.filename}</span>
+          {(data.showFilenames || data.isOwner) && <span className="text-xs opacity-80 break-all">{photo.filename}</span>}
           {photo.fileSize ? <span className="text-[10px] opacity-50">{formatBytes(photo.fileSize)}</span> : null}
         </div>
       ) : (
@@ -2114,7 +2329,7 @@ function GridItem({
           photo.mediaType === "VIDEO"
             ? "top-0 bg-gradient-to-b" // keep the native video controls at the bottom usable
             : "bottom-0 bg-gradient-to-t"
-        } from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex justify-center gap-5 p-3 text-white text-lg`}
+        } from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex justify-center gap-5 p-3 text-white text-lg gal-thumb-actions`}
       >
         {onBuy && (
           <button
@@ -2142,6 +2357,8 @@ function GridItem({
         )}
         {data.downloadEnabled &&
           data.allowSingle &&
+          photo.mediaType !== "EMBED" &&
+          !noDownload &&
           (photo.mediaType !== "VIDEO" || (data.videoDownloadEnabled && !photo.downloadDisabled)) && (
             <button
               onClick={(e) => {
@@ -2172,6 +2389,16 @@ function GridItem({
           <HeartIcon className="h-4 w-4 fill-current" />
         </span>
       )}
+      {(downloaded || photo.hidden) && (
+        <span className="absolute bottom-2 left-2 flex gap-1 pointer-events-none">
+          {downloaded && (
+            <span className="inline-flex items-center gap-1 rounded bg-black/65 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-white" title="You already downloaded this photo" data-testid="downloaded-badge">
+              <DownloadIcon className="h-3 w-3" /> ✓
+            </span>
+          )}
+          {photo.hidden && <span className="rounded bg-black/65 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-white">Hidden from guests</span>}
+        </span>
+      )}
     </div>
   );
 }
@@ -2190,7 +2417,17 @@ function FavoritesDrawer({
   viewerEmail,
   brand,
   lang,
+  onStartPreset,
+  onRename,
+  onShare,
+  presetLists,
+  fixedLimit,
 }: {
+  onStartPreset: (presetId: string) => void;
+  onRename: (listId: string, name: string) => Promise<string | null>;
+  onShare: (listId: string) => Promise<string>;
+  presetLists: GalleryData["presetLists"];
+  fixedLimit: number | null;
   lists: GalleryData["lists"];
   activeListId: string;
   setActiveListId: (id: string) => void;
@@ -2215,6 +2452,29 @@ function FavoritesDrawer({
   const [creating, setCreating] = useState(false);
   const active = lists.find((l) => l.id === activeListId) ?? lists[0] ?? null;
   const photoById = new Map(allPhotos.map((p) => [p.id, p]));
+  // G69: picks are shown in the order the photos were taken (gallery order when no capture time).
+  const orderOf = new Map(allPhotos.map((p, i) => [p.id, i]));
+  const sortedFavorites = active
+    ? [...active.favorites].sort((a, b) => {
+        const pa = photoById.get(a.photoId);
+        const pb = photoById.get(b.photoId);
+        const ta = pa?.capturedAt ? Date.parse(pa.capturedAt) : NaN;
+        const tb = pb?.capturedAt ? Date.parse(pb.capturedAt) : NaN;
+        if (!Number.isNaN(ta) && !Number.isNaN(tb) && ta !== tb) return ta - tb;
+        return (orderOf.get(a.photoId) ?? 0) - (orderOf.get(b.photoId) ?? 0);
+      })
+    : [];
+  const [renaming, setRenaming] = useState(false);
+  const [renameVal, setRenameVal] = useState("");
+  const [renameErr, setRenameErr] = useState("");
+  const [shareLink, setShareLink] = useState("");
+  const [shareNote, setShareNote] = useState("");
+  useEffect(() => {
+    setRenaming(false);
+    setShareLink("");
+    setShareNote("");
+  }, [activeListId]);
+  const openPresets = presetLists.filter((p) => !lists.some((l) => l.name === p.name));
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-black/40" onClick={onClose}>
@@ -2256,6 +2516,26 @@ function FavoritesDrawer({
           </button>
         </div>
 
+        {openPresets.length > 0 && (
+          <div className="mb-4 space-y-2" data-testid="preset-lists">
+            <p className="text-xs uppercase tracking-wide text-neutral-500">From {brand}</p>
+            {openPresets.map((p) => (
+              <div key={p.id} className="rounded-lg border border-neutral-200 p-3">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-medium flex-1">
+                    {p.name}
+                    {p.selectionLimit ? <span className="text-neutral-500 font-normal"> · pick up to {p.selectionLimit}</span> : null}
+                  </p>
+                  <button className="btn-secondary !py-1.5 text-xs min-h-[36px]" onClick={() => onStartPreset(p.id)}>
+                    Start
+                  </button>
+                </div>
+                {p.instructions && <p className="text-xs text-neutral-600 mt-1 whitespace-pre-line">{p.instructions}</p>}
+              </div>
+            ))}
+          </div>
+        )}
+
         {creating && (
           <form
             className="card p-3 mb-4 space-y-2"
@@ -2275,20 +2555,89 @@ function FavoritesDrawer({
               onChange={(e) => setNewName(e.target.value)}
               autoFocus
             />
-            <input
-              className="input"
-              type="number"
-              min={1}
-              placeholder={t("selectionLimit")}
-              value={newLimit}
-              onChange={(e) => setNewLimit(e.target.value)}
-            />
+            {fixedLimit ? (
+              <p className="text-xs text-neutral-500">You can pick up to {fixedLimit} photos in a list.</p>
+            ) : (
+              <input
+                className="input"
+                type="number"
+                min={1}
+                placeholder={t("selectionLimit")}
+                value={newLimit}
+                onChange={(e) => setNewLimit(e.target.value)}
+              />
+            )}
             <button className="btn-primary w-full !py-1.5">{t("createList")}</button>
           </form>
         )}
 
         {active ? (
           <>
+            {active.instructions ? (
+              <p className="text-xs bg-neutral-50 border border-neutral-200 text-neutral-700 rounded p-2 mb-3 whitespace-pre-line" data-testid="list-instructions">
+                {active.instructions}
+              </p>
+            ) : null}
+            {renaming ? (
+              <form
+                className="flex gap-2 mb-3"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const err = await onRename(active.id, renameVal);
+                  if (err) setRenameErr(err);
+                  else setRenaming(false);
+                }}
+              >
+                <input className="input flex-1" value={renameVal} onChange={(e) => setRenameVal(e.target.value)} maxLength={80} autoFocus aria-label="List name" />
+                <button className="btn-primary !py-1.5 text-xs">Save</button>
+                <button type="button" className="btn-secondary !py-1.5 text-xs" onClick={() => setRenaming(false)}>
+                  {t("cancel")}
+                </button>
+              </form>
+            ) : (
+              <div className="flex flex-wrap gap-x-4 gap-y-1 mb-3 text-xs">
+                <button
+                  className="underline underline-offset-2 text-neutral-600 min-h-[32px]"
+                  onClick={() => {
+                    setRenameVal(active.name);
+                    setRenameErr("");
+                    setRenaming(true);
+                  }}
+                  data-testid="list-rename"
+                >
+                  Rename list
+                </button>
+                {active.favorites.length > 0 && (
+                  <button
+                    className="underline underline-offset-2 text-neutral-600 min-h-[32px]"
+                    data-testid="list-share"
+                    onClick={async () => {
+                      const link = await onShare(active.id);
+                      if (!link) return setShareNote("Could not make a link. Please try again.");
+                      setShareLink(link);
+                      try {
+                        if (navigator.share) await navigator.share({ title: active.name, url: link });
+                        else {
+                          await navigator.clipboard.writeText(link);
+                          setShareNote("Link copied.");
+                        }
+                      } catch {
+                        setShareNote("");
+                      }
+                    }}
+                  >
+                    Share list
+                  </button>
+                )}
+              </div>
+            )}
+            {renameErr && <p className="text-xs text-red-600 mb-2">{renameErr}</p>}
+            {shareLink && (
+              <div className="mb-3">
+                <input className="input text-xs" readOnly value={shareLink} onFocus={(e) => e.currentTarget.select()} aria-label="Share link" />
+                <p className="text-[11px] text-neutral-500 mt-1">{shareNote || "Anyone who can open this gallery can see this list with the link."}</p>
+              </div>
+            )}
             {active.submittedAt ? (
               <p className="text-xs bg-emerald-50 text-emerald-700 rounded p-2 mb-3">
                 {t("sentOn", { brand, date: new Date(active.submittedAt).toLocaleDateString(galleryDateLocale(lang), { month: "long", day: "numeric" }) })}
@@ -2347,7 +2696,7 @@ function FavoritesDrawer({
               <p className="text-sm text-neutral-400">{t("noFavorites")}</p>
             ) : (
               <div className="space-y-3">
-                {active.favorites.map((f) => {
+                {sortedFavorites.map((f) => {
                   const p = photoById.get(f.photoId);
                   if (!p) return null;
                   return (

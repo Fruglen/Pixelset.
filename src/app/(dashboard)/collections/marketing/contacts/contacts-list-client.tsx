@@ -6,8 +6,15 @@ import { useRouter } from "next/navigation";
 import { formatDate } from "@/lib/utils";
 import { MarketingEmpty, SearchBox, TabRow } from "../marketing-ui";
 
-type Contact = { id: string; name: string; email: string; source: string; createdAt: string; unsubscribedAt: string | null };
-type Tab = "all" | "subscribed" | "unsubscribed";
+type Contact = { key: string; contactId: string | null; name: string; email: string; source: string; status: "SUBSCRIBED" | "UNSUBSCRIBED" | "CLEANED" | "NO_EMAIL"; collections: string[]; createdAt: string };
+type Tab = "all" | "subscribed" | "unsubscribed" | "cleaned";
+
+const STATUS: Record<Contact["status"], { label: string; cls: string }> = {
+  SUBSCRIBED: { label: "Subscribed", cls: "bg-emerald-50 text-emerald-700" },
+  UNSUBSCRIBED: { label: "Unsubscribed", cls: "bg-red-50 text-red-700" },
+  CLEANED: { label: "Cleaned", cls: "bg-amber-50 text-amber-700" },
+  NO_EMAIL: { label: "No email", cls: "bg-neutral-100 text-neutral-500" },
+};
 
 export default function ContactsListClient({ contacts }: { contacts: Contact[] }) {
   const router = useRouter();
@@ -23,8 +30,9 @@ export default function ContactsListClient({ contacts }: { contacts: Contact[] }
     return contacts.filter((c) => {
       // Contacts with an email address receive campaigns, unless they have
       // unsubscribed (recorded by the public /unsubscribe page).
-      if (tab === "subscribed" && (!c.email || c.unsubscribedAt)) return false;
-      if (tab === "unsubscribed" && !c.unsubscribedAt) return false;
+      if (tab === "subscribed" && c.status !== "SUBSCRIBED") return false;
+      if (tab === "unsubscribed" && c.status !== "UNSUBSCRIBED") return false;
+      if (tab === "cleaned" && c.status !== "CLEANED") return false;
       return !needle || c.name.toLowerCase().includes(needle) || c.email.toLowerCase().includes(needle);
     });
   }, [contacts, q, tab]);
@@ -84,6 +92,7 @@ export default function ContactsListClient({ contacts }: { contacts: Contact[] }
           { id: "all", label: "All Contacts" },
           { id: "subscribed", label: "Subscribed" },
           { id: "unsubscribed", label: "Unsubscribed" },
+          { id: "cleaned", label: "Cleaned" },
         ]}
         active={tab}
         onChange={setTab}
@@ -93,21 +102,35 @@ export default function ContactsListClient({ contacts }: { contacts: Contact[] }
       ) : rows.length === 0 ? (
         <p className="py-12 text-center text-sm text-neutral-500">No contacts here.</p>
       ) : (
-        <div className="border border-neutral-200 rounded-lg divide-y divide-neutral-100 bg-white">
-          {rows.map((c) => (
-            <Link key={c.id} href={`/studio/contacts/${c.id}`} className="flex items-center justify-between px-4 py-3 hover:bg-neutral-50">
-              <div className="min-w-0">
-                <p className="text-sm font-medium text-neutral-900 truncate">{c.name}</p>
-                <p className="text-xs text-neutral-500 truncate">{c.email || "No email address"}</p>
+        <div className="border border-neutral-200 rounded-lg divide-y divide-neutral-100 bg-white" data-testid="marketing-contacts">
+          {tab === "cleaned" && <p className="px-4 py-2 text-xs text-neutral-500">Cleaned addresses bounced or were rejected by the mail service, so campaigns skip them.</p>}
+          {rows.map((c) => {
+            const inner = (
+              <>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium text-neutral-900 truncate">{c.name || c.email}</p>
+                  <p className="text-xs text-neutral-500 truncate">{c.email || "No email address"}</p>
+                  <p className="text-xs text-neutral-400 truncate">
+                    {c.source}
+                    {c.collections.length ? ` · ${c.collections.slice(0, 3).join(", ")}${c.collections.length > 3 ? ` +${c.collections.length - 3}` : ""}` : ""}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 text-xs text-neutral-500 shrink-0">
+                  <span className="hidden sm:inline">Added {formatDate(c.createdAt)}</span>
+                  <span className={`px-2 py-0.5 rounded-full ${STATUS[c.status].cls}`}>{STATUS[c.status].label}</span>
+                </div>
+              </>
+            );
+            return c.contactId ? (
+              <Link key={c.key} href={`/studio/contacts/${c.contactId}`} className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-neutral-50">
+                {inner}
+              </Link>
+            ) : (
+              <div key={c.key} className="flex items-center justify-between gap-3 px-4 py-3">
+                {inner}
               </div>
-              <div className="flex items-center gap-4 text-xs text-neutral-500 shrink-0">
-                <span>Added {formatDate(c.createdAt)}</span>
-                <span className={`px-2 py-0.5 rounded-full ${c.unsubscribedAt ? "bg-red-50 text-red-700" : c.email ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"}`}>
-                  {c.unsubscribedAt ? "Unsubscribed" : c.email ? "Subscribed" : "No email"}
-                </span>
-              </div>
-            </Link>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

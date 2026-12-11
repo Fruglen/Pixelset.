@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { clientPaymentMethods } from "@/lib/processors";
 import { brandFor, brandVars } from "@/lib/brand";
 import { BrandMark } from "@/components/brand-mark";
 import { notFound } from "next/navigation";
@@ -129,6 +130,7 @@ export default async function BookSessionPage({
             paypal: profile.showPaypal,
             manual: profile.showManual && profile.manualEnabled,
             manualInstructions: profile.manualInstructions,
+            online: clientPaymentMethods(profile).stripeLive || clientPaymentMethods(profile).paypalLive,
           }}
         />
       </main>
