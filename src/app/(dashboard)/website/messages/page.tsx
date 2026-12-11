@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { MessagesClient } from "./messages-client";
+import { parseStoredFields } from "@/lib/contact-fields";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,8 @@ export default async function WebsiteMessagesPage() {
         subject: m.subject,
         body: m.body,
         meta: m.meta,
+        fields: parseStoredFields(m.fields),
+        optIn: m.optIn,
         read: m.read,
         createdAt: m.createdAt.toISOString(),
       }))}

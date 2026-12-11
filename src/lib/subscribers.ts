@@ -7,7 +7,7 @@ import { upsertContact } from "./contact-sync";
 // standalone sign-up page. Each row keeps where they came from, which
 // collections they joined in, and whether they are still subscribed.
 
-export const SUBSCRIBER_SOURCES = ["SIGNUP_PAGE", "POPUP", "REGISTRATION", "DOWNLOAD", "FAVORITES", "CHECKOUT", "IMPORT"] as const;
+export const SUBSCRIBER_SOURCES = ["SIGNUP_PAGE", "POPUP", "REGISTRATION", "DOWNLOAD", "FAVORITES", "CHECKOUT", "IMPORT", "WEBSITE"] as const;
 export type SubscriberSource = (typeof SUBSCRIBER_SOURCES)[number];
 
 export const SOURCE_LABELS: Record<string, string> = {
@@ -18,6 +18,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   FAVORITES: "Favorites sign-in",
   CHECKOUT: "Store checkout",
   IMPORT: "Imported",
+  WEBSITE: "Website form",
   GALLERY: "Gallery",
 };
 

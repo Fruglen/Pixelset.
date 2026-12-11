@@ -15,6 +15,7 @@ import { fetchInstagramFeed, instagramTokenFor } from "@/lib/instagram";
 import { sanitizeEmbed } from "@/lib/embed";
 import { parseDeviceLayouts, parseBlocks, collectImages } from "@/lib/blocks";
 import { childHref } from "@/lib/site-options";
+import { parseFormFields, safeRedirect } from "@/lib/contact-fields";
 import { paletteVars } from "@/lib/site-data";
 import { sitePaletteById } from "@/lib/website";
 
@@ -723,14 +724,28 @@ export async function RenderBlock({ block, ctx }: { block: Block; ctx: SiteCtx }
     }
 
     case "freeform":
-      return <FreeformBlock props={p} basePath={ctx.basePath} />;
+      return <FreeformBlock props={p} basePath={ctx.basePath} siteSlug={ctx.siteSlug} />;
 
     case "contactForm":
       return (
         <Section width="regular">
           {s(p.heading) ? <h2 className="site-display text-3xl text-center mb-3">{rt(s(p.heading))}</h2> : null}
           {s(p.intro) ? <p className="site-subtle text-center mb-8 max-w-xl mx-auto">{rt(s(p.intro))}</p> : null}
-          <ContactForm siteSlug={ctx.siteSlug} askPhone={flag(p.phone, false)} askSubject={flag(p.subject, true)} buttonLabel={s(p.buttonLabel, "Send message")} success={s(p.success, "Thank you, message received.")} />
+          <ContactForm
+            siteSlug={ctx.siteSlug}
+            askPhone={flag(p.phone, false)}
+            askSubject={flag(p.subject, true)}
+            buttonLabel={s(p.buttonLabel, "Send message")}
+            success={s(p.success, "Thank you, message received.")}
+            blockId={block.id}
+            fields={parseFormFields(p.fields)}
+            redirectHref={(() => {
+              const r = safeRedirect(p.redirectUrl);
+              return r.startsWith("/") ? siteHref(ctx.basePath, r) : r;
+            })()}
+            optIn={flag(p.optIn, false)}
+            optInLabel={s(p.optInLabel)}
+          />
         </Section>
       );
 

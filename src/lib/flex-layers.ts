@@ -30,6 +30,7 @@ export function moveLayer(elements: FreeElement[], id: string, dir: "up" | "down
 
 export function layerLabel(el: FreeElement): string {
   if (el.name) return el.name;
+  if (el.kind === "form") return "Sign up form";
   const kind = el.kind === "shape" ? (el.shape === "line" ? "Line" : el.shape === "circle" ? "Circle" : "Rectangle") : el.kind[0].toUpperCase() + el.kind.slice(1);
   const txt = (el.text ?? "").replace(/\[[^\]]*\]/g, "").trim();
   if ((el.kind === "text" || el.kind === "button") && txt) return `${kind}: ${txt.slice(0, 28)}${txt.length > 28 ? "…" : ""}`;

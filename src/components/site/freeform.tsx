@@ -5,6 +5,7 @@ import { FreeElement, FREEFORM_WIDTH, parseFreeElements } from "@/lib/blocks";
 import { visibleElements } from "@/lib/flex-layers";
 import { siteHref } from "@/lib/site-data";
 import { rt, colorValue } from "./rich-text";
+import { FlexSignupForm } from "./site-client";
 
 // Phase 5B: Flex canvas renderer. Each element carries its own position and
 // size (percent of the canvas) and is placed absolutely on tablet and desktop;
@@ -24,8 +25,14 @@ function videoEmbed(url: string): string | null {
   return null;
 }
 
-export function FreeElementView({ el, basePath, editing = false }: { el: FreeElement; basePath: string; editing?: boolean }) {
+export function FreeElementView({ el, basePath, editing = false, siteSlug = "" }: { el: FreeElement; basePath: string; editing?: boolean; siteSlug?: string }) {
   switch (el.kind) {
+    case "form":
+      return editing || !siteSlug ? (
+        <div className="w-full h-full site-muted-bg flex items-center justify-center site-subtle text-xs">Sign up form</div>
+      ) : (
+        <FlexSignupForm siteSlug={siteSlug} buttonLabel={el.text ?? "Sign up"} optInLabel={el.optInLabel ?? ""} askName={el.askName === true} />
+      );
     case "text":
       return (
         <div
@@ -97,7 +104,7 @@ export function elementBoxStyle(el: FreeElement): CSSProperties {
   };
 }
 
-export function FreeformBlock({ props, basePath }: { props: Record<string, unknown>; basePath: string }) {
+export function FreeformBlock({ props, basePath, siteSlug = "" }: { props: Record<string, unknown>; basePath: string; siteSlug?: string }) {
   const els = visibleElements(parseFreeElements(props.elements)).sort((a, b) => a.y - b.y || a.x - b.x);
   const height = Math.max(160, Math.min(2400, Number(props.height) || 560));
   return (
@@ -106,7 +113,7 @@ export function FreeformBlock({ props, basePath }: { props: Record<string, unkno
         {els.map((el) => {
           const box = elementBoxStyle(el);
           // phones: keep each element's width and aspect, drop absolute position
-          const mobileAspect = el.kind === "text" || el.kind === "button" ? undefined : `${(el.w * FREEFORM_WIDTH) / 100} / ${(el.h * height) / 100}`;
+          const mobileAspect = el.kind === "text" || el.kind === "button" || el.kind === "form" ? undefined : `${(el.w * FREEFORM_WIDTH) / 100} / ${(el.h * height) / 100}`;
           return (
             <div
               key={el.id}
@@ -114,7 +121,7 @@ export function FreeformBlock({ props, basePath }: { props: Record<string, unkno
               style={{ ...box, ["--m-aspect" as string]: mobileAspect } as CSSProperties}
               data-kind={el.kind}
             >
-              <FreeElementView el={el} basePath={basePath} />
+              <FreeElementView el={el} basePath={basePath} siteSlug={siteSlug} />
             </div>
           );
         })}

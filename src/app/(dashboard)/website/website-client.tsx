@@ -84,15 +84,18 @@ export function CreateWebsite({
         <p className="text-neutral-500 mt-2 max-w-lg mx-auto">
           Start with a professionally designed template. Customize it with your photos, colors, and content.
         </p>
+        <p className="text-sm text-neutral-500 mt-2">
+          Only need a page of links for your social bio? <Link href="/website/links" className="underline">Make a link page</Link> instead.
+        </p>
       </div>
 
       {step === 1 ? (
         <>
           {/* Category filter */}
-          <div className="flex justify-center gap-2 mb-8">
+          <div className="flex flex-wrap justify-center gap-2 mb-8">
             <button
               onClick={() => setCategory("all")}
-              className={`px-4 py-2 text-sm rounded-full transition-colors ${
+              className={`px-4 py-2 min-h-[44px] text-sm rounded-full transition-colors ${
                 category === "all"
                   ? "bg-neutral-900 text-white"
                   : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
@@ -104,7 +107,7 @@ export function CreateWebsite({
               <button
                 key={f.id}
                 onClick={() => setCategory(f.id)}
-                className={`px-4 py-2 text-sm rounded-full transition-colors ${
+                className={`px-4 py-2 min-h-[44px] text-sm rounded-full transition-colors ${
                   category === f.id
                     ? "bg-neutral-900 text-white"
                     : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"

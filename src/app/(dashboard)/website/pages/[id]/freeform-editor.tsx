@@ -16,6 +16,7 @@ const KINDS: { kind: Kind; label: string; icon: string }[] = [
   { kind: "video", label: "Video", icon: "▶" },
   { kind: "button", label: "Button", icon: "⬭" },
   { kind: "shape", label: "Shape", icon: "◆" },
+  { kind: "form", label: "Sign up form", icon: "✉" },
 ];
 const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
 type Handle = (typeof HANDLES)[number];
@@ -71,6 +72,15 @@ function Preview({ el, palette, fonts }: { el: FreeElement; palette: Record<stri
           style={el.variant === "outline" ? { border: `1px solid ${palette.text}`, color: palette.text } : { background: palette.accent, color: palette.bg }}
         >
           {el.text}
+        </div>
+      );
+    case "form":
+      return (
+        <div className="w-full h-full flex flex-col gap-2 justify-center p-2" style={{ fontFamily: fonts.body }}>
+          {el.askName ? <div className="border px-2 py-1.5 text-xs" style={{ borderColor: palette.subtle, color: palette.subtle }}>Your name</div> : null}
+          <div className="border px-2 py-1.5 text-xs" style={{ borderColor: palette.subtle, color: palette.subtle }}>Email address</div>
+          <div className="text-[11px] flex gap-1.5 items-start" style={{ color: palette.text }}><span className="inline-block w-3 h-3 border mt-0.5" style={{ borderColor: palette.text }} />{el.optInLabel || "Yes, send me news and offers"}</div>
+          <div className="text-xs uppercase tracking-[0.12em] text-center py-1.5" style={{ background: palette.accent, color: palette.bg }}>{el.text || "Sign up"}</div>
         </div>
       );
     case "shape":
@@ -360,6 +370,22 @@ export function FreeformEditor({
           <p className="md:col-span-4 text-xs font-medium uppercase tracking-wider text-neutral-500">
             {sel.kind} element · {sel.x.toFixed(1)}%, {sel.y.toFixed(1)}% · {sel.w.toFixed(1)}% x {sel.h.toFixed(1)}% (arrow keys nudge, Delete removes)
           </p>
+          {sel.kind === "form" ? (
+            <>
+              <div>
+                <label className="label">Button label</label>
+                <input className="input" value={sel.text ?? ""} onChange={(e) => update(sel.id, { text: e.target.value })} />
+              </div>
+              <div className="md:col-span-2">
+                <label className="label">Tick box text (visitors must tick it to sign up)</label>
+                <input className="input" value={sel.optInLabel ?? ""} onChange={(e) => update(sel.id, { optInLabel: e.target.value })} />
+              </div>
+              <label className="flex items-center gap-2 text-sm min-h-[44px]">
+                <input type="checkbox" checked={sel.askName === true} onChange={(e) => update(sel.id, { askName: e.target.checked })} /> Ask for a name
+              </label>
+              <p className="md:col-span-4 text-xs text-neutral-500">Sign ups go to Marketing subscribers (source: Website form) and to your website inbox.</p>
+            </>
+          ) : null}
           {sel.kind === "text" || sel.kind === "button" ? (
             <div className="md:col-span-2">
               <label className="label">Text</label>
