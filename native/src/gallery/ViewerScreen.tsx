@@ -15,6 +15,7 @@ import { framesLabel, isFilm, photoDownload, pickedIds } from "./logic";
 import { IconButton, PlayMark, Sheet, SheetRow, Toast } from "./parts";
 import { openFilm, shareGallery, useHeart } from "./actions";
 import { canGoToPhotos, fetchToCache, saveToPhotos, shareFile } from "./save";
+import Zoomable from "./Zoomable";
 import type { ScreenProps } from "./types";
 
 export default function ViewerScreen({ navigation, route }: ScreenProps<"Viewer">) {
@@ -26,6 +27,9 @@ export default function ViewerScreen({ navigation, route }: ScreenProps<"Viewer"
   const photos = feed?.photos ?? [];
   const [index, setIndex] = useState(Math.min(route.params.index, Math.max(0, photos.length - 1)));
   const pager = useRef<FlatList<GalleryPhoto>>(null);
+  // Pinch to zoom: while a photo is zoomed, swiping moves the photo, not the frame.
+  const [zoomed, setZoomed] = useState(false);
+  const [pageHeight, setPageHeight] = useState(0);
   const picked = useMemo(() => pickedIds(state.fav.lists), [state.fav.lists]);
   const current = photos[index];
   const g = state.gallery;
@@ -49,7 +53,10 @@ export default function ViewerScreen({ navigation, route }: ScreenProps<"Viewer"
   const onSwipe = useCallback(
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const i = Math.round(e.nativeEvent.contentOffset.x / width);
-      if (i !== index && i >= 0 && i < photos.length) setIndex(i);
+      if (i !== index && i >= 0 && i < photos.length) {
+        setIndex(i);
+        setZoomed(false);
+      }
     },
     [width, index, photos.length]
   );
@@ -149,6 +156,9 @@ export default function ViewerScreen({ navigation, route }: ScreenProps<"Viewer"
         initialScrollIndex={index}
         getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
         onMomentumScrollEnd={onSwipe}
+        scrollEnabled={!zoomed}
+        extraData={index}
+        onLayout={(e) => setPageHeight(e.nativeEvent.layout.height)}
         windowSize={3}
         initialNumToRender={1}
         maxToRenderPerBatch={2}
@@ -164,17 +174,20 @@ export default function ViewerScreen({ navigation, route }: ScreenProps<"Viewer"
                 </View>
               </Pressable>
             ) : (
-              <Image
-                source={{ uri: media(item.previewUrl) ?? undefined }}
-                placeholder={media(item.thumbUrl) ? { uri: media(item.thumbUrl)! } : undefined}
-                placeholderContentFit="contain"
-                style={{ flex: 1 }}
-                contentFit="contain"
-                transition={150}
-                recyclingKey={item.id}
-                accessible
-                accessibilityLabel={`Photo ${frame(i + 1)}${item.filename ? `, ${item.filename}` : ""}`}
-              />
+              <Zoomable width={width - space.sm * 2} height={Math.max(0, pageHeight - space.sm * 2)} onZoomChange={i === index ? setZoomed : () => undefined}>
+                <Image
+                  source={{ uri: media(item.previewUrl) ?? undefined }}
+                  placeholder={media(item.thumbUrl) ? { uri: media(item.thumbUrl)! } : undefined}
+                  placeholderContentFit="contain"
+                  style={{ flex: 1 }}
+                  contentFit="contain"
+                  transition={150}
+                  recyclingKey={item.id}
+                  accessible
+                  accessibilityLabel={`Photo ${frame(i + 1)}${item.filename ? `, ${item.filename}` : ""}`}
+                  accessibilityHint="Pinch or double tap to zoom"
+                />
+              </Zoomable>
             )}
           </View>
         )}

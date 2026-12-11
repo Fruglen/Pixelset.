@@ -188,3 +188,37 @@ test("email check", () => {
   assert.equal(looksLikeEmail("emma@"), false);
   assert.equal(looksLikeEmail("emma example.com"), false);
 });
+
+// ---------- Viewer zoom and disk downloads ----------
+import { clampPan, clampScale, contentTypeFor, isZoomed, pinchScale, tapZoom, ZOOM_MAX, ZOOM_MIN, ZOOM_TAP } from "../src/gallery/logic";
+
+test("pinch follows the fingers and stays between fit and 4x", () => {
+  assert.equal(pinchScale(1, 100, 200), 2);
+  assert.equal(pinchScale(2, 100, 50), 1);
+  assert.equal(pinchScale(1, 100, 1000), ZOOM_MAX);
+  assert.equal(pinchScale(1, 100, 10), ZOOM_MIN);
+  assert.equal(pinchScale(1.5, 0, 100), 1.5);
+  assert.equal(clampScale(Number.NaN), ZOOM_MIN);
+});
+
+test("a zoomed photo can slide only until its edge reaches the screen edge", () => {
+  assert.equal(clampPan(50, 1, 390), 0);
+  assert.equal(clampPan(500, 2, 390), 195);
+  assert.equal(clampPan(-500, 2, 390), -195);
+  assert.equal(clampPan(40, 2, 390), 40);
+});
+
+test("double tap zooms in from fit and back out when zoomed", () => {
+  assert.equal(tapZoom(1), ZOOM_TAP);
+  assert.equal(tapZoom(3), ZOOM_MIN);
+  assert.equal(isZoomed(1), false);
+  assert.equal(isZoomed(1.3), true);
+});
+
+test("a saved file's type comes from its name", () => {
+  assert.equal(contentTypeFor("IMG_0001.JPG"), "image/jpeg");
+  assert.equal(contentTypeFor("film.mp4"), "video/mp4");
+  assert.equal(contentTypeFor("clip.MOV"), "video/quicktime");
+  assert.equal(contentTypeFor("set.zip"), "application/zip");
+  assert.equal(contentTypeFor("noext"), "application/octet-stream");
+});

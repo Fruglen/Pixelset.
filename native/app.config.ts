@@ -7,6 +7,11 @@ const variant = process.env.APP_VARIANT === "gallery" ? "gallery" : "studio";
 const apiBase = (process.env.PIXORA_API_BASE || "https://pixelset.onrender.com").replace(/\/+$/, "");
 
 const studio = variant === "studio";
+// Gallery links (https://<host>/g/<slug>) open in the gallery app. The live server
+// is always listed; PIXORA_LINK_HOSTS adds a custom domain, comma separated.
+const linkHosts = Array.from(
+  new Set([new URL(apiBase).host, ...(process.env.PIXORA_LINK_HOSTS || "").split(",").map((h: string) => h.trim().toLowerCase()).filter(Boolean)])
+);
 const name = studio ? "Pixora Studio" : "Pixora Gallery";
 // Bundle ids are placeholders until Glen picks the final ones in App Store Connect and Play Console.
 const bundleId = process.env.PIXORA_BUNDLE_ID || (studio ? "com.pixora.studio" : "com.pixora.gallery");
@@ -46,11 +51,22 @@ const config: ExpoConfig = {
     bundleIdentifier: bundleId,
     // Apple grants the Tap to Pay entitlement on request; switch it on once granted.
     entitlements: studio && process.env.PIXORA_TAP_TO_PAY_ENTITLEMENT === "1" ? { "com.apple.developer.proximity-reader.payment.acceptance": true } : {},
+    associatedDomains: studio ? [] : linkHosts.map((h) => `applinks:${h}`),
   },
   android: {
     package: bundleId,
     adaptiveIcon: { backgroundColor: "#1B1A1D", foregroundImage: `./assets/${variant}-icon-foreground.png` },
     predictiveBackGestureEnabled: false,
+    intentFilters: studio
+      ? []
+      : [
+          {
+            action: "VIEW",
+            autoVerify: true,
+            data: linkHosts.map((host) => ({ scheme: "https", host, pathPrefix: "/g/" })),
+            category: ["BROWSABLE", "DEFAULT"],
+          },
+        ],
   },
   web: { favicon: `./assets/${variant}-icon.png` },
   plugins,

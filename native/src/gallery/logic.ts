@@ -177,3 +177,59 @@ export function browserCanDownload(info: DownloadsInfo | null, o: { locked: bool
 export function looksLikeEmail(s: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.trim());
 }
+
+// ---------- Photo viewer zoom ----------
+
+export const ZOOM_MIN = 1;
+export const ZOOM_MAX = 4;
+/** A double tap jumps to this much, or back to fit. */
+export const ZOOM_TAP = 2.5;
+
+/** Two fingers moved apart or together: the new scale, kept between fit and 4x. */
+export function pinchScale(startScale: number, startDistance: number, distance: number): number {
+  if (!(startDistance > 0) || !(distance > 0)) return clampScale(startScale);
+  return clampScale(startScale * (distance / startDistance));
+}
+
+export function clampScale(s: number): number {
+  if (!Number.isFinite(s)) return ZOOM_MIN;
+  return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, s));
+}
+
+/** How far a zoomed photo may slide before its edge leaves the screen edge. */
+export function clampPan(offset: number, scale: number, size: number): number {
+  const room = Math.max(0, (size * scale - size) / 2);
+  return Math.min(room, Math.max(-room, offset));
+}
+
+/** Double tap: zoom in when at fit, back to fit when zoomed. */
+export function tapZoom(scale: number): number {
+  return scale > ZOOM_MIN + 0.05 ? ZOOM_MIN : ZOOM_TAP;
+}
+
+/** Below this the photo counts as at fit, and swiping to the next frame works again. */
+export const isZoomed = (scale: number) => scale > ZOOM_MIN + 0.02;
+
+// ---------- Downloads written straight to disk ----------
+
+const TYPES: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+  heic: "image/heic",
+  gif: "image/gif",
+  tif: "image/tiff",
+  tiff: "image/tiff",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  m4v: "video/x-m4v",
+  zip: "application/zip",
+  pdf: "application/pdf",
+};
+
+/** The file's type from its name, for files the phone saved without reading them. */
+export function contentTypeFor(name: string): string {
+  const ext = /\.([a-z0-9]+)$/i.exec(name.trim())?.[1]?.toLowerCase();
+  return (ext && TYPES[ext]) || "application/octet-stream";
+}
