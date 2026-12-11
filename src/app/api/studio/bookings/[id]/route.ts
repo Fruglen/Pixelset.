@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
 import { syncBookingToGoogle } from "@/lib/google-calendar";
 import { offerFreedSpot } from "@/lib/studio-scheduling";
+import { removeBookingZoomMeeting } from "@/lib/video-meetings";
 
 const STATUSES = ["PENDING", "AWAITING_CLIENT", "CONFIRMED", "CANCELLED", "WAITLIST", "COMPLETED"];
 const PAY_STATUSES = ["UNPAID", "RETAINER_PAID", "PAID"];
@@ -78,6 +79,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
   if (!booking) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const denied = await permissionError("delete");
   if (denied) return NextResponse.json({ error: denied }, { status: 403 });
+  await removeBookingZoomMeeting(booking); // M29: its Zoom meeting goes too
   await db.booking.delete({ where: { id: booking.id } });
   if (booking.slotId && booking.status !== "WAITLIST" && booking.status !== "CANCELLED") {
     await offerFreedSpot(booking.slotId).catch(() => null);

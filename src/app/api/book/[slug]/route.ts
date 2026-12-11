@@ -173,6 +173,8 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   // Night build follow-up: mirror the booking to Google Calendar when the
   // photographer has two way sync connected (best effort, never blocks).
   await syncBookingToGoogle(booking.id);
+  // M29/M30: the sync may have set a Zoom or Google Meet link; use it from here on.
+  booking.meetingLink = (await db.booking.findUnique({ where: { id: booking.id }, select: { meetingLink: true } }))?.meetingLink ?? booking.meetingLink;
 
   // ---- Questionnaire response (answers keyed by field id).
   if (sessionType.questionnaire && questionCheck?.ok && body.answers && typeof body.answers === "object") {

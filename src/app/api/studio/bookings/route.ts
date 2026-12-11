@@ -6,6 +6,7 @@ import { calcTotals, fmtMoney, logStudioMessage, renderSmartFields, retainerAmou
 import { documentVariables } from "@/lib/document-variables";
 import { computeSlots, generateMeetingLink, whereLabel, ymd } from "@/lib/availability";
 import { sendBookingCompletionRequest, sendBookingConfirmation } from "@/lib/studio-flow";
+import { syncBookingToGoogle } from "@/lib/google-calendar";
 import { formatDate } from "@/lib/utils";
 
 // Manual booking from the dashboard (Phase 5B: same rules as the public flow,
@@ -110,6 +111,11 @@ export async function POST(req: NextRequest) {
       callPhone: sessionType?.locationType === "PHONE" ? contact?.phone ?? "" : "",
     },
   });
+
+  // M29/M30: Zoom meeting (confirmed) and Google Calendar event with any Meet
+  // link, before the link is written into the contract and emails.
+  await syncBookingToGoogle(booking.id);
+  booking.meetingLink = (await db.booking.findUnique({ where: { id: booking.id }, select: { meetingLink: true } }))?.meetingLink ?? booking.meetingLink;
 
   // Contract opens for the client to sign on their booking page.
   if (mode === "AWAITING_CLIENT" && sessionType?.contractTemplate && contact) {

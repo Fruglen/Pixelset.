@@ -3,14 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { SignaturePad } from "@/components/signature-pad";
-
-interface QField {
-  id: string;
-  type: string;
-  label: string;
-  options: string;
-  required: boolean;
-}
+import { QuestionFields, focusQuestion } from "@/components/question-fields";
+import { validateAnswers, type QuestionField } from "@/lib/form-fields";
 
 function money(cents: number) {
   return `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -24,8 +18,9 @@ export function ManageClient({
   payment,
 }: {
   token: string;
-  questionnaire: { name: string; fields: QField[] } | null;
-  contract: { token: string; title: string; body: string } | null;
+  questionnaire: { name: string; fields: QuestionField[] } | null;
+  // hasClientFields: the agreement has details to fill in, which only the full signing page shows
+  contract: { token: string; title: string; body: string; hasClientFields?: boolean } | null;
   payment: { cents: number; bookingId?: string; online?: boolean } | null;
   payMethods: { stripe: boolean; paypal: boolean; manual: boolean };
 }) {
@@ -37,19 +32,38 @@ export function ManageClient({
   const [agree, setAgree] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [badField, setBadField] = useState("");
 
   async function post(data: Record<string, unknown>, url = `/api/book/manage/${token}`) {
     setError("");
+    setBadField("");
     setBusy(true);
     const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
     const out = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) {
       setError(out.error ?? "Something went wrong.");
+      if (typeof out.fieldId === "string" && out.fieldId) {
+        setBadField(out.fieldId);
+        focusQuestion("mq", out.fieldId);
+      }
       return false;
     }
     router.refresh();
     return true;
+  }
+
+  // M52: the same checks the server runs, so a missed question is pointed out in place.
+  function saveAnswers() {
+    if (!questionnaire) return;
+    const check = validateAnswers(questionnaire.fields, answers);
+    if (!check.ok) {
+      setError(check.error);
+      setBadField(check.fieldId);
+      focusQuestion("mq", check.fieldId);
+      return;
+    }
+    void post({ action: "answers", answers: check.answers });
   }
 
   const next = questionnaire ? "questionnaire" : contract ? "contract" : payment ? "payment" : "confirm";
@@ -62,49 +76,41 @@ export function ManageClient({
       {next === "questionnaire" && questionnaire ? (
         <div className="card p-5 space-y-4">
           <h2 className="font-display text-lg">{questionnaire.name}</h2>
-          {questionnaire.fields.map((f) => (
-            <div key={f.id}>
-              <label className="label">
-                {f.label}
-                {f.required ? " *" : ""}
-              </label>
-              {f.type === "textarea" ? (
-                <textarea className="input min-h-[80px]" value={answers[f.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [f.id]: e.target.value })} />
-              ) : f.type === "choice" ? (
-                <select className="input" value={answers[f.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [f.id]: e.target.value })}>
-                  <option value="">Choose…</option>
-                  {f.options
-                    .split(",")
-                    .map((o) => o.trim())
-                    .filter(Boolean)
-                    .map((o) => (
-                      <option key={o}>{o}</option>
-                    ))}
-                </select>
-              ) : (
-                <input className="input" type={f.type === "date" ? "date" : "text"} value={answers[f.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [f.id]: e.target.value })} />
-              )}
-            </div>
-          ))}
-          <button className="btn-primary" disabled={busy} onClick={() => post({ action: "answers", answers })}>
-            Save answers
+          <QuestionFields
+            fields={questionnaire.fields}
+            answers={answers}
+            onChange={setAnswers}
+            errorFieldId={badField}
+            errorText={badField ? error : ""}
+            idPrefix="mq"
+          />
+          <button className="btn-primary min-h-[44px] w-full sm:w-auto" disabled={busy} onClick={saveAnswers}>
+            {busy ? "Saving…" : "Save answers"}
           </button>
         </div>
       ) : null}
 
-      {next === "contract" && contract ? (
+      {next === "contract" && contract && contract.hasClientFields ? (
+        <div className="card p-5 space-y-3">
+          <h2 className="font-display text-lg">{contract.title}</h2>
+          <p className="text-sm text-neutral-600">This agreement has a few details for you to fill in before you sign. Open it, fill them in and sign, then come back here.</p>
+          <a className="btn-primary inline-flex items-center justify-center min-h-[48px] w-full" href={`/sign/${contract.token}`}>
+            Open and sign the agreement
+          </a>
+        </div>
+      ) : next === "contract" && contract ? (
         <div className="card p-5 space-y-4">
           <h2 className="font-display text-lg">{contract.title}</h2>
           <div className="text-sm whitespace-pre-wrap text-neutral-700 max-h-72 overflow-y-auto border border-neutral-100 rounded-md p-4 bg-neutral-50">{contract.body}</div>
           <div>
             <label className="label">Your full legal name *</label>
-            <input className="input max-w-sm" value={signName} onChange={(e) => setSignName(e.target.value)} />
+            <input className="input max-w-sm min-h-[44px]" autoComplete="name" value={signName} onChange={(e) => setSignName(e.target.value)} />
           </div>
           <div className="flex gap-4 text-sm">
-            <button className={mode === "type" ? "tab-active pb-1" : "tab-inactive pb-1"} onClick={() => setMode("type")}>
+            <button type="button" className={`min-h-[44px] ${mode === "type" ? "tab-active pb-1" : "tab-inactive pb-1"}`} onClick={() => setMode("type")}>
               Type signature
             </button>
-            <button className={mode === "draw" ? "tab-active pb-1" : "tab-inactive pb-1"} onClick={() => setMode("draw")}>
+            <button type="button" className={`min-h-[44px] ${mode === "draw" ? "tab-active pb-1" : "tab-inactive pb-1"}`} onClick={() => setMode("draw")}>
               Draw signature
             </button>
           </div>
@@ -113,12 +119,12 @@ export function ManageClient({
           ) : (
             <SignaturePad onChange={setDrawn} />
           )}
-          <label className="flex items-start gap-2 text-sm text-neutral-600 cursor-pointer">
-            <input type="checkbox" className="mt-0.5" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+          <label className="flex items-start gap-3 min-h-[44px] py-2 text-sm text-neutral-600 cursor-pointer">
+            <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
             I have read and agree to the terms, and I intend my signature to act as my electronic signature.
           </label>
           <button
-            className="btn-primary"
+            className="btn-primary min-h-[44px] w-full sm:w-auto"
             disabled={busy}
             onClick={() =>
               mode === "draw" && !drawn
@@ -157,7 +163,7 @@ export function ManageClient({
         <div className="card p-5 space-y-3 text-center">
           <h2 className="font-display text-lg">Everything is ready</h2>
           <p className="text-sm text-neutral-500">Confirm your booking to lock in this time.</p>
-          <button className="btn-primary" disabled={busy} onClick={() => post({ action: "complete" })}>
+          <button className="btn-primary min-h-[44px] w-full sm:w-auto" disabled={busy} onClick={() => post({ action: "complete" })}>
             Confirm my booking
           </button>
         </div>

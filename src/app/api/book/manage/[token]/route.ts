@@ -7,6 +7,8 @@ import { computeSlots, isSlotOpen } from "@/lib/availability";
 import { syncBookingToGoogle } from "@/lib/google-calendar";
 import { notify } from "@/lib/notify";
 import { claimWaitlistOffer, offerFreedSpot } from "@/lib/studio-scheduling";
+import { clientSignedContract } from "@/lib/client-steps";
+import { parseQuestionFields, validateAnswers } from "@/lib/form-fields";
 
 // Phase 5B: the client side of an Awaiting Client booking. The client answers
 // the questionnaire, signs the contract (via /api/sign), has the retainer
@@ -23,7 +25,8 @@ async function load(token: string) {
 function remainingSteps(b: NonNullable<Awaited<ReturnType<typeof load>>>): string[] {
   const steps: string[] = [];
   if (b.sessionType?.questionnaire && !b.response) steps.push("questionnaire");
-  if (b.contract && b.contract.status !== "SIGNED") steps.push("contract");
+  // The client's step is done once they signed; a pending countersignature doesn't hold them up.
+  if (b.contract && !clientSignedContract(b.contract)) steps.push("contract");
   if (b.retainerCents > 0 && b.paymentStatus === "UNPAID") steps.push("payment");
   return steps;
 }
@@ -149,13 +152,10 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
     const q = b.sessionType?.questionnaire;
     if (!q) return NextResponse.json({ error: "No questionnaire for this booking" }, { status: 400 });
     if (b.response) return NextResponse.json({ ok: true });
-    const fields = JSON.parse(q.fields || "[]") as { id: string; label: string; required: boolean }[];
-    const answers: Record<string, string> = {};
-    for (const f of fields) {
-      const v = body.answers?.[f.id];
-      if (typeof v === "string" && v.trim()) answers[f.id] = v.slice(0, 2000);
-      else if (f.required) return NextResponse.json({ error: `Please answer: ${f.label}` }, { status: 400 });
-    }
+    // M52: the shared validator (every question type, required questions, answer formats).
+    const check = validateAnswers(parseQuestionFields(q.fields), body.answers);
+    if (!check.ok) return NextResponse.json({ error: check.error, fieldId: check.fieldId }, { status: 400 });
+    const answers = check.answers;
     await db.questionnaireResponse.create({
       data: {
         questionnaireId: q.id,
@@ -183,6 +183,8 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
     if (left.length) return NextResponse.json({ error: `Please finish: ${left.join(", ")}` }, { status: 400 });
     await db.booking.update({ where: { id: b.id }, data: { status: "CONFIRMED" } });
     if (b.contactId) await db.contact.update({ where: { id: b.contactId }, data: { state: "CLIENT" } });
+    // M29/M30: Zoom meeting and calendar event (with any Meet link) before the confirmation email.
+    await syncBookingToGoogle(b.id);
     await sendBookingConfirmation(b.id);
     await notify(b.userId, "BOOKING", `${b.contact?.name ?? "A client"} confirmed their booking`, b.title, "/studio/calendar");
     await logStudioMessage(b.userId, {
