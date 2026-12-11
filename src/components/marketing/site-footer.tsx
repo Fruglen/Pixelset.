@@ -30,18 +30,18 @@ const COLS = [
 
 export function SiteFooter() {
   return (
-    <footer className="bg-[var(--mk-ink)] text-[#d9d2c7]">
+    <footer className="bg-[var(--mk-ink)] text-[var(--mk-on-ink-2)]">
       <div className="mk-container pt-16 pb-10">
         <div className="grid gap-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
           <div className="max-w-xs">
             <Wordmark tone="light" />
-            <p className="mt-4 text-[0.92rem] leading-relaxed text-[#b4ab9e]">
+            <p className="mt-4 text-[0.92rem] leading-relaxed text-[var(--mk-on-ink-muted)]">
               Client galleries for photographers and filmmakers. Deliver photos and films your clients keep coming back to.
             </p>
           </div>
           {COLS.map((c) => (
             <div key={c.title}>
-              <p className="text-[0.72rem] font-bold uppercase tracking-[0.22em] text-[#8f8679]">{c.title}</p>
+              <p className="mk-mono text-[var(--mk-on-ink-muted)]">{c.title}</p>
               <ul className="mt-4 space-y-2.5 text-[0.95rem]">
                 {c.links.map((l) => (
                   <li key={l.href + l.label}>
@@ -54,7 +54,7 @@ export function SiteFooter() {
             </div>
           ))}
         </div>
-        <div className="mt-14 pt-6 border-t border-white/10 flex flex-col sm:flex-row gap-3 justify-between text-[0.82rem] text-[#8f8679]">
+        <div className="mt-14 pt-6 border-t border-white/10 flex flex-col sm:flex-row gap-3 justify-between text-[0.82rem] text-[var(--mk-on-ink-muted)]">
           <p>© {new Date().getFullYear()} Pixora. All rights reserved.</p>
           <p>Sample photography by Future MK Photos, Dallas–Fort Worth.</p>
         </div>

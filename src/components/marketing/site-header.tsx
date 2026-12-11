@@ -40,7 +40,7 @@ export function SiteHeader() {
   return (
     <header
       className={`sticky top-0 z-40 transition-colors duration-300 ${
-        scrolled || open ? "bg-[rgba(247,244,239,0.94)] backdrop-blur border-b border-[var(--mk-line)]" : "bg-transparent border-b border-transparent"
+        scrolled || open ? "bg-white/95 backdrop-blur border-b border-[var(--mk-line)]" : "bg-transparent border-b border-transparent"
       }`}
     >
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 mk-btn mk-btn-dark">

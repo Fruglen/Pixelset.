@@ -103,15 +103,15 @@ export async function buildInviteEmail(
     .split(/\n\n+/)
     .map((p) => `<p style="margin:0 0 14px;">${esc(p).replace(/\n/g, "<br/>")}</p>`)
     .join("");
-  const html = `<div style="background:#f5f3f0;padding:32px 12px;font-family:Georgia,'Times New Roman',serif;color:#1c1c1c;">
+  const html = `<div style="background:#f4f4f4;padding:32px 12px;font-family:'Inter Tight','Helvetica Neue',Helvetica,Arial,sans-serif;color:#111111;">
   <div style="max-width:560px;margin:0 auto;background:#ffffff;">
     ${cover ? `<a href="${link}"><img src="${cover}" alt="${esc(c.name)}" style="display:block;width:100%;max-height:360px;object-fit:cover;"/></a>` : ""}
     <div style="padding:28px 32px;">
-      <p style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#8a7357;margin:0 0 8px;">${esc(businessName)}</p>
+      <p style="font-size:12px;letter-spacing:3px;text-transform:uppercase;color:#555555;margin:0 0 8px;">${esc(businessName)}</p>
       <h1 style="font-weight:normal;font-size:26px;margin:0 0 18px;">${esc(c.name)}</h1>
       <div style="font-size:15px;line-height:1.6;">${paragraphs}</div>
-      <p style="margin:24px 0;"><a href="${link}" style="display:inline-block;border:1px solid #1c1c1c;padding:10px 22px;color:#1c1c1c;text-decoration:none;font-size:12px;letter-spacing:2px;text-transform:uppercase;">View Gallery</a></p>
-      <p style="font-size:12px;color:#6b6b6b;line-height:1.5;margin:0;">${esc(instructions)}${c.password ? " This gallery is password protected." : ""}</p>
+      <p style="margin:24px 0;"><a href="${link}" style="display:inline-block;border:1px solid #111111;padding:10px 22px;color:#111111;text-decoration:none;font-size:12px;letter-spacing:2px;text-transform:uppercase;">View Gallery</a></p>
+      <p style="font-size:12px;color:#555555;line-height:1.5;margin:0;">${esc(instructions)}${c.password ? " This gallery is password protected." : ""}</p>
     </div>
   </div>
 </div>`;

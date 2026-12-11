@@ -23,13 +23,13 @@ export function bulkShareEmail(d: ShareDetails): { subject: string; text: string
   if (d.expiryLabel) lines.push("", `The gallery is online until ${d.expiryLabel}.`);
   if (d.note.trim()) lines.push("", d.note.trim());
   lines.push("", d.business);
-  const row = (k: string, v: string) => `<tr><td style="padding:4px 12px 4px 0;color:#777;font-size:13px;">${k}</td><td style="padding:4px 0;font-family:monospace;font-size:15px;">${esc(v)}</td></tr>`;
-  const html = `<div style="font-family:Georgia,'Times New Roman',serif;color:#1c1c1c;line-height:1.6;max-width:560px;margin:0 auto;padding:24px;">
+  const row = (k: string, v: string) => `<tr><td style="padding:4px 12px 4px 0;color:#555555;font-size:13px;">${k}</td><td style="padding:4px 0;font-family:monospace;font-size:15px;">${esc(v)}</td></tr>`;
+  const html = `<div style="font-family:'Inter Tight','Helvetica Neue',Helvetica,Arial,sans-serif;color:#111111;line-height:1.6;max-width:560px;margin:0 auto;padding:24px;">
 <p style="margin:0 0 16px;">${esc(hello)}</p>
 <p style="margin:0 0 16px;">Your photos are ready.</p>
-${d.coverUrl ? `<a href="${esc(d.link)}"><img src="${esc(d.coverUrl)}" alt="${esc(d.galleryName)}" style="display:block;width:100%;height:auto;border-radius:6px;margin:0 0 16px;"/></a>` : ""}
+${d.coverUrl ? `<a href="${esc(d.link)}"><img src="${esc(d.coverUrl)}" alt="${esc(d.galleryName)}" style="display:block;width:100%;height:auto;border-radius:2px;margin:0 0 16px;"/></a>` : ""}
 <p style="margin:0 0 6px;font-size:18px;">${esc(d.galleryName)}</p>
-<p style="margin:16px 0;"><a href="${esc(d.link)}" style="display:inline-block;background:#1c1c1c;color:#fff;text-decoration:none;padding:12px 22px;border-radius:6px;font-family:Arial,sans-serif;font-size:14px;">Open your gallery</a></p>
+<p style="margin:16px 0;"><a href="${esc(d.link)}" style="display:inline-block;background:#111111;color:#fff;text-decoration:none;padding:12px 22px;border-radius:2px;font-weight:700;font-size:14px;">Open your gallery</a></p>
 ${d.password || d.pin ? `<table style="margin:0 0 16px;border-collapse:collapse;">${d.password ? row("Gallery password", d.password) : ""}${d.pin ? row("Download PIN", d.pin) : ""}</table>` : ""}
 ${d.expiryLabel ? `<p style="margin:0 0 16px;font-size:13px;color:#555;">The gallery is online until ${esc(d.expiryLabel)}.</p>` : ""}
 ${d.note.trim() ? `<p style="margin:0 0 16px;">${esc(d.note.trim()).replace(/\n/g, "<br/>")}</p>` : ""}
