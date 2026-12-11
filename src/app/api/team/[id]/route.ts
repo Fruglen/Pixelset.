@@ -26,6 +26,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (body.role === "ASSISTANT" || body.role === "SECOND_SHOOTER") data.role = body.role;
   if (typeof body.name === "string" && body.name.trim()) data.name = body.name.trim();
   await db.teamMember.update({ where: { id: member.id }, data });
+  // P11: the role is copied into a member's sessions at sign-in, so a role
+  // change must reach sessions that are already open (a demotion takes effect now).
+  if (data.role && member.loginUserId) {
+    await db.session.updateMany({ where: { userId: member.loginUserId }, data: { role: data.role as string } });
+  }
   return NextResponse.json({ ok: true });
 }
 
