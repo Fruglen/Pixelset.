@@ -10,7 +10,8 @@ export const dynamic = "force-dynamic";
 // GLE-207: Store Customers page
 // Shows buyers from real orders data.
 
-export default async function StoreCustomersPage({ searchParams }: { searchParams: { q?: string } }) {
+export default async function StoreCustomersPage(props: { searchParams: Promise<{ q?: string }> }) {
+  const searchParams = await props.searchParams;
   const q = (searchParams.q ?? "").trim().toLowerCase();
   const user = (await requirePageUser());
   const profile = await getStoreProfile(user.id);

@@ -14,7 +14,8 @@ async function owned(req: NextRequest, id: string) {
 }
 
 // GET one collection with its sets and a photo count per set.
-export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, collection } = await owned(req, params.id);
   if (!user) return tokenUnauthorized();
   if (!collection) return apiError("Collection not found", 404);
@@ -35,7 +36,8 @@ export async function GET(req: NextRequest, { params }: { params: { id: string }
 }
 
 // PATCH { name?, eventDate? } renames the collection. The gallery link does not change.
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, collection } = await owned(req, params.id);
   if (!user) return tokenUnauthorized();
   if (!collection) return apiError("Collection not found", 404);
@@ -58,7 +60,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
 // DELETE removes the collection, its sets and every photo in it for good.
 // Because this cannot be undone the caller must add ?confirm=<collection id>.
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const { user, collection } = await owned(req, params.id);
   if (!user) return tokenUnauthorized();
   if (!collection) return apiError("Collection not found", 404);

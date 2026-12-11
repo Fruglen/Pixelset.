@@ -8,7 +8,8 @@ import AtCostClient from "./at-cost-client";
 export const dynamic = "force-dynamic";
 
 // Store build (S25): order prints for the studio at the lab's own price.
-export default async function AtCostPage({ searchParams }: { searchParams: { gallery?: string; cancelled?: string } }) {
+export default async function AtCostPage(props: { searchParams: Promise<{ gallery?: string; cancelled?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = await requirePageUser();
   // Came back from the card page without paying: the unpaid order is cancelled, nothing is printed.
   const cancelled = searchParams.cancelled ? await cancelAtCostOrder(user.id, searchParams.cancelled) : false;

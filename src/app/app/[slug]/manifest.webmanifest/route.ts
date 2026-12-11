@@ -4,7 +4,8 @@ import { parseTheme, THEME_TOKENS } from "@/lib/mobile-app-design";
 
 // Per-collection web-app manifest, makes /app/[slug] installable with the
 // collection cover as the app icon.
-export async function GET(_req: Request, { params }: { params: { slug: string } }) {
+export async function GET(_req: Request, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const resolved = await resolveMobileApp(params.slug);
   const app = resolved?.app;
   if (!app || !app.enabled) return NextResponse.json({ error: "Not found" }, { status: 404 });

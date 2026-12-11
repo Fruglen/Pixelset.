@@ -15,7 +15,8 @@ async function owned(id: string) {
   return db.collection.findFirst({ where: { id, userId: user.id } });
 }
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const collection = await owned(params.id);
   if (!collection) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const form = await req.formData();
@@ -47,7 +48,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   return NextResponse.json({ ok: true, url, animated });
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const collection = await owned(params.id);
   if (!collection) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (collection.coverImageUrl.includes(`/uploads/${collection.id}/cover-`)) {

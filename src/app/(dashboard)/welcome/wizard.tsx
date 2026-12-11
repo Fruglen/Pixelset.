@@ -469,7 +469,7 @@ function TourScreen({
   onNext,
   onSkip,
 }: {
-  headingRef: React.RefObject<HTMLHeadingElement>;
+  headingRef: React.RefObject<HTMLHeadingElement | null>;
   title: string;
   body: string;
   visual: ReactNode;

@@ -11,7 +11,8 @@ import { isFilmTypeValue } from "@/lib/film-types";
 // Phase 5B: one action applied to many selected photos.
 // actions: move | copy | delete | rename | watermark | private | star | filmType
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const collection = await db.collection.findFirst({ where: { id: params.id, userId: user.id } });

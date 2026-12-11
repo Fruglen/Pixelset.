@@ -16,11 +16,12 @@ async function load(id: string) {
   return { list, isOwner };
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const found = await load(params.id);
   if (!found) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const { list, isOwner } = found;
-  const access = readGalleryAccess(list.collectionId);
+  const access = await readGalleryAccess(list.collectionId);
   if (!isOwner && (list.isPreset || !ownsFavoriteList(list, access))) {
     return NextResponse.json(
       { error: "This list belongs to another client", needsVerification: !!access.email && access.email === list.clientEmail },
@@ -63,7 +64,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 }
 
 /** Photographer only: remove a list they prepared (or any list). */
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const found = await load(params.id);
   if (!found) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (!found.isOwner) return NextResponse.json({ error: "Only the photographer can delete a list" }, { status: 403 });

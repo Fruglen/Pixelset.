@@ -12,7 +12,8 @@ export const runtime = "nodejs";
 // The photo keeps its id, its place in the set and its favorites and comments;
 // only the picture changes. The new file goes through the same checks as any
 // upload (type, size, storage left). If anything fails the old file stays.
-async function replace(req: NextRequest, { params }: { params: { id: string } }) {
+async function replace(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await userFromBearer(req);
   if (!user) return tokenUnauthorized();
   const photo = await db.photo.findFirst({ where: { id: params.id, deletedAt: null, collection: { userId: user.id, deletedAt: null } } });

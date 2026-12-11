@@ -5,7 +5,8 @@ import MobileAppsClient from "./mobile-apps-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function MobileAppPage({ searchParams }: { searchParams?: { new?: string } }) {
+export default async function MobileAppPage(props: { searchParams?: Promise<{ new?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = (await requirePageUser());
   const plan = await planFor(user.id);
   const appLimit = GALLERY_LIMITS[plan.gallery].mobileApps;

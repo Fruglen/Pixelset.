@@ -24,7 +24,8 @@ import { initialFieldValues, parseContractFields, renderContractText } from "@/l
 // Public booking endpoint for /book/[slug]. Creates the booking (or a waitlist
 // entry when a mini slot is full), the contact, the questionnaire response and -
 // when the session type carries a contract template, the contract to sign.
-export async function POST(req: NextRequest, { params }: { params: { slug: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const profile = await db.studioProfile.findUnique({ where: { bookingSlug: params.slug } });
   if (!profile) return NextResponse.json({ error: "Booking site not found" }, { status: 404 });
   const user = await db.user.findUnique({ where: { id: profile.userId } });

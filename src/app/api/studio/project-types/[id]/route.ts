@@ -11,7 +11,8 @@ async function own(id: string) {
 }
 
 // M75: rename or recolour a project type.
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const t = await own(params.id);
   if (!t) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const body = await req.json().catch(() => ({}));
@@ -29,7 +30,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 }
 
 // Projects of a deleted type keep everything else and simply have no type.
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const t = await own(params.id);
   if (!t) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const denied = await permissionError("delete");

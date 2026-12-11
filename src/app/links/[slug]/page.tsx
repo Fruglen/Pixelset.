@@ -14,7 +14,8 @@ async function load(slug: string) {
   return page && page.published ? page : null;
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const page = await load(params.slug);
   if (!page) return { title: "Not found" };
   const title = page.title || "Links";
@@ -25,7 +26,8 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function BioLinksPublic({ params }: { params: { slug: string } }) {
+export default async function BioLinksPublic(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const page = await load(params.slug);
   if (!page) notFound();
   await db.bioLinkPage.update({ where: { id: page.id }, data: { views: { increment: 1 } } }).catch(() => undefined);

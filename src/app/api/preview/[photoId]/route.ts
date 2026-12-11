@@ -10,7 +10,8 @@ export const runtime = "nodejs";
 // Phase 5B platform: sized preview rendition at the photographer's chosen
 // preview size and quality. Watermarked photos are never served clean here;
 // GIFs keep their animation (original file).
-export async function GET(req: NextRequest, { params }: { params: { photoId: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ photoId: string }> }) {
+  const params = await props.params;
   const photo = await db.photo.findUnique({
     where: { id: params.photoId },
     include: {

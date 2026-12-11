@@ -6,7 +6,8 @@ import PreviewsClient from "./previews-client";
 export const dynamic = "force-dynamic";
 
 // Store build (S08): choose which photos show on products in a gallery's shop.
-export default async function StorePreviewsPage({ searchParams }: { searchParams: { gallery?: string } }) {
+export default async function StorePreviewsPage(props: { searchParams: Promise<{ gallery?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = await requirePageUser();
   const galleries = await db.collection.findMany({
     where: { userId: user.id, storeEnabled: true, priceSheetId: { not: null } },

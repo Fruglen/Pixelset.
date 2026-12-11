@@ -23,7 +23,11 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Invoice" };
 
-export default async function PayPage({ params, searchParams }: { params: { token: string }; searchParams?: { template?: string } }) {
+export default async function PayPage(
+  props: { params: Promise<{ token: string }>; searchParams?: Promise<{ template?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const invoice = await db.invoice.findUnique({
     where: { token: params.token },
     include: { contact: true, user: true, installments: { orderBy: { order: "asc" } } },

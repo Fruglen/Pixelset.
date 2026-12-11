@@ -13,7 +13,8 @@ async function ownPost(id: string) {
   return post ? { post, website } : null;
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const own = await ownPost(params.id);
   if (!own) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const { post, website } = own;
@@ -50,7 +51,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const own = await ownPost(params.id);
   if (!own) return NextResponse.json({ error: "Not found" }, { status: 404 });
   await db.blogPost.delete({ where: { id: own.post.id } });

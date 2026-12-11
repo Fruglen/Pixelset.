@@ -8,7 +8,8 @@ export const runtime = "nodejs";
 
 // Digital-download fulfillment: secure link from the order confirmation,
 // Expires 7 days after purchase.
-export async function GET(_req: NextRequest, { params }: { params: { token: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const item = await db.orderItem.findUnique({
     where: { downloadToken: params.token },
     include: { order: true },

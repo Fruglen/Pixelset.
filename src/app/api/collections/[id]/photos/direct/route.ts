@@ -50,13 +50,15 @@ function maxPartsFor(key: string): number {
 
 const validSize = (n: number) => Number.isSafeInteger(n) && n >= 0;
 
-export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ctx = await owned(params.id);
   if (!ctx) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json({ enabled: b2Enabled(), partSize: PART_SIZE });
 }
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ctx = await owned(params.id);
   if (!ctx) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (!b2Enabled()) return NextResponse.json({ error: "Direct uploads are not available" }, { status: 409 });

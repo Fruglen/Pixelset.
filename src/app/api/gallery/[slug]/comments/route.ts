@@ -5,10 +5,11 @@ import { getCurrentUser } from "@/lib/auth";
 import { logActivity } from "@/lib/activity";
 import { formatTimecode } from "@/lib/utils";
 
-export async function POST(req: NextRequest, { params }: { params: { slug: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const collection = await db.collection.findUnique({ where: { slug: params.slug }, include: { accessGroups: true } });
   if (!collection) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const access = readGalleryAccess(collection.id);
+  const access = await readGalleryAccess(collection.id);
   // GLE-146: same gate as the gallery page and /media (password, email registration, status).
   const viewer = await getCurrentUser();
   const isOwner = viewer?.id === collection.userId;

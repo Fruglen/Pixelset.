@@ -4,7 +4,8 @@ import { computeSlots } from "@/lib/availability";
 
 // Phase 5B: live bookable times for a regular session type, computed from the
 // type's availability rules minus every existing booking and its buffers.
-export async function GET(req: NextRequest, { params }: { params: { slug: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const profile = await db.studioProfile.findUnique({ where: { bookingSlug: params.slug } });
   if (!profile) return NextResponse.json({ error: "Booking site not found" }, { status: 404 });
   const url = new URL(req.url);

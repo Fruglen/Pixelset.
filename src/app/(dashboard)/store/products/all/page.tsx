@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 // Phase 5B: every product across every price sheet. GLE-215 moved this off
 // /store/products (now the price sheet list) to a secondary view.
-export default async function StoreProductsPage({ searchParams }: { searchParams: { category?: string } }) {
+export default async function StoreProductsPage(props: { searchParams: Promise<{ category?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = (await requirePageUser());
   const profile = await getStoreProfile(user.id);
   const money = (c: number) => formatStoreMoney(c, profile.currency);

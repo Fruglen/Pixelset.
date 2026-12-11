@@ -21,13 +21,15 @@ async function load(slug: string) {
   return { profile, user, sessionTypes };
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const data = await load(params.slug);
   if (!data) return { title: "Booking" };
   return { title: `Book a session, ${data.user.businessName || data.user.name}` };
 }
 
-export default async function BookingSitePage({ params }: { params: { slug: string } }) {
+export default async function BookingSitePage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const data = await load(params.slug);
   if (!data) notFound();
   const { profile, user, sessionTypes } = data;

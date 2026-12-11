@@ -6,7 +6,8 @@ import { CARD_LAYOUTS, collageLayouts } from "@/lib/store-layouts";
 
 // Store build 2026-12-11: a product's design and lab details.
 // PATCH { photoSlots, layoutIds[], mockupScene, labSku, variants: [{id, labSku, labOptions}] }
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const denied = await permissionError("manage_store");

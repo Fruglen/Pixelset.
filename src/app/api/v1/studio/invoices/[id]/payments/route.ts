@@ -9,7 +9,8 @@ import { apiUnauthorized, invoiceMoney, invoiceOut, OFFLINE_METHOD_LABELS, OFFLI
 // are recorded when the processor confirms them.
 // POST /api/v1/studio/invoices/{id}/payments  { method, installmentId? }
 // Pays the chosen instalment, or the next open one, or (no schedule) the whole balance.
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const ctx = await studioApiContext();
   if (!ctx) return apiUnauthorized();
   if (!roleHas(ctx.role, "payments")) {

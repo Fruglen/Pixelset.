@@ -7,7 +7,8 @@ import { rateLimitKey, recordFailure, retryAfterSeconds, tooManyAttempts } from 
 
 // M09: a client asks for a time that is not on the booking site. The
 // photographer accepts one of the suggested times (which books it) or declines.
-export async function POST(req: NextRequest, { params }: { params: { slug: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const profile = await db.studioProfile.findUnique({ where: { bookingSlug: params.slug } });
   if (!profile || !profile.acceptAvailabilityRequests) {
     return NextResponse.json({ error: "This photographer is not taking time requests online." }, { status: 404 });

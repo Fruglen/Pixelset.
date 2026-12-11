@@ -11,13 +11,14 @@ import { deliveryNote, sendMail, absoluteUrl } from "@/lib/mailer";
 // email to the account address when an email service is connected).
 // DELETE reopens a submitted list (photographer only, from the dashboard).
 
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const list = await db.favoriteList.findUnique({
     where: { id: params.id },
     include: { favorites: { include: { photo: true } }, collection: { include: { user: true } } },
   });
   if (!list) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  const access = readGalleryAccess(list.collectionId);
+  const access = await readGalleryAccess(list.collectionId);
   if (!ownsFavoriteList(list, access)) {
     return NextResponse.json(
       { error: "This list belongs to another client", needsVerification: !!access.email && access.email === list.clientEmail },
@@ -55,7 +56,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 }
 
 // Photographer reopens a submitted list so the client can change their picks.
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const list = await db.favoriteList.findFirst({ where: { id: params.id, collection: { userId: user.id } } });

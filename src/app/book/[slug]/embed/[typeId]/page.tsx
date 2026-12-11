@@ -5,7 +5,8 @@ import { MiniSessionSlots } from "@/components/mini-session-slots";
 export const dynamic = "force-dynamic";
 
 // Phase 5B: iframe friendly live mini session calendar for any website.
-export default async function MiniEmbedPage({ params }: { params: { slug: string; typeId: string } }) {
+export default async function MiniEmbedPage(props: { params: Promise<{ slug: string; typeId: string }> }) {
+  const params = await props.params;
   const profile = await db.studioProfile.findUnique({ where: { bookingSlug: params.slug } });
   if (!profile) notFound();
   const type = await db.sessionType.findFirst({ where: { id: params.typeId, userId: profile.userId, isMini: true, published: true } });

@@ -17,7 +17,8 @@ async function ownPage(id: string) {
   return page ? { page, website } : null;
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const own = await ownPage(params.id);
   if (!own) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const { page, website } = own;
@@ -102,7 +103,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const own = await ownPage(params.id);
   if (!own) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (own.page.type === "HOME") return NextResponse.json({ error: "The home page can't be deleted" }, { status: 400 });

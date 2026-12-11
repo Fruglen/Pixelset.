@@ -59,12 +59,13 @@ async function resolve(slug: string, path: string[]) {
   return { kind: "page" as const, site, page };
 }
 
-export async function generateMetadata({ params }: { params: { slug: string; path: string[] } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string; path: string[] }> }): Promise<Metadata> {
+  const params = await props.params;
   const res = await resolve(params.slug, params.path);
   if (!res || res.kind === "redirect") return {};
   const siteName = res.site.website.logoText || res.site.website.slug;
   const website = res.site.website as unknown as Record<string, unknown>;
-  const origin = originFromHeaders(headers());
+  const origin = originFromHeaders(await headers());
   if (res.kind === "post") {
     return siteHeadMetadata({
       website,
@@ -109,7 +110,8 @@ function PostBody({ body }: { body: string }) {
   );
 }
 
-export default async function SiteSubPage({ params }: { params: { slug: string; path: string[] } }) {
+export default async function SiteSubPage(props: { params: Promise<{ slug: string; path: string[] }> }) {
+  const params = await props.params;
   const res = await resolve(params.slug, params.path);
   if (!res) notFound();
   if (res.kind === "redirect") permanentRedirect(res.target);
@@ -120,7 +122,7 @@ export default async function SiteSubPage({ params }: { params: { slug: string; 
   // opens its pages; a page password only opens that page.
   if (!isOwner) {
     const ext = siteExt(website);
-    const gate = readSiteGate(website.id);
+    const gate = await readSiteGate(website.id);
     if (ext.sitePassword && !gate.site) {
       return <GateScreen website={website} label="This site is private" />;
     }

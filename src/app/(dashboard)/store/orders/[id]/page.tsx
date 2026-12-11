@@ -19,7 +19,11 @@ import { formatStoreMoney, regionName } from "@/lib/store-rates";
 
 export const dynamic = "force-dynamic";
 
-export default async function OrderDetailPage({ params, searchParams }: { params: { id: string }; searchParams?: { session_id?: string } }) {
+export default async function OrderDetailPage(
+  props: { params: Promise<{ id: string }>; searchParams?: Promise<{ session_id?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const user = (await requirePageUser());
   // Store build (S25): back from paying for an at-cost order. Confirm with Stripe, then it goes to the lab.
   if (searchParams?.session_id) {

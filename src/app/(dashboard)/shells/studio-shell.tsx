@@ -51,7 +51,7 @@ const STUDIO_DOCUMENTS = [
   { href: "/studio/forms", label: "Lead Forms" },
 ];
 
-const STUDIO_NAV_BOTTOM: { href: string; label: string; icon: (p: { className?: string }) => JSX.Element; also?: string[] }[] = [
+const STUDIO_NAV_BOTTOM: { href: string; label: string; icon: (p: { className?: string }) => React.JSX.Element; also?: string[] }[] = [
   { href: "/studio/sessions", label: "Sessions", icon: SessionsIcon },
   // GLE-216: Payments sub-nav = Invoices / Payment Links / Transactions / Payouts / Reports.
   { href: "/studio/reports", label: "Payments", icon: PaymentsIcon, also: ["/studio/invoices"] },

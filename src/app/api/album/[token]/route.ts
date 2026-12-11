@@ -21,7 +21,8 @@ async function load(token: string) {
   return db.albumDesign.findUnique({ where: { token } });
 }
 
-export async function GET(_req: NextRequest, { params }: { params: { token: string } }) {
+export async function GET(_req: NextRequest, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const design = await load(params.token);
   if (!design) return NextResponse.json({ error: "This album link is not valid" }, { status: 404 });
 
@@ -68,7 +69,8 @@ export async function GET(_req: NextRequest, { params }: { params: { token: stri
   });
 }
 
-export async function PUT(req: NextRequest, { params }: { params: { token: string } }) {
+export async function PUT(req: NextRequest, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const design = await load(params.token);
   if (!design) return NextResponse.json({ error: "This album link is not valid" }, { status: 404 });
   if (!EDITABLE.includes(design.status)) {
@@ -91,7 +93,8 @@ export async function PUT(req: NextRequest, { params }: { params: { token: strin
   return NextResponse.json({ ok: true, updatedAt: updated.updatedAt.toISOString() });
 }
 
-export async function POST(req: NextRequest, { params }: { params: { token: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const design = await load(params.token);
   if (!design) return NextResponse.json({ error: "This album link is not valid" }, { status: 404 });
   const body = await req.json().catch(() => ({}));

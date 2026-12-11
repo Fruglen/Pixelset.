@@ -11,7 +11,8 @@ import { sealForOwner } from "@/lib/secret-vault";
 // lists. Photos, clients, activity and orders are not copied, and the copy
 // starts as a draft with its own link and a fresh PIN.
 // Body: { name? }
-export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
+export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const denied = await permissionError("upload");

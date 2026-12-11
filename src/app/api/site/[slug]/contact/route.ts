@@ -25,7 +25,8 @@ async function findBlock(website: { id: string; publishedSnapshot: string }, blo
   return null;
 }
 
-export async function POST(req: NextRequest, { params }: { params: { slug: string } }) {
+export async function POST(req: NextRequest, props0: { params: Promise<{ slug: string }> }) {
+  const params = await props0.params;
   const website = await db.website.findUnique({ where: { slug: params.slug } });
   if (!website) return NextResponse.json({ error: "Site not found" }, { status: 404 });
 

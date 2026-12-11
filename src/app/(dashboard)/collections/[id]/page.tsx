@@ -6,7 +6,8 @@ import { resendConnected } from "@/lib/mailer";
 
 export const dynamic = "force-dynamic";
 
-export default async function PhotosTab({ params }: { params: { id: string } }) {
+export default async function PhotosTab(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const user = (await requirePageUser());
   const collection = await db.collection.findFirst({
     where: { id: params.id, userId: user.id },

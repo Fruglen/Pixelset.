@@ -22,7 +22,8 @@ async function loadUser(slug: string) {
   });
 }
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const user = await loadUser(params.slug);
   if (!user) return {};
   return {
@@ -31,11 +32,15 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   };
 }
 
-export default async function GalleryHomePage({ params, searchParams }: { params: { slug: string }; searchParams?: { tag?: string } }) {
+export default async function GalleryHomePage(
+  props: { params: Promise<{ slug: string }>; searchParams?: Promise<{ tag?: string }> }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const user = await loadUser(params.slug);
   if (!user) notFound();
   // G98: a password on the whole homepage.
-  if (!hasAccess("home", user.id, user.galleryHomePassword)) {
+  if (!await hasAccess("home", user.id, user.galleryHomePassword)) {
     return <PasswordGate kind="home" slug={params.slug} title={user.galleryHomeTitle || "Client Galleries"} who={user.businessName || user.name} />;
   }
   const data = await homeViewData(user, { tag: searchParams?.tag });

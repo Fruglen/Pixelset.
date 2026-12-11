@@ -17,7 +17,8 @@ export const metadata: Metadata = { title: "Receipt" };
 // A client's receipt for an invoice: what was charged (with each tax shown),
 // what has been paid and how, and what is still owed. Prints as a clean page
 // and saves as a PDF from the browser's print dialog.
-export default async function ReceiptPage({ params }: { params: { token: string } }) {
+export default async function ReceiptPage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const invoice = await db.invoice.findUnique({
     where: { token: params.token },
     include: { contact: true, user: true, installments: { orderBy: { order: "asc" } } },

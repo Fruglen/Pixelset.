@@ -17,7 +17,8 @@ export const dynamic = "force-dynamic";
 // touched). RAW files without a preview and videos stay out.
 const EDITABLE = { deletedAt: null, OR: [{ mediaType: "IMAGE" }, { mediaType: "RAW", posterUrl: { not: "" } }] };
 
-export default async function EditorPage({ searchParams }: { searchParams?: { project?: string; pro?: string } }) {
+export default async function EditorPage(props: { searchParams?: Promise<{ project?: string; pro?: string }> }) {
+  const searchParams = await props.searchParams;
   const user = (await requirePageUser());
   const plan = await planFor(user.id);
 

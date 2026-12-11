@@ -8,7 +8,8 @@ async function own() {
   return db.website.findUnique({ where: { userId: user.id } });
 }
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const website = await own();
   if (!website) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json();
@@ -19,7 +20,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const website = await own();
   if (!website) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   await db.siteMessage.deleteMany({ where: { id: params.id, websiteId: website.id } });

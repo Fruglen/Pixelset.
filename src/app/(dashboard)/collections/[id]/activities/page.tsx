@@ -84,13 +84,14 @@ const TYPE_LABELS: Record<string, string> = {
   LIST_COPIED: "Favorite list copied",
 };
 
-export default async function ActivitiesTab({
-  params,
-  searchParams,
-}: {
-  params: { id: string };
-  searchParams: { view?: string };
-}) {
+export default async function ActivitiesTab(
+  props: {
+    params: Promise<{ id: string }>;
+    searchParams: Promise<{ view?: string }>;
+  }
+) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const user = (await requirePageUser());
   const collection = await db.collection.findFirst({
     where: { id: params.id, userId: user.id },

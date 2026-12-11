@@ -10,7 +10,8 @@ import { originFromHeaders, siteHeadMetadata } from "@/lib/site-meta";
 
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
+export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const params = await props.params;
   const site = await getSiteBySlug(params.slug);
   if (!site) return { title: "Site not found" };
   const home = site.website.pages.find((p) => p.type === "HOME");
@@ -19,11 +20,12 @@ export async function generateMetadata({ params }: { params: { slug: string } })
     page: home,
     title: home?.seoTitle || site.website.logoText || site.website.slug,
     description: home?.seoDescription || site.website.tagline || undefined,
-    origin: originFromHeaders(headers()),
+    origin: originFromHeaders(await headers()),
   });
 }
 
-export default async function SiteHomePage({ params }: { params: { slug: string } }) {
+export default async function SiteHomePage(props: { params: Promise<{ slug: string }> }) {
+  const params = await props.params;
   const site = await getSiteBySlug(params.slug);
   if (!site) notFound();
   const { website, isOwner, draftMode, basePath, canHideBadge } = site;
@@ -33,7 +35,7 @@ export default async function SiteHomePage({ params }: { params: { slug: string 
   // Night build: password gates (owner is never gated).
   if (!isOwner) {
     const ext = siteExt(website);
-    const gate = readSiteGate(website.id);
+    const gate = await readSiteGate(website.id);
     if (ext.sitePassword && !gate.site) {
       return <GateScreen website={website} label="This site is private" />;
     }

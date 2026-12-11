@@ -30,9 +30,9 @@ export function cookieNameFor(collectionId: string) {
   return `ga_${collectionId}`;
 }
 
-export function readGalleryAccess(collectionId: string): GalleryAccess {
+export async function readGalleryAccess(collectionId: string): Promise<GalleryAccess> {
   const empty: GalleryAccess = { pw: false, email: "", name: "", sets: [], lists: [], verified: "" };
-  const raw = cookies().get(cookieNameFor(collectionId))?.value;
+  const raw = (await cookies()).get(cookieNameFor(collectionId))?.value;
   if (!raw) return empty;
   try {
     const [payload, sig] = raw.split(".");
@@ -53,9 +53,9 @@ export function readGalleryAccess(collectionId: string): GalleryAccess {
   }
 }
 
-export function writeGalleryAccess(collectionId: string, access: GalleryAccess) {
+export async function writeGalleryAccess(collectionId: string, access: GalleryAccess) {
   const payload = Buffer.from(JSON.stringify(access), "utf8").toString("base64url");
-  cookies().set(cookieNameFor(collectionId), `${payload}.${sign(payload)}`, {
+  (await cookies()).set(cookieNameFor(collectionId), `${payload}.${sign(payload)}`, {
     httpOnly: true, secure: SECURE_COOKIES,
     sameSite: "lax",
     path: "/",
@@ -129,7 +129,7 @@ function codeHash(collectionId: string, email: string, nonce: string, expires: n
 }
 
 /** Starts a challenge for this email in this browser and returns the code to send. */
-export function createEmailChallenge(collectionId: string, email: string): string {
+export async function createEmailChallenge(collectionId: string, email: string): Promise<string> {
   let code = "";
   for (let i = 0; i < CODE_LENGTH; i++) code += CODE_ALPHABET[randomInt(CODE_ALPHABET.length)];
   const nonce = randomBytes(12).toString("hex");
@@ -138,7 +138,7 @@ export function createEmailChallenge(collectionId: string, email: string): strin
     JSON.stringify({ c: collectionId, e: email, n: nonce, x: expires, h: codeHash(collectionId, email, nonce, expires, code) }),
     "utf8"
   ).toString("base64url");
-  cookies().set(challengeCookieName(collectionId), `${payload}.${challengeHmac("challenge", payload)}`, {
+  (await cookies()).set(challengeCookieName(collectionId), `${payload}.${challengeHmac("challenge", payload)}`, {
     httpOnly: true, secure: SECURE_COOKIES,
     sameSite: "lax",
     path: "/",
@@ -147,16 +147,16 @@ export function createEmailChallenge(collectionId: string, email: string): strin
   return code;
 }
 
-export function clearEmailChallenge(collectionId: string) {
-  cookies().set(challengeCookieName(collectionId), "", { httpOnly: true, secure: SECURE_COOKIES, sameSite: "lax", path: "/", maxAge: 0 });
+export async function clearEmailChallenge(collectionId: string) {
+  (await cookies()).set(challengeCookieName(collectionId), "", { httpOnly: true, secure: SECURE_COOKIES, sameSite: "lax", path: "/", maxAge: 0 });
 }
 
 /**
  * Checks a submitted code and spends the challenge on success. Synchronous, so
  * two parallel requests cannot both spend the same code.
  */
-export function confirmEmailChallenge(collectionId: string, email: string, submitted: string): boolean {
-  const raw = cookies().get(challengeCookieName(collectionId))?.value;
+export async function confirmEmailChallenge(collectionId: string, email: string, submitted: string): Promise<boolean> {
+  const raw = (await cookies()).get(challengeCookieName(collectionId))?.value;
   if (!raw || !email) return false;
   try {
     const [payload, sig] = raw.split(".");
@@ -197,17 +197,17 @@ export function galleryGate(
 }
 
 // Anonymous client key for download-cap accounting when no email registered.
-export function getClientKey(): string {
-  const existing = cookies().get("pxl_cid")?.value;
+export async function getClientKey(): Promise<string> {
+  const existing = (await cookies()).get("pxl_cid")?.value;
   if (existing) return existing;
   return `anon_${randomBytes(8).toString("hex")}`;
 }
 
-export function ensureClientKey(): string {
-  const existing = cookies().get("pxl_cid")?.value;
+export async function ensureClientKey(): Promise<string> {
+  const existing = (await cookies()).get("pxl_cid")?.value;
   if (existing) return existing;
   const key = `anon_${randomBytes(8).toString("hex")}`;
-  cookies().set("pxl_cid", key, {
+  (await cookies()).set("pxl_cid", key, {
     httpOnly: true, secure: SECURE_COOKIES,
     sameSite: "lax",
     path: "/",

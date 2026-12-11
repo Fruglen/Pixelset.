@@ -11,7 +11,8 @@ export const runtime = "nodejs";
 // Phase 5B: serves one ZIP part of an emailed Download All job.
 // GLE-177: served as a stream with HTTP Range support, so a dropped mobile
 // connection resumes where it stopped instead of starting the ZIP over.
-export async function GET(req: NextRequest, { params }: { params: { token: string } }) {
+export async function GET(req: NextRequest, props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
   const job = await db.downloadJob.findUnique({ where: { token: params.token } });
   if (!job) return NextResponse.json({ error: "Unknown download link" }, { status: 404 });
   if (job.expiresAt < new Date()) return NextResponse.json({ error: "This download link has expired. Ask your photographer for a new one." }, { status: 410 });
