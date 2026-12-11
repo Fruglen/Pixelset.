@@ -113,9 +113,9 @@ export const ADD_ONS: AddOn[] = [
   {
     id: "editor",
     name: "Photo Editor",
-    price: "$12",
-    unit: "per month",
-    blurb: "AI culling, editing suggestions and your learned style, on top of a Free Client Gallery plan. Included with every paid Client Gallery plan.",
+    price: "Included",
+    unit: "with the Pixora plan",
+    blurb: "Editing, AI culling, editing suggestions and your learned style. Comes with the Pixora plan; not sold separately.",
   },
   {
     id: "video",

@@ -93,20 +93,18 @@ export function AddOnsCard({
 
         <div className="py-3 flex items-start gap-4 flex-wrap">
           <div className="flex-1 min-w-[220px]">
-            <p className="font-medium">Photo Editor: {money(prices.editor)} a month</p>
+            <p className="font-medium">Photo Editor</p>
             <p className="text-neutral-500">
               {galleryTier === "free"
-                ? "Unlocks the editor (AI culling, edit suggestions, your learned style) on your Free Client Gallery plan."
-                : "Your Client Gallery plan already includes the editor, so this add-on is only needed on the Free plan."}
+                ? "Comes with the Pixora plan. Choose Pixora above to open the editor."
+                : "Included in your Pixora plan."}
             </p>
           </div>
-          <button
-            className={initial.editor ? "btn-secondary" : "btn-primary"}
-            disabled={busy}
-            onClick={() => save("editor", !initial.editor)}
-          >
-            {initial.editor ? "Remove add-on" : "Add to plan"}
-          </button>
+          {initial.editor ? (
+            <button className="btn-secondary" disabled={busy} onClick={() => save("editor", false)}>
+              Remove old add-on
+            </button>
+          ) : null}
         </div>
 
         <div className="py-3 flex items-start gap-4 flex-wrap">

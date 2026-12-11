@@ -46,6 +46,17 @@ Set `CRON_SECRET` and have a scheduler call `GET /api/cron/store` every 15
 minutes with the header `Authorization: Bearer <CRON_SECRET>`. It releases
 orders whose review time is over and refreshes lab status.
 
+The same secret runs the other timed jobs. On Render, add one Cron Job per
+line below (schedule `*/15 * * * *`), each running
+`curl -fsS -H "Authorization: Bearer $CRON_SECRET" https://<your-site>/api/cron/<name>`:
+
+- `store`: print orders and lab status
+- `gallery`: gallery expiry reminders
+- `studio`: booking reminders and waitlist offers
+- `editor`: Photo Editor scheduled deliveries (publishes edited photos at the
+  chosen time and emails the client when a notify address was given). Without
+  it, due deliveries still go out the next time you open the editor.
+
 ## Sales tax by address (Stripe Tax)
 
 1. Turn on Stripe Tax in the Stripe dashboard and add your tax registrations.

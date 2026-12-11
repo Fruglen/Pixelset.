@@ -49,7 +49,7 @@ const SORTS: { id: string; label: string }[] = [
 ];
 
 const UPLOAD_ACCEPT =
-  "image/*,video/mp4,video/quicktime,video/x-m4v,video/x-msvideo,.mp4,.mov,.m4v,.avi,.cr2,.cr3,.nef,.arw,.dng,.raf,.orf,.rw2";
+  "image/*,video/mp4,video/quicktime,video/x-m4v,video/x-msvideo,.mp4,.mov,.m4v,.avi,.cr2,.cr3,.nef,.arw,.dng,.raf,.orf,.rw2,.pef,.crw,.raw";
 
 
 

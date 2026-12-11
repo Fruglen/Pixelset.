@@ -1,6 +1,7 @@
 import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { planFor, tierLabel } from "@/lib/plans";
+import { PAID_TIERS, planFor, tierLabel } from "@/lib/plans";
+import { PLAN_PRICE_CENTS } from "@/lib/pricing";
 import { geminiConfigured } from "@/lib/gemini";
 import { aiToolsConfigured } from "@/lib/ai-tools";
 import { ownerThumb } from "@/lib/utils";
@@ -27,7 +28,7 @@ export default async function EditorPage({ searchParams }: { searchParams?: { pr
   // state in the billing system (simulated while billing is parked), and
   // an account with the add-on active skips the wall.
   if (plan.gallery === "free" && !plan.billing.addOns.editor) {
-    return <EditorAddonWall planLabel={tierLabel("gallery", plan.gallery)} />;
+    return <EditorAddonWall planLabel={tierLabel("gallery", plan.gallery)} paidTiers={PAID_TIERS} priceLabel={`$${(PLAN_PRICE_CENTS / 100).toFixed(PLAN_PRICE_CENTS % 100 ? 2 : 0)}`} />;
   }
 
   // Pro mode: the older canvas editor with Photopea layers, kept as it was.

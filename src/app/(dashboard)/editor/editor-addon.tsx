@@ -1,65 +1,66 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 
-// Night build (Photo Editor): the editor as a paid add on (about $12 a
-// month in the research). Shown on the Free gallery plan.
-// Night build (Pricing lane): the button activates the add-on in the
-// billing system (src/lib/billing.ts). Billing is parked, so activation
-// is simulated and nothing is charged; with Stripe connected the add-on
-// would be charged through the same subscription.
-export default function EditorAddonWall({ planLabel }: { planLabel: string }) {
-  const router = useRouter();
-  const [tried, setTried] = useState(false);
+// The Photo Editor comes with the Pixora plan ($10 a month, everything
+// included). On the Free plan this screen starts the same Stripe checkout as
+// Settings, Plan. A separate editor add-on is not sold, because it would cost
+// more than the whole plan. Without Stripe keys the server answers "Payments
+// not connected yet" and nothing changes.
+export default function EditorAddonWall({
+  planLabel,
+  paidTiers,
+  priceLabel,
+}: {
+  planLabel: string;
+  paidTiers: { gallery: string; website: string; studio: string };
+  priceLabel: string;
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function activate() {
+  async function upgrade() {
     setBusy(true);
     setError("");
     const res = await fetch("/api/account/billing", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action: "addon", key: "editor", value: true }),
+      body: JSON.stringify({ action: "subscribe", ...paidTiers, cycle: "monthly" }),
     });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.url) {
+      window.location.href = json.url as string;
+      return;
+    }
     setBusy(false);
     if (res.ok) {
-      setTried(true);
-      router.refresh();
-    } else {
-      const json = await res.json().catch(() => ({}));
-      setError(json.error || "Could not add the Photo Editor.");
+      window.location.reload();
+      return;
     }
+    setError(json.error || "Could not start the upgrade.");
   }
   return (
     <div className="max-w-xl">
       <h1 className="text-2xl font-display mb-2">Photo Editor</h1>
       <p className="text-sm text-neutral-500 mb-6">
-        The Photo Editor is an add on to your {planLabel} plan. It is included with every paid Client Gallery
-        plan, or on its own for $12 a month.
+        The Photo Editor comes with the Pixora plan. You are on the {planLabel} plan, so upgrade to open it.
       </p>
       <div className="card p-6 space-y-4">
-        <p className="font-medium">What the add on unlocks</p>
+        <p className="font-medium">What you get with the editor</p>
         <ul className="text-sm text-neutral-600 space-y-1.5 list-disc pl-5">
-          <li>Canvas editing with presets, adjustments, crop, rotate and straighten</li>
-          <li>Pro Editor powered by Photopea: layers, masks and full retouching</li>
-          <li>AI tools (background removal, object removal, upscaling, face restore) when an AI endpoint is connected</li>
-          <li>AI culling and AI editing suggestions</li>
+          <li>Edit with presets, adjustments, crop, rotate and straighten</li>
+          <li>Pro Editor with layers, masks and full retouching</li>
+          <li>AI tools: background removal, object removal, upscaling and face restore</li>
+          <li>AI culling, editing suggestions and your own learned style</li>
           <li>RAW editing through full size previews</li>
           <li>Edited copies saved straight back into any client gallery</li>
         </ul>
-        {tried ? (
-          <p className="text-sm text-ok-700 bg-ok-50 border border-ok-200 rounded-md px-3 py-2">
-            Photo Editor activated. The editor is now open.
-          </p>
-        ) : null}
         {error ? <p className="text-sm text-red-700">{error}</p> : null}
-        <button className="btn-primary" disabled={busy} onClick={activate}>
-          Add the Photo Editor, $12/month
+        <button className="btn-primary" disabled={busy} onClick={upgrade}>
+          {busy ? "Opening secure checkout..." : `Upgrade to Pixora, ${priceLabel} a month`}
         </button>
         <p className="text-xs text-neutral-400">
-          Manage or remove the add-on any time in Settings, Plan.
+          Galleries, website, bookings, store and the editor, all in one plan. Cancel any time in Settings, Plan.
         </p>
       </div>
     </div>
