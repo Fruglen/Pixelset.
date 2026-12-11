@@ -8,60 +8,60 @@ generator client {
 }
 
 model User {
-  id            String       @id @default(cuid())
-  email         String       @unique
-  passwordHash  String
-  name          String
+  id                      String               @id @default(cuid())
+  email                   String               @unique
+  passwordHash            String
+  name                    String
   // Team member login accounts: when set, this User is a team member's own
   // login for the account owned by this user id (see TeamMember.loginUserId).
-  teamOwnerId   String?
-  businessName  String       @default("")
-  watermarkText String       @default("")
+  teamOwnerId             String?
+  businessName            String               @default("")
+  watermarkText           String               @default("")
   // Phase 5A — email sending: overrides env MAIL_FROM when set
-  mailFrom      String       @default("")
+  mailFrom                String               @default("")
   // Phase 5B — account level gallery settings
-  timezone          String  @default("America/Chicago") // IANA zone used for 11:59pm expiry
-  locale            String  @default("auto") // dashboard language: auto | en | es | pt
-  galleryGaId       String  @default("") // Google Analytics measurement id for galleries
-  galleryFbPixelId  String  @default("") // Run 3 wave C: Facebook Pixel id for galleries
-  galleryHomeSlug   String? @unique // public gallery homepage /gh/[slug]
-  galleryHomeTitle  String  @default("")
-  watermarkMode     String  @default("text") // text | image
-  watermarkImageUrl String  @default("")
-  watermarkPosition String  @default("center") // center | bottom-right | bottom-left | top-right | top-left | tiled
-  watermarkOpacity  Int     @default(40) // percent
-  watermarkScale    Int     @default(30) // percent of image width
-  watermarkSizes    String  @default("web2048,web1024,web640") // download sizes that carry the watermark
-  apiToken          String? @unique // Lightroom plugin / API uploads
-  onboardedAt       DateTime?
-  plan              String  @default("SUITE_ULTIMATE") // simulated plan tier, no billing connected
-  ipAllowlist       String  @default("[]") // JSON array of IPv4/CIDR entries (Volume plan security); ip-guard.ts still reads plan JSON tonight
-  previewSize       Int     @default(2048) // Phase 5B platform: longest edge of generated gallery previews
-  previewQuality    Int     @default(85) // Phase 5B platform: JPEG quality of generated previews (60 to 95)
+  timezone                String               @default("America/Chicago") // IANA zone used for 11:59pm expiry
+  locale                  String               @default("auto") // dashboard language: auto | en | es | pt
+  galleryGaId             String               @default("") // Google Analytics measurement id for galleries
+  galleryFbPixelId        String               @default("") // Run 3 wave C: Facebook Pixel id for galleries
+  galleryHomeSlug         String?              @unique // public gallery homepage /gh/[slug]
+  galleryHomeTitle        String               @default("")
+  watermarkMode           String               @default("text") // text | image
+  watermarkImageUrl       String               @default("")
+  watermarkPosition       String               @default("center") // center | bottom-right | bottom-left | top-right | top-left | tiled
+  watermarkOpacity        Int                  @default(40) // percent
+  watermarkScale          Int                  @default(30) // percent of image width
+  watermarkSizes          String               @default("web2048,web1024,web640") // download sizes that carry the watermark
+  apiToken                String?              @unique // Lightroom plugin / API uploads
+  onboardedAt             DateTime?
+  plan                    String               @default("SUITE_ULTIMATE") // simulated plan tier, no billing connected
+  ipAllowlist             String               @default("[]") // JSON array of IPv4/CIDR entries (Volume plan security); ip-guard.ts still reads plan JSON tonight
+  previewSize             Int                  @default(2048) // Phase 5B platform: longest edge of generated gallery previews
+  previewQuality          Int                  @default(85) // Phase 5B platform: JPEG quality of generated previews (60 to 95)
   // Phase 5B platform: one brand source used by website, gallery, store, booking, contracts, invoices
-  brandLogoUrl      String  @default("")
-  brandColor        String  @default("") // primary hex, empty = each product's own palette
-  brandAccent       String  @default("")
-  brandFont         String  @default("") // heading font theme id, empty = product default
-  galleryDomain     String  @default("") // custom domain for the gallery homepage
-  galleryDomainStatus String @default("NONE") // NONE | PENDING | VERIFIED | FAILED
-  galleryDomainNote String  @default("")
-  galleryDefaultPresetId String @default("") // preset applied to new collections
+  brandLogoUrl            String               @default("")
+  brandColor              String               @default("") // primary hex, empty = each product's own palette
+  brandAccent             String               @default("")
+  brandFont               String               @default("") // heading font theme id, empty = product default
+  galleryDomain           String               @default("") // custom domain for the gallery homepage
+  galleryDomainStatus     String               @default("NONE") // NONE | PENDING | VERIFIED | FAILED
+  galleryDomainNote       String               @default("")
+  galleryDefaultPresetId  String               @default("") // preset applied to new collections
   // Run 3 wave A (GLE-211/210): gallery favicon + marketing settings with no other home
-  galleryFaviconUrl      String @default("")
-  marketingWebsite       String @default("")
-  marketingUnsubscribeMsg String @default("")
-  setupDismissed    String  @default("") // csv of dismissed onboarding checklists: studio,website
+  galleryFaviconUrl       String               @default("")
+  marketingWebsite        String               @default("")
+  marketingUnsubscribeMsg String               @default("")
+  setupDismissed          String               @default("") // csv of dismissed onboarding checklists: studio,website
   // GLE-217: Workspace Profile extras with no other column, and notification toggles
-  businessProfile   Json?
-  notificationPrefs Json?
-  createdAt     DateTime     @default(now())
-  sessions      Session[]
-  passwordResetTokens PasswordResetToken[]
-  collections   Collection[]
-  folders       Folder[]
-  presets       Preset[]
-  website       Website?
+  businessProfile         Json?
+  notificationPrefs       Json?
+  createdAt               DateTime             @default(now())
+  sessions                Session[]
+  passwordResetTokens     PasswordResetToken[]
+  collections             Collection[]
+  folders                 Folder[]
+  presets                 Preset[]
+  website                 Website?
 
   // Phase 3 — Studio Manager
   studioProfile     StudioProfile?
@@ -91,10 +91,10 @@ model User {
   galleryEmailTemplates GalleryEmailTemplate[]
   campaigns             Campaign[]
   notifications         Notification[]
-  bookingCoupons BookingCoupon[]
-  albumDesigns AlbumDesign[]
-  subscriptions Subscription[]
-  courses Course[]
+  bookingCoupons        BookingCoupon[]
+  albumDesigns          AlbumDesign[]
+  subscriptions         Subscription[]
+  courses               Course[]
 
   // Gallery build 2026-12-11
   previewSharpen       String       @default("standard") // G16 none | light | standard | strong
@@ -123,15 +123,15 @@ model Session {
 }
 
 model Folder {
-  id          String       @id @default(cuid())
-  userId      String
-  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name        String
+  id             String       @id @default(cuid())
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
   // Phase 5B — one public share link for the whole folder
-  slug        String?      @unique
-  isPublic    Boolean      @default(false)
-  createdAt   DateTime     @default(now())
-  collections Collection[]
+  slug           String?      @unique
+  isPublic       Boolean      @default(false)
+  createdAt      DateTime     @default(now())
+  collections    Collection[]
   // Gallery build 2026-12-11 (G77/G99)
   password       String       @default("")
   sortBy         String       @default("name") // name | date
@@ -173,24 +173,24 @@ model Collection {
   watermark         Boolean @default(false)
 
   // Download
-  downloadEnabled Boolean @default(true)
-  pinEnabled      Boolean @default(false)
-  downloadPin     String  @default("")
-  pinUseLimit     Int?
-  pinUseCount     Int     @default(0)
-  freeDownloadCap Int?
+  downloadEnabled      Boolean @default(true)
+  pinEnabled           Boolean @default(false)
+  downloadPin          String  @default("")
+  pinUseLimit          Int?
+  pinUseCount          Int     @default(0)
+  freeDownloadCap      Int?
   // csv subset of: original,high3600,web2048,web1024,web640
   // Download fix 2026-12-10: new collections offer four tiers by default —
   // Original / High (3600) / Medium (2048) / Web (1024).
-  downloadSizes   String  @default("original,high3600,web2048,web1024")
-  allowSingle     Boolean @default(true)
-  allowZip        Boolean @default(true)
+  downloadSizes        String  @default("original,high3600,web2048,web1024")
+  allowSingle          Boolean @default(true)
+  allowZip             Boolean @default(true)
   // Phase 5A — separate master switch for video downloads
   videoDownloadEnabled Boolean @default(true)
 
   // Expiry
-  expiresAt      DateTime?
-  expiryReminder Boolean   @default(false)
+  expiresAt            DateTime?
+  expiryReminder       Boolean   @default(false)
   expiryReminderDays   Int       @default(3) // Phase 5B: days before expiry the reminder goes out
   expiryReminderSentAt DateTime? // Phase 5B: when the reminder email was sent for the current expiry date
 
@@ -202,25 +202,25 @@ model Collection {
   slideshowMusicUrl String      @default("")
 
   // Phase 5B — Client Gallery extras
-  starred            Boolean @default(false)
-  coverImageUrl      String  @default("") // separately uploaded cover, not in the grid
-  coverAnimation     Boolean @default(true)
-  navStyle           String  @default("text") // text | icons | iconsText
-  seoIndexing        Boolean @default(false) // allow search engines to index
-  showOnHomepage     Boolean @default(false)
-  clientOnlyDownloads Boolean @default(false) // require registered email + PIN
-  emailedDownloadAll Boolean @default(false) // deliver Download All by emailed link
-  zipPartSize        Int     @default(200) // max files per ZIP part
-  desktopOnlyZip     Boolean @default(true)
-  favoritesEnabled   Boolean @default(true)
-  language           String  @default("en")
-  socialSharing      Boolean @default(false)
-  campaignOptIn      Boolean @default(false) // show marketing opt in inside the gallery
-  galleryAssist      Boolean @default(true)
-  publishedAt        DateTime?
+  starred             Boolean   @default(false)
+  coverImageUrl       String    @default("") // separately uploaded cover, not in the grid
+  coverAnimation      Boolean   @default(true)
+  navStyle            String    @default("text") // text | icons | iconsText
+  seoIndexing         Boolean   @default(false) // allow search engines to index
+  showOnHomepage      Boolean   @default(false)
+  clientOnlyDownloads Boolean   @default(false) // require registered email + PIN
+  emailedDownloadAll  Boolean   @default(false) // deliver Download All by emailed link
+  zipPartSize         Int       @default(200) // max files per ZIP part
+  desktopOnlyZip      Boolean   @default(true)
+  favoritesEnabled    Boolean   @default(true)
+  language            String    @default("en")
+  socialSharing       Boolean   @default(false)
+  campaignOptIn       Boolean   @default(false) // show marketing opt in inside the gallery
+  galleryAssist       Boolean   @default(true)
+  publishedAt         DateTime?
   // GLE-145: TV pairing code ("" = Watch on TV off). 6 chars, A-Z 2-9 without
   // 0/O/1/I. Only the owner's dashboard API writes it; regenerating replaces it.
-  tvCode             String  @default("")
+  tvCode              String    @default("")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -266,59 +266,59 @@ model Collection {
   duplicatedFromId              String    @default("") // G83
   // Owner-readable copies of the gallery password and download PIN (AES-256-GCM, see src/lib/secret-vault.ts).
   // The hashed columns above still do the checking; these let the photographer look a PIN up and include it in emails and exports.
-  passwordEnc String @default("")
-  downloadPinEnc String @default("")
+  passwordEnc                   String    @default("")
+  downloadPinEnc                String    @default("")
 }
 
 model PhotoSet {
-  id              String     @id @default(cuid())
-  collectionId    String
-  collection      Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
-  name            String
-  order           Int        @default(0)
-  clientExclusive Boolean    @default(false)
-  clientEmail     String     @default("")
-  clientPassword  String     @default("")
+  id               String     @id @default(cuid())
+  collectionId     String
+  collection       Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  name             String
+  order            Int        @default(0)
+  clientExclusive  Boolean    @default(false)
+  clientEmail      String     @default("")
+  clientPassword   String     @default("")
   // Phase 5A — Picflow (or other) linked gallery: photos in this set are
   // external references synced from this public gallery URL
-  externalSource  String     @default("")
+  externalSource   String     @default("")
   externalSyncedAt DateTime?
-  photos          Photo[]
+  photos           Photo[]
   // Gallery build 2026-12-11
   description      String     @default("") // G04
   downloadEnabled  Boolean    @default(true) // G51
 }
 
 model Photo {
-  id           String     @id @default(cuid())
-  collectionId String
-  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
-  setId        String
-  set          PhotoSet   @relation(fields: [setId], references: [id], onDelete: Cascade)
-  filename     String
-  url          String
-  isExternal   Boolean    @default(false)
-  width        Int?
-  height       Int?
-  isPrivate    Boolean    @default(false)
-  order        Int        @default(0)
+  id               String     @id @default(cuid())
+  collectionId     String
+  collection       Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  setId            String
+  set              PhotoSet   @relation(fields: [setId], references: [id], onDelete: Cascade)
+  filename         String
+  url              String
+  isExternal       Boolean    @default(false)
+  width            Int?
+  height           Int?
+  isPrivate        Boolean    @default(false)
+  order            Int        @default(0)
   // Phase 5A — media types. IMAGE | VIDEO | RAW
-  mediaType    String     @default("IMAGE")
-  durationSec  Float? // videos, when readable via ffprobe
-  posterUrl    String     @default("") // video poster / RAW JPEG preview when generated
-  fileSize     Int? // bytes, stored for videos + RAW originals
+  mediaType        String     @default("IMAGE")
+  durationSec      Float? // videos, when readable via ffprobe
+  posterUrl        String     @default("") // video poster / RAW JPEG preview when generated
+  fileSize         Int? // bytes, stored for videos + RAW originals
   // Phase 5B
-  starred      Boolean    @default(false)
-  watermarkMode String    @default("inherit") // inherit | on | off (bulk watermark action)
+  starred          Boolean    @default(false)
+  watermarkMode    String     @default("inherit") // inherit | on | off (bulk watermark action)
   // GLE-143: video film-type label. "" | TRAILER | WEDDING_FILM | CEREMONY | HIGHLIGHTS | VERTICAL_TRAILER
-  filmType     String     @default("")
+  filmType         String     @default("")
   // GLE-175: per-film download switch (videos only). The collection-level
   // videoDownloadEnabled still gates all films; this disables one film.
-  downloadDisabled Boolean @default(false)
+  downloadDisabled Boolean    @default(false)
   // GLE-213: soft-delete for Trash > Photos (null = live)
-  deletedAt    DateTime?
-  createdAt    DateTime   @default(now())
-  favorites    Favorite[]
+  deletedAt        DateTime?
+  createdAt        DateTime   @default(now())
+  favorites        Favorite[]
   // Gallery build 2026-12-11
   embedUrl         String     @default("") // G15 YouTube/Vimeo item (mediaType EMBED)
   playbackUrl      String     @default("") // G11 plan-resolution MP4 used for playback
@@ -327,9 +327,9 @@ model Photo {
   hiddenByClient   String     @default("") // G32 email of the client who hid it
   hiddenAt         DateTime?
   replacedAt       DateTime? // API republish
-  storageKb Int @default(0) // storage metering: kilobytes this item uses (original + playback copy)
-  comments     Comment[]
-  chapters     Chapter[]
+  storageKb        Int        @default(0) // storage metering: kilobytes this item uses (original + playback copy)
+  comments         Comment[]
+  chapters         Chapter[]
 }
 
 // GLE-172: photographer-defined film chapters. A film is a Photo row with
@@ -403,19 +403,19 @@ model Activity {
 }
 
 model Invite {
-  id           String     @id @default(cuid())
-  collectionId String
-  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
-  email        String
-  message      String     @default("")
+  id            String     @id @default(cuid())
+  collectionId  String
+  collection    Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  email         String
+  message       String     @default("")
   // Phase 5B — scheduled sending + templates
-  subject      String     @default("")
-  recipientName String    @default("")
-  sendAt       DateTime?
-  sentAt       DateTime?
-  status       String     @default("SENT") // SCHEDULED | SENT | FAILED
-  deliveryNote String     @default("")
-  createdAt    DateTime   @default(now())
+  subject       String     @default("")
+  recipientName String     @default("")
+  sendAt        DateTime?
+  sentAt        DateTime?
+  status        String     @default("SENT") // SCHEDULED | SENT | FAILED
+  deliveryNote  String     @default("")
+  createdAt     DateTime   @default(now())
 }
 
 // Phase 5B — Download All delivered by an emailed, expiring link
@@ -459,20 +459,20 @@ model GalleryEmailTemplate {
 
 // Phase 5B — email campaigns (print sales, mini session announcements, review requests)
 model Campaign {
-  id         String   @id @default(cuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name       String
-  kind       String   @default("PRINT_SALE") // PRINT_SALE | MINI_SESSION | REVIEW_REQUEST | CUSTOM
-  subject    String
-  body       String
-  audience   String   @default("ALL_CONTACTS") // ALL_CONTACTS | OPT_INS | GALLERY_CLIENTS | TAG:<tag>
-  status     String   @default("DRAFT") // DRAFT | SCHEDULED | SENT
-  scheduledFor DateTime?
-  sentAt     DateTime?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  sends      CampaignSend[]
+  id            String         @id @default(cuid())
+  userId        String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  kind          String         @default("PRINT_SALE") // PRINT_SALE | MINI_SESSION | REVIEW_REQUEST | CUSTOM
+  subject       String
+  body          String
+  audience      String         @default("ALL_CONTACTS") // ALL_CONTACTS | OPT_INS | GALLERY_CLIENTS | TAG:<tag>
+  status        String         @default("DRAFT") // DRAFT | SCHEDULED | SENT
+  scheduledFor  DateTime?
+  sentAt        DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  sends         CampaignSend[]
   // Gallery build 2026-12-11 (G105)
   coverImageUrl String         @default("")
   buttonLabel   String         @default("")
@@ -480,13 +480,13 @@ model Campaign {
 }
 
 model CampaignSend {
-  id         String   @id @default(cuid())
-  campaignId String
-  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  email      String
-  status     String   @default("LOGGED") // DELIVERED | LOGGED | FAILED
-  detail     String   @default("")
-  createdAt  DateTime @default(now())
+  id             String    @id @default(cuid())
+  campaignId     String
+  campaign       Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  email          String
+  status         String    @default("LOGGED") // DELIVERED | LOGGED | FAILED
+  detail         String    @default("")
+  createdAt      DateTime  @default(now())
   // Gallery build 2026-12-11 (G108)
   token          String?   @unique
   openedAt       DateTime?
@@ -528,24 +528,24 @@ model DownloadLog {
 // ---------------------------------------------------------------------------
 
 model Website {
-  id              String   @id @default(cuid())
-  userId          String   @unique
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   // free subdomain: rendered at /site/[slug] (yourname.mypixora.com style)
-  slug            String   @unique
-  template        String   @default("lumen")
-  palette         String   @default("ivory")
-  fontTheme       String   @default("editorial")
-  headerStyle     String   @default("left") // left | center | stacked | minimal
-  logoText        String   @default("")
-  logoUrl         String   @default("")
-  tagline         String   @default("")
-  customDomain    String   @default("")
-  published       Boolean  @default(true)
-  footerText      String   @default("")
-  socialInstagram String   @default("")
-  socialFacebook  String   @default("")
-  socialPinterest String   @default("")
+  slug              String    @unique
+  template          String    @default("lumen")
+  palette           String    @default("ivory")
+  fontTheme         String    @default("editorial")
+  headerStyle       String    @default("left") // left | center | stacked | minimal
+  logoText          String    @default("")
+  logoUrl           String    @default("")
+  tagline           String    @default("")
+  customDomain      String    @default("")
+  published         Boolean   @default(true)
+  footerText        String    @default("")
+  socialInstagram   String    @default("")
+  socialFacebook    String    @default("")
+  socialPinterest   String    @default("")
   // Phase 5B website: draft/publish, design controls, Instagram, domains
   publishedSnapshot String    @default("") // JSON snapshot of the live (published) site
   publishedAt       DateTime?
@@ -558,23 +558,23 @@ model Website {
   domainCheckedAt   DateTime?
   domainNote        String    @default("")
   templateChosen    Boolean   @default(true) // Phase 5B platform: false while the sign up starter template has not been confirmed
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
-  pages     SitePage[]
-  posts     BlogPost[]
-  redirects SiteRedirect[]
-  messages  SiteMessage[]
-  gaId String @default("")
-  fbPixelId String @default("")
-  cookieBannerEnabled Boolean @default(false)
-  cookieBannerText String @default("")
-  animationStyle String @default("none")
-  animationSpeed String @default("normal")
-  sitePassword String @default("")
-  customFonts String @default("[]")
-  fontDisplay String @default("")
-  fontBody String @default("")
+  pages               SitePage[]
+  posts               BlogPost[]
+  redirects           SiteRedirect[]
+  messages            SiteMessage[]
+  gaId                String         @default("")
+  fbPixelId           String         @default("")
+  cookieBannerEnabled Boolean        @default(false)
+  cookieBannerText    String         @default("")
+  animationStyle      String         @default("none")
+  animationSpeed      String         @default("normal")
+  sitePassword        String         @default("")
+  customFonts         String         @default("[]")
+  fontDisplay         String         @default("")
+  fontBody            String         @default("")
 }
 
 model SitePage {
@@ -662,8 +662,8 @@ model StudioProfile {
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   // public booking site: /book/[bookingSlug]
-  bookingSlug String @unique
-  welcomeText String @default("")
+  bookingSlug   String @unique
+  welcomeText   String @default("")
   // G10: gallery homepage About text, kept separate from the booking-page
   // welcomeText above; empty = fall back to welcomeText.
   homepageAbout String @default("")
@@ -677,40 +677,40 @@ model StudioProfile {
 
   // payments (mock connect states + display toggles for client-facing pay pages)
   pixoraPaymentsConnected Boolean @default(false)
-  stripeConnected           Boolean @default(false)
-  stripeAccount             String  @default("")
-  paypalConnected           Boolean @default(false)
-  paypalEmail               String  @default("")
-  manualEnabled             Boolean @default(false)
-  manualInstructions        String  @default("")
-  showStripe                Boolean @default(true)
-  showPaypal                Boolean @default(true)
-  showManual                Boolean @default(true)
+  stripeConnected         Boolean @default(false)
+  stripeAccount           String  @default("")
+  paypalConnected         Boolean @default(false)
+  paypalEmail             String  @default("")
+  manualEnabled           Boolean @default(false)
+  manualInstructions      String  @default("")
+  showStripe              Boolean @default(true)
+  showPaypal              Boolean @default(true)
+  showManual              Boolean @default(true)
 
-  googleCalendarSync Boolean @default(false)
-  feedbackQuestionnaireId String @default("") // Phase 5B: auto-sent when a project reaches Delivered
-  feedbackDelayDays       Int    @default(0)
-  inboundToken            String @default("") // Phase 5B: inbound email routing key (set lazily)
+  googleCalendarSync      Boolean @default(false)
+  feedbackQuestionnaireId String  @default("") // Phase 5B: auto-sent when a project reaches Delivered
+  feedbackDelayDays       Int     @default(0)
+  inboundToken            String  @default("") // Phase 5B: inbound email routing key (set lazily)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  googleEmail String @default("")
-  googleRefreshToken String @default("")
-  googleCalendarId String @default("primary")
-  googleBusyJson String @default("")
-  googleSyncAt DateTime?
-  payoutSchedule String @default("WEEKLY")
+  createdAt                  DateTime  @default(now())
+  updatedAt                  DateTime  @updatedAt
+  googleEmail                String    @default("")
+  googleRefreshToken         String    @default("")
+  googleCalendarId           String    @default("primary")
+  googleBusyJson             String    @default("")
+  googleSyncAt               DateTime?
+  payoutSchedule             String    @default("WEEKLY")
   // Studio builder (Dec 11): global block-off, calendar feed, Zoom, Meet, availability requests
-  calendarFeedToken     String    @default("")
-  zoomEmail             String    @default("")
-  zoomRefreshToken      String    @default("")
-  googleMeetLinks       Boolean   @default(false)
-  acceptAvailabilityRequests Boolean @default(false)
-  marketingOptInText    String    @default("")
-  customVariablesJson   String    @default("[]") // M60: [{ key, label, value }] usable as {{key}} in documents
+  calendarFeedToken          String    @default("")
+  zoomEmail                  String    @default("")
+  zoomRefreshToken           String    @default("")
+  googleMeetLinks            Boolean   @default(false)
+  acceptAvailabilityRequests Boolean   @default(false)
+  marketingOptInText         String    @default("")
+  customVariablesJson        String    @default("[]") // M60: [{ key, label, value }] usable as {{key}} in documents
 
-  terminalLocationId String    @default("") // payments worker: Stripe Terminal location for Tap to Pay
-  tipsEnabled        Boolean   @default(true)
+  terminalLocationId String  @default("") // payments worker: Stripe Terminal location for Tap to Pay
+  tipsEnabled        Boolean @default(true)
 }
 
 model SessionType {
@@ -718,29 +718,29 @@ model SessionType {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  name               String
-  description        String @default("")
-  coverUrl           String @default("")
-  durationMin        Int    @default(60)
-  bufferMin          Int    @default(0)
-  bufferBeforeMin    Int    @default(0) // Phase 5B
+  name                String
+  description         String  @default("")
+  coverUrl            String  @default("")
+  durationMin         Int     @default(60)
+  bufferMin           Int     @default(0)
+  bufferBeforeMin     Int     @default(0) // Phase 5B
   // Phase 5B availability rules JSON { hours: {"0".."6": [{start,end}]}, overrides: [{date, closed, start, end}], minNoticeHours, maxPerDay, intervalMin, windowDays }
-  availability       String @default("")
-  remindersEnabled   Boolean @default(true)
-  reminderHoursBefore Int   @default(24)
-  meetingLink        String @default("") // Phase 5B: fixed link for VIDEO types; empty = auto generated per booking
-  priceCents         Int    @default(0)
-  taxRate            Float  @default(0)
+  availability        String  @default("")
+  remindersEnabled    Boolean @default(true)
+  reminderHoursBefore Int     @default(24)
+  meetingLink         String  @default("") // Phase 5B: fixed link for VIDEO types; empty = auto generated per booking
+  priceCents          Int     @default(0)
+  taxRate             Float   @default(0)
   // IN_PERSON | ZOOM
   // Phase 5B adds VIDEO | PHONE
-  locationType       String @default("IN_PERSON")
-  location           String @default("")
-  cancellationPolicy String @default("")
+  locationType        String  @default("IN_PERSON")
+  location            String  @default("")
+  cancellationPolicy  String  @default("")
 
   // payment schedule: retainer due at booking, remainder due on session date
   // NONE | PERCENT | FIXED | FULL
-  retainerType  String @default("NONE")
-  retainerValue Int    @default(0) // percent (0-100) when PERCENT, cents when FIXED
+  retainerType     String  @default("NONE")
+  retainerValue    Int     @default(0) // percent (0-100) when PERCENT, cents when FIXED
   requiresApproval Boolean @default(false) // Phase 5B platform: manual approval (Studio Manager Pro)
 
   contractTemplateId String?
@@ -751,16 +751,16 @@ model SessionType {
   active Boolean @default(true) // regular types: listed on the booking site
 
   // mini sessions
-  isMini          Boolean @default(false)
-  published       Boolean @default(true) // minis: publish flow gates the direct booking link
-  showBookedSpots Boolean @default(true)
-  waitlistEnabled Boolean @default(false)
+  isMini            Boolean               @default(false)
+  published         Boolean               @default(true) // minis: publish flow gates the direct booking link
+  showBookedSpots   Boolean               @default(true)
+  waitlistEnabled   Boolean               @default(false)
   // Studio builder (Dec 11)
   scheduleId        String?
   schedule          AvailabilitySchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
-  waitlistCap       Int     @default(0) // 0 = no cap
-  waitlistHoldHours Int     @default(24) // how long a promoted waitlister has to claim the spot
-  waitlistAutoOffer Boolean @default(true)
+  waitlistCap       Int                   @default(0) // 0 = no cap
+  waitlistHoldHours Int                   @default(24) // how long a promoted waitlister has to claim the spot
+  waitlistAutoOffer Boolean               @default(true)
 
   dates    MiniSessionDate[]
   addOns   SessionAddOn[]
@@ -806,32 +806,32 @@ model MiniSlot {
 }
 
 model Contact {
-  id      String @id @default(cuid())
-  userId  String
-  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name    String
-  email   String @default("")
-  phone   String @default("")
-  address String @default("")
-  company String @default("")
-  tags    String @default("") // csv
+  id               String    @id @default(cuid())
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name             String
+  email            String    @default("")
+  phone            String    @default("")
+  address          String    @default("")
+  company          String    @default("")
+  tags             String    @default("") // csv
   // Phase 5B: lead vs client state, where the contact came from
-  state   String @default("LEAD") // LEAD | CLIENT
-  source  String @default("") // MANUAL | GALLERY | WEBSITE_FORM | LEAD_FORM | BOOKING | IMPORT
+  state            String    @default("LEAD") // LEAD | CLIENT
+  source           String    @default("") // MANUAL | GALLERY | WEBSITE_FORM | LEAD_FORM | BOOKING | IMPORT
   // GLE-225: set when the contact unsubscribes from marketing email
-  unsubscribedAt DateTime?
+  unsubscribedAt   DateTime?
   marketingOptIn   Boolean   @default(false)
   marketingOptInAt DateTime?
 
   createdAt DateTime @default(now())
 
-  notes     ContactNote[]
-  bookings  Booking[]
-  invoices  Invoice[]
-  quotes    Quote[]
-  contracts Contract[]
-  projects  Project[]
-  responses QuestionnaireResponse[]
+  notes       ContactNote[]
+  bookings    Booking[]
+  invoices    Invoice[]
+  quotes      Quote[]
+  contracts   Contract[]
+  projects    Project[]
+  responses   QuestionnaireResponse[]
   collections Collection[]
 }
 
@@ -861,14 +861,14 @@ model Booking {
   // PENDING | CONFIRMED | CANCELLED | WAITLIST | COMPLETED
   status   String   @default("CONFIRMED")
 
-  totalCents    Int    @default(0)
-  retainerCents Int    @default(0)
+  totalCents     Int       @default(0)
+  retainerCents  Int       @default(0)
   // UNPAID | RETAINER_PAID | PAID
-  paymentStatus String @default("UNPAID")
-  addOns        String @default("[]") // JSON snapshot [{ name, priceCents }]
-  notes         String @default("")
+  paymentStatus  String    @default("UNPAID")
+  addOns         String    @default("[]") // JSON snapshot [{ name, priceCents }]
+  notes          String    @default("")
   // BOOKING_SITE | MINI | MANUAL
-  source        String @default("MANUAL")
+  source         String    @default("MANUAL")
   // Phase 5B
   clientToken    String?   @unique // Phase 5B: client completion link for Awaiting Client bookings
   meetingLink    String    @default("")
@@ -878,34 +878,34 @@ model Booking {
 
   createdAt DateTime @default(now())
 
-  contract Contract?
-  response QuestionnaireResponse?
-  invoices Invoice[]
-  project  Project?
-  couponCode String @default("")
-  discountCents Int @default(0)
-  googleEventId String @default("")
+  contract       Contract?
+  response       QuestionnaireResponse?
+  invoices       Invoice[]
+  project        Project?
+  couponCode     String                 @default("")
+  discountCents  Int                    @default(0)
+  googleEventId  String                 @default("")
   // Studio builder (Dec 11): waitlist offers
   offeredAt      DateTime?
   offerExpiresAt DateTime?
-  zoomMeetingId  String @default("")
+  zoomMeetingId  String                 @default("")
 
   // payments worker
-  tipCents      Int                    @default(0)
-  giftCardCents Int                    @default(0)
-  paidCents     Int                    @default(0)
-  processorRef  String                 @default("")
+  tipCents      Int    @default(0)
+  giftCardCents Int    @default(0)
+  paidCents     Int    @default(0)
+  processorRef  String @default("")
 }
 
 model ContractTemplate {
-  id     String @id @default(cuid())
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name   String
-  body   String @default("") // text with {{smart_fields}}
-  brandLogoUrl   String @default("") // Phase 5B branding
-  brandColor     String @default("")
-  headerImageUrl String @default("")
+  id                       String  @id @default(cuid())
+  userId                   String
+  user                     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                     String
+  body                     String  @default("") // text with {{smart_fields}}
+  brandLogoUrl             String  @default("") // Phase 5B branding
+  brandColor               String  @default("")
+  headerImageUrl           String  @default("")
   // Studio builder (Dec 11)
   requireBusinessSignature Boolean @default(false)
   fieldsJson               String  @default("[]")
@@ -929,19 +929,19 @@ model Contract {
   bookingId  String?           @unique
   booking    Booking?          @relation(fields: [bookingId], references: [id], onDelete: SetNull)
 
-  title           String
-  body            String    @default("") // rendered body (smart fields resolved when created/sent)
-  brandLogoUrl    String    @default("") // Phase 5B branding
-  brandColor      String    @default("")
-  headerImageUrl  String    @default("")
-  signatureImage       String @default("") // Phase 5B drawn signature (PNG data URL)
-  secondSignatureImage String @default("")
+  title                String
+  body                 String    @default("") // rendered body (smart fields resolved when created/sent)
+  brandLogoUrl         String    @default("") // Phase 5B branding
+  brandColor           String    @default("")
+  headerImageUrl       String    @default("")
+  signatureImage       String    @default("") // Phase 5B drawn signature (PNG data URL)
+  secondSignatureImage String    @default("")
   // DRAFT | SENT | SIGNED  (expired + scheduled are derived)
-  status          String    @default("DRAFT")
-  token           String    @unique @default(cuid())
-  expiresAt       DateTime?
-  scheduledSendAt DateTime?
-  sentAt          DateTime?
+  status               String    @default("DRAFT")
+  token                String    @unique @default(cuid())
+  expiresAt            DateTime?
+  scheduledSendAt      DateTime?
+  sentAt               DateTime?
 
   // signer 1 (client) — typed signature + capture
   signerName      String    @default("")
@@ -1025,19 +1025,19 @@ model Invoice {
   tipCents      Int    @default(0)
   notes         String @default("")
 
-  token  String    @unique @default(cuid())
-  sentAt DateTime?
-  paidAt DateTime?
+  token            String    @unique @default(cuid())
+  sentAt           DateTime?
+  paidAt           DateTime?
   // Phase 5B
-  template         String @default("CLASSIC") // CLASSIC | MODERN | MINIMAL
-  reminderSchedule String @default("[-3,0,3]") // days relative to due date
-  remindersSent    String @default("[]")
+  template         String    @default("CLASSIC") // CLASSIC | MODERN | MINIMAL
+  reminderSchedule String    @default("[-3,0,3]") // days relative to due date
+  remindersSent    String    @default("[]")
 
   installments InvoiceInstallment[]
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  featuredPhotoUrl String @default("")
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  featuredPhotoUrl String    @default("")
   // payments worker
   paymentMethods   String    @default("") // csv of card,paypal,manual; empty = studio default
   cancelledAt      DateTime?
@@ -1079,15 +1079,15 @@ model Quote {
   discountValue Int    @default(0)
   notes         String @default("")
 
-  token      String    @unique @default(cuid())
-  validUntil DateTime?
-  sentAt     DateTime?
-  acceptedAt DateTime?
-  declinedAt DateTime?
-  selection  String    @default("") // Phase 5B: JSON array of chosen item indexes
-  quantities  String    @default("") // Studio builder: JSON { itemIndex: qty } chosen by the client
-  cancelledAt DateTime?
-  cancelReason String   @default("")
+  token        String    @unique @default(cuid())
+  validUntil   DateTime?
+  sentAt       DateTime?
+  acceptedAt   DateTime?
+  declinedAt   DateTime?
+  selection    String    @default("") // Phase 5B: JSON array of chosen item indexes
+  quantities   String    @default("") // Studio builder: JSON { itemIndex: qty } chosen by the client
+  cancelledAt  DateTime?
+  cancelReason String    @default("")
 
   invoice Invoice?
 
@@ -1107,9 +1107,9 @@ model Project {
   booking   Booking? @relation(fields: [bookingId], references: [id], onDelete: SetNull)
 
   // INQUIRY | BOOKED | IN_PROGRESS | DELIVERED | COMPLETE
-  stage String @default("INQUIRY")
-  order Int    @default(0)
-  notes String @default("")
+  stage      String       @default("INQUIRY")
+  order      Int          @default(0)
+  notes      String       @default("")
   // Studio builder (Dec 11): custom stages, project types, archive
   typeId     String?
   type       ProjectType? @relation(fields: [typeId], references: [id], onDelete: SetNull)
@@ -1159,31 +1159,34 @@ model StoreProfile {
   labEndpoint String  @default("")
 
   // Phase 5B store: status, payment methods (mocked), tax mode, home regions
-  storeOpen           Boolean @default(true)
-  closedMessage       String  @default("")
-  cardPayments        Boolean @default(true)
-  offlinePayments     Boolean @default(false)
-  offlineInstructions String  @default("")
-  taxMode             String  @default("MANUAL") // MANUAL | AUTO
-  taxNexus            String  @default("") // csv of COUNTRY-REGION codes to collect in; empty = everywhere
-  taxShipping         Boolean @default(false)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  whiteLabelPackaging Boolean @default(false)
+  storeOpen           Boolean  @default(true)
+  closedMessage       String   @default("")
+  cardPayments        Boolean  @default(true)
+  offlinePayments     Boolean  @default(false)
+  offlineInstructions String   @default("")
+  taxMode             String   @default("MANUAL") // MANUAL | AUTO
+  taxNexus            String   @default("") // csv of COUNTRY-REGION codes to collect in; empty = everywhere
+  taxShipping         Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  whiteLabelPackaging Boolean  @default(false)
   // Run 3 wave D: Store Settings residual sections
-  orderDelayHours Int     @default(6)
-  maintainMarkup  Boolean @default(true)
-  rounding        String  @default(".00") // .00 | .50 | .99 (markup-derived prices)
-  giftCardSharing String  @default("Email") // Email | Link
+  orderDelayHours     Int      @default(6)
+  maintainMarkup      Boolean  @default(true)
+  rounding            String   @default(".00") // .00 | .50 | .99 (markup-derived prices)
+  giftCardSharing     String   @default("Email") // Email | Link
   minOrderCents       Int      @default(0) // payments worker: smallest order a client can place
   paypalPayments      Boolean  @default(false)
+  // Store build (studio builder), Dec 11
+  labAccounts         String   @default("") // sealed JSON of the photographer's own lab sign-ins (secret-vault)
+  shipFrom            String   @default("") // JSON address used for automated sales tax
 }
 
 model PriceSheet {
-  id     String @id @default(cuid())
-  userId String
-  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name   String
+  id          String @id @default(cuid())
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
   // SELF | LAB  (lab = WHCC-style automatic fulfillment, mock)
   fulfillment String @default("SELF")
   lab         String @default("") // e.g. "WHCC" when fulfillment = LAB
@@ -1191,8 +1194,10 @@ model PriceSheet {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  products    Product[]
-  collections Collection[]
+  products        Product[]
+  collections     Collection[]
+  // Store build (studio builder), Dec 11
+  colorCorrection Boolean      @default(false) // ask the lab to colour-correct prints from this sheet
 }
 
 model Product {
@@ -1211,23 +1216,27 @@ model Product {
   order         Int     @default(0)
   active        Boolean @default(true)
 
-  variants   ProductVariant[]
-  orderItems OrderItem[]
-  pricingMode String @default("FIXED")
-  markupPct Float @default(0)
-  packageItems String @default("")
-  allPhotos    Boolean          @default(false) // payments worker: digital product that unlocks every photo in the gallery
-  pickCount    Int              @default(0) // payments worker: digital package, client picks this many photos
+  variants      ProductVariant[]
+  orderItems    OrderItem[]
+  pricingMode   String           @default("FIXED")
+  markupPct     Float            @default(0)
+  packageItems  String           @default("")
+  allPhotos     Boolean          @default(false) // payments worker: digital product that unlocks every photo in the gallery
+  pickCount     Int              @default(0) // payments worker: digital package, client picks this many photos
+  // Store build (studio builder), Dec 11
+  labSku        String           @default("") // lab's own product code
+  photoCount    Int              @default(1) // photos the client places in one item (collages, multi-opening frames)
+  designOptions String           @default("") // JSON: album sizes, papers, corners; card templates offered
 }
 
 model ProductVariant {
-  id         String  @id @default(cuid())
-  productId  String
-  product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  name       String // e.g. 4×6, 8×10, 16×20 canvas, High-res file
-  priceCents Int     @default(0)
-  order      Int     @default(0)
-  labCostCents Int @default(0)
+  id           String  @id @default(cuid())
+  productId    String
+  product      Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name         String // e.g. 4×6, 8×10, 16×20 canvas, High-res file
+  priceCents   Int     @default(0)
+  order        Int     @default(0)
+  labCostCents Int     @default(0)
 }
 
 model Coupon {
@@ -1235,19 +1244,30 @@ model Coupon {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  code String
+  code          String
   // PERCENT | FIXED | FREE_SHIPPING | FREE_PRODUCT
-  type          String  @default("PERCENT")
-  value         Int     @default(0) // percent (0-100) or cents
-  minSpendCents Int     @default(0)
-  active        Boolean @default(true)
+  type          String    @default("PERCENT")
+  value         Int       @default(0) // percent (0-100) or cents
+  minSpendCents Int       @default(0)
+  active        Boolean   @default(true)
   useLimit      Int?
-  useCount      Int     @default(0)
+  useCount      Int       @default(0)
   expiresAt     DateTime?
 
-  createdAt DateTime @default(now())
-  showBanner Boolean @default(false)
-  bannerText String @default("")
+  createdAt      DateTime  @default(now())
+  showBanner     Boolean   @default(false)
+  bannerText     String    @default("")
+  // Store build (studio builder), Dec 11
+  appliesTo      String    @default("ORDER") // ORDER | PRODUCTS | CATEGORIES
+  productIds     String    @default("") // comma list
+  categories     String    @default("") // comma list
+  buyQty         Int       @default(0) // buy X ...
+  getQty         Int       @default(0) // ... get Y
+  getPercent     Int       @default(100) // ... at this percent off
+  collectionIds  String    @default("") // comma list, empty = every gallery
+  priceSheetIds  String    @default("") // comma list, empty = every price sheet
+  startsAt       DateTime?
+  perClientLimit Int?
 
   @@unique([userId, code])
 }
@@ -1257,13 +1277,13 @@ model GiftCard {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  code          String
-  initialCents  Int
-  balanceCents  Int
-  active        Boolean @default(true)
-  recipient     String  @default("")
+  code         String
+  initialCents Int
+  balanceCents Int
+  active       Boolean @default(true)
+  recipient    String  @default("")
 
-  createdAt DateTime @default(now())
+  createdAt DateTime  @default(now())
   kind      String    @default("GIFT") // GIFT (store, sessions, invoices) | PRINT_CREDIT (prints only)
   expiresAt DateTime?
 
@@ -1282,8 +1302,8 @@ model Order {
   // NEW | PROCESSING | SHIPPED | COMPLETED | CANCELLED
   status String @default("NEW")
 
-  customerName  String @default("")
-  customerEmail String @default("")
+  customerName    String @default("")
+  customerEmail   String @default("")
   shippingAddress String @default("")
 
   subtotalCents Int @default(0)
@@ -1293,12 +1313,12 @@ model Order {
   giftCardCents Int @default(0) // amount covered by gift card
   totalCents    Int @default(0) // amount charged to the mock payment method
 
-  couponCode    String @default("")
-  giftCardCode  String @default("")
-  paymentMethod String @default("card") // mock
+  couponCode      String @default("")
+  giftCardCode    String @default("")
+  paymentMethod   String @default("card") // mock
   // SELF | LAB | MIXED | DIGITAL
-  fulfillment   String @default("SELF")
-  notes         String @default("")
+  fulfillment     String @default("SELF")
+  notes           String @default("")
   // Phase 5B store
   paymentStatus   String @default("PAID") // PAID | AWAITING_PAYMENT (offline) | REFUNDED
   shippingMethod  String @default("")
@@ -1309,18 +1329,21 @@ model Order {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  items     OrderItem[]
-  labOrders LabOrder[]
-  labCostCents Int @default(0)
-  feeCents Int @default(0)
-  commissionCents Int @default(0)
-  payoutCents Int @default(0)
+  items           OrderItem[]
+  labOrders       LabOrder[]
+  labCostCents    Int         @default(0)
+  feeCents        Int         @default(0)
+  commissionCents Int         @default(0)
+  payoutCents     Int         @default(0)
   // payments worker: processor trail for card, wallet and PayPal payments
   processor       String      @default("") // "" | stripe | paypal
   stripeSessionId String      @default("")
   paymentRef      String      @default("") // Stripe payment intent or PayPal capture id
   refundedCents   Int         @default(0)
   paidAt          DateTime?
+  // Store build (studio builder), Dec 11
+  delivery        String      @default("SHIP") // SHIP | PICKUP
+  atCost          Boolean     @default(false) // photographer's own order at lab cost
 }
 
 // Phase 5A — lab fulfillment pipeline: one complete lab order payload per
@@ -1331,18 +1354,20 @@ model LabOrder {
   order   Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   // QUEUED | SENT | IN_PRODUCTION | SHIPPED | DELIVERED | REPRINT_REQUESTED
-  status    String  @default("QUEUED")
-  lab       String  @default("WHCC")
-  payload   String  @default("{}") // complete lab order payload JSON
-  isReprint Boolean @default(false)
-  sentAt    DateTime?
-  response  String  @default("") // lab endpoint response or error, verbatim
-  trackingNumber String @default("") // Phase 5B
-  carrier        String @default("")
-  labReference   String @default("") // the lab's own order id when it returns one
+  status         String    @default("QUEUED")
+  lab            String    @default("WHCC")
+  payload        String    @default("{}") // complete lab order payload JSON
+  isReprint      Boolean   @default(false)
+  sentAt         DateTime?
+  response       String    @default("") // lab endpoint response or error, verbatim
+  trackingNumber String    @default("") // Phase 5B
+  carrier        String    @default("")
+  labReference   String    @default("") // the lab's own order id when it returns one
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  // Store build (studio builder), Dec 11
+  holdUntil DateTime? // order delay: sent after this time
 }
 
 model OrderItem {
@@ -1362,10 +1387,15 @@ model OrderItem {
   qty         Int    @default(1)
   unitCents   Int    @default(0)
 
-  frameName   String @default("") // Phase 5B: chosen frame option (included in unitCents)
+  frameName       String    @default("") // Phase 5B: chosen frame option (included in unitCents)
   // digital fulfillment: expiring 7-day download link
   downloadToken   String?   @unique
   downloadExpires DateTime?
+  // Store build (studio builder), Dec 11
+  photoIds        String    @default("") // comma list for multi-photo products
+  design          String    @default("") // JSON: card text and template, album choices
+  renderUrl       String    @default("") // finished print file sent to the lab
+  colorCorrect    Boolean   @default(false)
 }
 
 // ---------------------------------------------------------------------------
@@ -1421,12 +1451,12 @@ model Automation {
   userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  name    String
+  name       String
   // INVOICE_UNPAID | GALLERY_NO_FAVORITES | CONTRACT_UNSIGNED | GALLERY_EXPIRING
-  trigger String
-  conditions String @default("[]") // JSON [{ field, op, value }]
-  actions    String @default("[]") // JSON [{ type, templateKey? }]
-  steps      String @default("[]") // Phase 5B: JSON [{ delayDays, actions }] follow up steps after the first
+  trigger    String
+  conditions String  @default("[]") // JSON [{ field, op, value }]
+  actions    String  @default("[]") // JSON [{ type, templateKey? }]
+  steps      String  @default("[]") // Phase 5B: JSON [{ delayDays, actions }] follow up steps after the first
   active     Boolean @default(true)
 
   createdAt DateTime @default(now())
@@ -1440,12 +1470,12 @@ model AutomationRun {
   automationId String
   automation   Automation @relation(fields: [automationId], references: [id], onDelete: Cascade)
 
-  targetKey  String // dedup key, e.g. invoice:<id>
-  step       Int    @default(0) // Phase 5B: sequence step index (0 = the first actions)
+  targetKey   String // dedup key, e.g. invoice:<id>
+  step        Int    @default(0) // Phase 5B: sequence step index (0 = the first actions)
   targetLabel String @default("")
   // OK | SKIPPED | ERROR
-  status String @default("OK")
-  detail String @default("")
+  status      String @default("OK")
+  detail      String @default("")
 
   createdAt DateTime @default(now())
 }
@@ -1505,15 +1535,15 @@ model Notification {
 
 // Phase 5B — per viewer access groups (vendors, second shooters, family) with their own download rights per set
 model AccessGroup {
-  id           String     @id @default(cuid())
-  collectionId String
-  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
-  name         String
-  code         String // access code the viewer enters
-  canDownload  Boolean    @default(true)
-  downloadSizes String    @default("web2048") // csv subset the group may download
-  setIds       String     @default("") // csv of sets the group may see and download; empty = all non exclusive sets
-  createdAt    DateTime   @default(now())
+  id            String     @id @default(cuid())
+  collectionId  String
+  collection    Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  name          String
+  code          String // access code the viewer enters
+  canDownload   Boolean    @default(true)
+  downloadSizes String     @default("web2048") // csv subset the group may download
+  setIds        String     @default("") // csv of sets the group may see and download; empty = all non exclusive sets
+  createdAt     DateTime   @default(now())
 }
 
 // ==== Phase 5B studio ====
@@ -1568,23 +1598,23 @@ model PaymentLink {
 }
 
 model StudioPayment {
-  id          String   @id @default(cuid())
-  userId      String
+  id            String   @id @default(cuid())
+  userId        String
   // INVOICE | BOOKING | PAYMENT_LINK
-  source      String
-  sourceId    String   @default("")
-  label       String   @default("")
-  payerName   String   @default("")
-  payerEmail  String   @default("")
-  amountCents Int
-  tipCents    Int      @default(0)
-  method      String   @default("card")
-  createdAt   DateTime @default(now())
-  status String @default("SUCCEEDED")
-  feeCents Int @default(0)
-  refundedCents Int @default(0)
-  processor String @default("")
-  processorRef String @default("")
+  source        String
+  sourceId      String   @default("")
+  label         String   @default("")
+  payerName     String   @default("")
+  payerEmail    String   @default("")
+  amountCents   Int
+  tipCents      Int      @default(0)
+  method        String   @default("card")
+  createdAt     DateTime @default(now())
+  status        String   @default("SUCCEEDED")
+  feeCents      Int      @default(0)
+  refundedCents Int      @default(0)
+  processor     String   @default("")
+  processorRef  String   @default("")
 
   @@index([userId])
 }
@@ -1607,17 +1637,21 @@ model SiteMedia {
 // ==== Phase 5B store ====
 // Named shipping methods with their own rates, usable on self fulfilled and lab sheets.
 model ShippingMethod {
-  id           String   @id @default(cuid())
-  userId       String
-  name         String
-  speed        String   @default("") // e.g. 3-5 business days
-  appliesTo    String   @default("ALL") // SELF | LAB | ALL
-  baseCents    Int      @default(0)
-  perItemCents Int      @default(0) // added per physical unit after the first
-  freeOverCents Int     @default(0) // 0 = never free
-  active       Boolean  @default(true)
-  order        Int      @default(0)
-  createdAt    DateTime @default(now())
+  id            String   @id @default(cuid())
+  userId        String
+  name          String
+  speed         String   @default("") // e.g. 3-5 business days
+  appliesTo     String   @default("ALL") // SELF | LAB | ALL
+  baseCents     Int      @default(0)
+  perItemCents  Int      @default(0) // added per physical unit after the first
+  freeOverCents Int      @default(0) // 0 = never free
+  active        Boolean  @default(true)
+  order         Int      @default(0)
+  createdAt     DateTime @default(now())
+  // Store build (studio builder), Dec 11
+  kind          String   @default("SHIP") // SHIP | PICKUP
+  countries     String   @default("") // comma list of country codes, empty = everywhere
+  pickupDetails String   @default("") // where and when to collect (PICKUP)
 
   @@index([userId])
 }
@@ -1665,16 +1699,16 @@ model LabOrderEvent {
 
 // A per client install of a collection's mobile app (own link, greeting, manifest).
 model MobileAppClient {
-  id          String   @id @default(cuid())
-  userId      String
-  appId       String
-  contactId   String   @default("")
-  clientName  String
-  clientEmail String   @default("")
-  greeting    String   @default("")
-  slug        String   @unique
+  id           String    @id @default(cuid())
+  userId       String
+  appId        String
+  contactId    String    @default("")
+  clientName   String
+  clientEmail  String    @default("")
+  greeting     String    @default("")
+  slug         String    @unique
   lastOpenedAt DateTime?
-  createdAt   DateTime @default(now())
+  createdAt    DateTime  @default(now())
 
   @@index([userId])
   @@index([appId])
@@ -1732,6 +1766,8 @@ model AlbumDesign {
   status      String   @default("DRAFT")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+  // Store build (studio builder), Dec 11
+  optionsJson String   @default("{}") // size, paper, cover, corners chosen
 
   @@index([userId])
 }
@@ -1808,18 +1844,18 @@ model CourseAccess {
 // platform owner's support inbox inside the app (/support-inbox); replies go
 // out by email from that inbox, no external chat service.
 model SupportMessage {
-  id         String    @id @default(cuid())
-  userId     String // the account that wrote in
-  fromName   String    @default("")
-  fromEmail  String
-  topic      String    @default("GENERAL") // GENERAL | GALLERY | WEBSITE | STUDIO | STORE | BILLING | BUG
-  body       String
-  page       String    @default("") // dashboard path the message was sent from
-  status     String    @default("OPEN") // OPEN | ANSWERED | CLOSED
-  reply      String    @default("")
-  replyNote  String    @default("") // honest delivery note for the reply email
-  repliedAt  DateTime?
-  createdAt  DateTime  @default(now())
+  id        String    @id @default(cuid())
+  userId    String // the account that wrote in
+  fromName  String    @default("")
+  fromEmail String
+  topic     String    @default("GENERAL") // GENERAL | GALLERY | WEBSITE | STUDIO | STORE | BILLING | BUG
+  body      String
+  page      String    @default("") // dashboard path the message was sent from
+  status    String    @default("OPEN") // OPEN | ANSWERED | CLOSED
+  reply     String    @default("")
+  replyNote String    @default("") // honest delivery note for the reply email
+  repliedAt DateTime?
+  createdAt DateTime  @default(now())
 
   @@index([status, createdAt])
 }
