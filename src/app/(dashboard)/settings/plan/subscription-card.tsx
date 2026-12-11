@@ -101,6 +101,15 @@ export function SubscriptionCard({
     router.refresh();
   }
 
+  async function openPortal() {
+    try {
+      const json = await post({ action: "portal" });
+      if (json.url) window.location.href = json.url as string;
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "Something went wrong");
+    }
+  }
+
   async function simple(action: string, extra: Record<string, unknown> = {}) {
     await post({ action, ...extra });
     router.refresh();
@@ -110,14 +119,15 @@ export function SubscriptionCard({
     <div className="card p-5">
       <h2 className="font-medium">Subscription</h2>
       {!stripeConnected && (
-        <p className="text-sm text-neutral-500 mt-1">
-          No payment processor is connected. Plan changes apply immediately without billing.
+        <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 mt-2" role="status">
+          Payments not connected yet. You can look at the plan and its price, but subscribing is switched off until
+          card payments are set up. Nothing will be charged.
         </p>
       )}
       {stripeConnected && (
         <p className="text-sm text-neutral-500 mt-1">
-          Stripe is connected: new subscriptions are paid through Stripe Checkout, and plan changes are prorated
-          by Stripe.
+          You pay by card on a secure Stripe page. Switching between monthly and yearly is prorated, so you only
+          pay the difference.
         </p>
       )}
 
@@ -162,6 +172,11 @@ export function SubscriptionCard({
               Undo cancellation
             </button>
           )}
+          {stripeConnected && billing.processor === "stripe" && (
+            <button className="btn-secondary mt-3 sm:ml-2 min-h-[44px]" disabled={busy} onClick={openPortal}>
+              Manage card and invoices
+            </button>
+          )}
           {active && (
             <p className="text-xs text-neutral-500 mt-2">
               Cancellation policy: no refunds. Paid plans stay active until the end of the paid period, then the
@@ -177,13 +192,13 @@ export function SubscriptionCard({
               {(["monthly", "annual"] as Cycle[]).map((c) => (
                 <button
                   key={c}
-                  className={`px-2.5 py-1 text-xs ${cycle === c ? "bg-neutral-900 text-white" : "bg-white"}`}
+                  className={`px-3 min-h-[44px] text-xs ${cycle === c ? "bg-neutral-900 text-white" : "bg-white"}`}
                   onClick={() => {
                     setCycle(c);
                     setPreview(null);
                   }}
                 >
-                  {c === "monthly" ? "Monthly" : "Annual"}
+                  {c === "monthly" ? "Monthly" : "Yearly"}
                 </button>
               ))}
             </div>
@@ -220,7 +235,7 @@ export function SubscriptionCard({
             Price: <span className="font-medium">{money(selectedPrice)}</span> per {cycle === "annual" ? "year" : "month"}
           </p>
           {!preview && (
-            <button className="btn-primary mt-2" disabled={busy || (active && !changed)} onClick={review}>
+            <button className="btn-primary mt-2" disabled={busy || (active && !changed) || (!stripeConnected && !isFree(sel))} onClick={review}>
               {active ? "Review change" : "Subscribe"}
             </button>
           )}

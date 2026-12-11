@@ -48,7 +48,10 @@ export function AddOnsCard({
       setMsg("Add-ons updated.");
       router.refresh();
     } else {
-      setMsg("Could not update the add-on.");
+      const json = await res.json().catch(() => ({}));
+      setMsg(json.error || "Could not update the add-on.");
+      if (key === "extraVideoHours") setVideoHours(initial.extraVideoHours);
+      if (key === "extraCampaignBlocks") setCampaignBlocks(initial.extraCampaignBlocks);
     }
   }
 

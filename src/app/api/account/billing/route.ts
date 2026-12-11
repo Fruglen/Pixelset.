@@ -13,6 +13,7 @@ import {
   subscribeOrChange,
   TierSet,
   UnpaidChangeError,
+  billingPortalUrl,
 } from "@/lib/billing";
 import {
   GALLERY_TIERS,
@@ -65,11 +66,20 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ preview: previewChange(state, target, cycle) });
       }
       if (!stripeBillingConnected()) {
-        return NextResponse.json({ error: "Payments are not enabled on this server." }, { status: 503 });
+        return NextResponse.json({ error: "Payments not connected yet. Your plan has not changed and nothing was charged.", connected: false }, { status: 409 });
       }
-      const origin = req.nextUrl.origin;
+      const origin = process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin;
       const result = await subscribeOrChange(user.id, target, cycle, origin);
       return NextResponse.json({ ok: true, url: result.url, simulated: result.simulated ?? false });
+    }
+    if (action === "portal") {
+      // Stripe's own page for the card on file, invoices and receipts.
+      if (!stripeBillingConnected()) {
+        return NextResponse.json({ error: "Payments not connected yet.", connected: false }, { status: 409 });
+      }
+      const out = await billingPortalUrl(user.id, process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin);
+      if ("error" in out) return NextResponse.json({ error: out.error }, { status: 400 });
+      return NextResponse.json({ ok: true, url: out.url });
     }
     if (action === "cancel") {
       await cancelSubscription(user.id);

@@ -480,3 +480,91 @@ test("Tap to Pay prep: connection token, location and a card-present payment set
   assert.equal(ev.status, 200);
   await until(async () => (await db.invoice.findUniqueOrThrow({ where: { id: inv.id } })).status === "PAID", "the tap payment to settle");
 });
+
+// ---------------------------------------------------------------- Pixora plan
+
+test("plan: subscribe monthly, add-on, switch to yearly with proration, cancel at period end, ended (M01, P02-P05, P08, P09)", async () => {
+  const original = (await db.user.findUniqueOrThrow({ where: { id: userId } })).plan;
+  await db.user.update({ where: { id: userId }, data: { plan: JSON.stringify({ gallery: "free", website: "free", studio: "free" }) } });
+  const planOf = async () => JSON.parse((await db.user.findUniqueOrThrow({ where: { id: userId } })).plan);
+  try {
+    const start = await api("/api/account/billing");
+    assert.equal(start.status, 200, start.text);
+    assert.equal(start.json.stripeConnected, true);
+    assert.equal(start.json.priceCents, 0);
+
+    // Nothing can be bought as an add-on before there is a subscription.
+    const early = await api("/api/account/billing", "POST", { action: "addon", key: "extraVideoHours", value: 1 });
+    assert.equal(early.status, 403, early.text);
+
+    const sub = await api("/api/account/billing", "POST", { action: "subscribe", gallery: "ultimate", website: "pro", studio: "pro", cycle: "monthly" });
+    assert.equal(sub.status, 200, sub.text);
+    assert.match(sub.json.url, /cs_test_/);
+    assert.equal((await planOf()).gallery, "free", "the plan does not change before payment");
+    const s = fake.sessions.get(sessionIdOf(sub.json.url))!;
+    assert.equal(s.mode, "subscription");
+    assert.equal(s.amount_total, 1000, "$10 a month");
+    await fake.pay(s.id);
+    let plan = await until(async () => {
+      const p = await planOf();
+      return p.billing?.status === "ACTIVE" ? p : null;
+    }, "the plan to become active");
+    assert.equal(plan.gallery, "ultimate");
+    assert.equal(plan.billing.processor, "stripe");
+    assert.equal(plan.billing.cycle, "monthly");
+    const subId = plan.billing.stripeSubscriptionId as string;
+    assert.match(subId, /^sub_/);
+
+    const portal = await api("/api/account/billing", "POST", { action: "portal" });
+    assert.equal(portal.status, 200, portal.text);
+    assert.match(portal.json.url, /\/portal\//);
+
+    // P08: an add-on becomes a line item on the same subscription.
+    const addon = await api("/api/account/billing", "POST", { action: "addon", key: "extraVideoHours", value: 2 });
+    assert.equal(addon.status, 200, addon.text);
+    let items = fake.subscriptions.get(subId)!.items.data as any[];
+    assert.equal(items.length, 2);
+    assert.ok(items.some((it) => it.quantity === 2), "two extra video hours");
+    assert.equal((await planOf()).billing.addOns.extraVideoHours, 2);
+
+    // Monthly to yearly, prorated by Stripe.
+    const yearly = await api("/api/account/billing", "POST", { action: "subscribe", gallery: "ultimate", website: "pro", studio: "pro", cycle: "annual" });
+    assert.equal(yearly.status, 200, yearly.text);
+    assert.ok(!yearly.json.url, "no new checkout for a change");
+    const change = fake.calls.filter((c) => c.method === "POST" && c.path === `subscriptions/${subId}`).pop()!;
+    assert.equal(change.params.proration_behavior, "create_prorations");
+    items = fake.subscriptions.get(subId)!.items.data as any[];
+    assert.ok(items.every((it) => it.price.recurring.interval === "year"));
+    assert.equal(items.find((it) => it.price.metadata?.pixora === "plan" || /_plan_/.test(it.price.lookup_key || "")).price.unit_amount, 12000);
+    assert.equal((await planOf()).billing.cycle, "annual");
+
+    // A renewal keeps the plan active; a failed renewal tells the photographer.
+    await fake.renew(subId);
+    await fake.renew(subId, false);
+    plan = await until(async () => {
+      const p = await planOf();
+      return p.billing.history.some((h: any) => h.type === "PAYMENT_FAILED") ? p : null;
+    }, "the failed payment note");
+    assert.equal(plan.billing.status, "ACTIVE");
+
+    // Cancel at period end: still active until Stripe ends it.
+    const cancel = await api("/api/account/billing", "POST", { action: "cancel" });
+    assert.equal(cancel.status, 200, cancel.text);
+    assert.equal(fake.subscriptions.get(subId)!.cancel_at_period_end, true);
+    plan = await planOf();
+    assert.equal(plan.billing.status, "ACTIVE");
+    assert.equal(plan.billing.cancelAtPeriodEnd, true);
+    assert.equal(plan.gallery, "ultimate", "paid features stay until the period ends");
+
+    await fake.endSubscription(subId);
+    plan = await until(async () => {
+      const p = await planOf();
+      return p.billing.status === "CLOSED" ? p : null;
+    }, "the plan to end");
+    assert.equal(plan.gallery, "free");
+    assert.equal(plan.website, "free");
+    assert.equal(plan.studio, "free");
+  } finally {
+    await db.user.update({ where: { id: userId }, data: { plan: original } });
+  }
+});
