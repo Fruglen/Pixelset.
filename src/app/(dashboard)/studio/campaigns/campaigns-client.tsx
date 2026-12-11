@@ -219,9 +219,11 @@ export default function CampaignsClient({
           <div className="h-2 rounded-full bg-neutral-100 mt-2 overflow-hidden">
             <div className="h-full bg-brand-500" style={{ width: `${pct}%` }} />
           </div>
-          {allowance.limit === 0 ? (
-            <p className="text-xs text-neutral-500 mt-2">Your gallery plan does not include campaign sends. Upgrade or add a campaign block in Settings, Plan.</p>
-          ) : null}
+          {allowance.remaining === 0 ? (
+            <p className="text-xs text-red-600 mt-2" data-testid="campaign-cap">You have used all {allowance.limit.toLocaleString("en-US")} campaign emails for this month. Sending is paused until the 1st, or add 5,000 more a month in <a className="underline" href="/settings/plan">Settings &gt; Plan</a>.</p>
+          ) : (
+            <p className="text-xs text-neutral-500 mt-2">The count starts again on the 1st of each month.</p>
+          )}
         </div>
         <div className="text-xs text-neutral-500 max-w-xs">
           Email: {connected ? "Connected (Resend), campaigns are delivered." : "Not connected. Sends are recorded in the log as logged only, no email leaves the app."}

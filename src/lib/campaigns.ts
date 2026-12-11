@@ -224,7 +224,10 @@ export async function sendCampaign(userId: string, campaignId: string, opts: { s
     return {
       ok: false,
       status: 402,
-      error: `Over your campaign allowance: your plan includes ${allowance.limit.toLocaleString("en-US")} campaign sends a month, ${allowance.used.toLocaleString("en-US")} are used and ${allowance.remaining.toLocaleString("en-US")} remain, but this campaign needs ${recipients.length.toLocaleString("en-US")}. Nothing was sent. Add an extra campaign block in Settings, Plan, or narrow the recipients.`,
+      error:
+        allowance.remaining === 0
+          ? `You have reached this month's limit of ${allowance.limit.toLocaleString("en-US")} campaign emails. Nothing was sent. The count starts again on the 1st, or you can add 5,000 more sends a month in Settings > Plan.`
+          : `This campaign would go to ${recipients.length.toLocaleString("en-US")} people, but you have ${allowance.remaining.toLocaleString("en-US")} of your ${allowance.limit.toLocaleString("en-US")} campaign emails left this month (${allowance.used.toLocaleString("en-US")} used). Nothing was sent. Send to fewer people, wait for the 1st, or add 5,000 more sends a month in Settings > Plan.`,
       allowance: { limit: allowance.limit, used: allowance.used, remaining: allowance.remaining },
     };
   }

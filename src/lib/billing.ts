@@ -147,7 +147,8 @@ export async function getBillingState(userId: string): Promise<PlanState | null>
 // ---------------------------------------------------------------------------
 
 type StripeObj = Record<string, unknown>;
-type PlanItemKind = "plan" | "video" | "campaigns";
+type PlanItemKind = "plan" | "video" | "campaigns" | "storage";
+type PaidAddOns = { extraVideoHours: number; extraCampaignBlocks: number; extraStorageBlocks?: number };
 
 const PLAN_PRODUCT_ID = "pixora_plan";
 
@@ -160,14 +161,17 @@ export function planItemUnitCents(kind: PlanItemKind, cycle: "monthly" | "annual
   const months = cycle === "annual" ? 12 : 1;
   if (kind === "plan") return planSetPriceCents(PAID_TIERS, cycle);
   if (kind === "video") return ADD_ON_PRICES.videoHour * months;
+  if (kind === "storage") return ADD_ON_PRICES.storageBlock * months;
   return ADD_ON_PRICES.campaignBlock * months;
 }
 
 /** The Stripe line items a subscription should carry: the plan, plus paid add-ons with quantities. */
-export function subscriptionLines(addOns: { extraVideoHours: number; extraCampaignBlocks: number }, cycle: "monthly" | "annual") {
+export function subscriptionLines(addOns: PaidAddOns, cycle: "monthly" | "annual") {
   const lines: { kind: PlanItemKind; quantity: number; unitCents: number }[] = [{ kind: "plan", quantity: 1, unitCents: planItemUnitCents("plan", cycle) }];
   if (addOns.extraVideoHours > 0) lines.push({ kind: "video", quantity: addOns.extraVideoHours, unitCents: planItemUnitCents("video", cycle) });
   if (addOns.extraCampaignBlocks > 0) lines.push({ kind: "campaigns", quantity: addOns.extraCampaignBlocks, unitCents: planItemUnitCents("campaigns", cycle) });
+  const storage = addOns.extraStorageBlocks ?? 0;
+  if (storage > 0) lines.push({ kind: "storage", quantity: storage, unitCents: planItemUnitCents("storage", cycle) });
   return lines;
 }
 
@@ -205,7 +209,7 @@ async function stripePriceId(kind: PlanItemKind, cycle: "monthly" | "annual"): P
 function itemKind(item: StripeObj): PlanItemKind | "" {
   const price = (item.price ?? {}) as { metadata?: Record<string, string>; lookup_key?: string };
   const k = price.metadata?.pixora || (price.lookup_key || "").split("_")[1] || "";
-  return k === "plan" || k === "video" || k === "campaigns" ? k : "";
+  return k === "plan" || k === "video" || k === "campaigns" || k === "storage" ? k : "";
 }
 
 /** Copy what Stripe says about a subscription into the local plan state. Returns true when anything changed. */
@@ -233,6 +237,7 @@ export function applyStripeSubscription(state: PlanState, sub: StripeObj): boole
     b.stripeSubscriptionId = "";
     b.addOns.extraVideoHours = 0;
     b.addOns.extraCampaignBlocks = 0;
+    b.addOns.extraStorageBlocks = 0;
   } else if (status === "active" || status === "trialing" || status === "past_due") {
     state.gallery = PAID_TIERS.gallery;
     state.website = PAID_TIERS.website;
@@ -243,6 +248,7 @@ export function applyStripeSubscription(state: PlanState, sub: StripeObj): boole
     b.pending = null;
     let video = 0;
     let campaigns = 0;
+    let storage = 0;
     for (const it of items) {
       const kind = itemKind(it);
       const qty = typeof it.quantity === "number" ? it.quantity : 1;
@@ -250,10 +256,12 @@ export function applyStripeSubscription(state: PlanState, sub: StripeObj): boole
       if (kind === "plan" && recurring?.interval) b.cycle = recurring.interval === "year" ? "annual" : "monthly";
       if (kind === "video") video = qty;
       if (kind === "campaigns") campaigns = qty;
+      if (kind === "storage") storage = qty;
     }
     if (items.some((it) => itemKind(it) !== "")) {
       b.addOns.extraVideoHours = video;
       b.addOns.extraCampaignBlocks = campaigns;
+      b.addOns.extraStorageBlocks = storage;
     }
   }
   return before !== JSON.stringify({ g: state.gallery, w: state.website, s: state.studio, b: { ...b, history: [] } });
@@ -337,7 +345,7 @@ export async function billingPortalUrl(userId: string, origin: string): Promise<
 }
 
 /** Bring a live subscription's line items in line with the wanted cycle and add-ons, with proration. */
-async function updateStripeItems(state: PlanState, cycle: "monthly" | "annual", addOns: { extraVideoHours: number; extraCampaignBlocks: number }) {
+async function updateStripeItems(state: PlanState, cycle: "monthly" | "annual", addOns: PaidAddOns) {
   const b = state.billing;
   const sub = await stripeRequest(`subscriptions/${b.stripeSubscriptionId}`, {}, { method: "GET" });
   const current = (((sub.items as { data?: StripeObj[] } | undefined)?.data ?? []) as StripeObj[]).map((it) => ({ id: String(it.id), kind: itemKind(it) }));
@@ -574,13 +582,26 @@ export async function setAutoRenew(userId: string, value: boolean): Promise<Plan
 
 export async function setAddOn(
   userId: string,
-  key: "editor" | "extraVideoHours" | "extraCampaignBlocks",
+  key: "editor" | "extraVideoHours" | "extraCampaignBlocks" | "extraStorageBlocks",
   value: boolean | number,
 ): Promise<PlanState> {
   const state = await getBillingState(userId);
   if (!state) throw new Error("Account not found");
   const b = state.billing;
   const before = addOnsMonthlyCents(b);
+  if (key === "extraStorageBlocks") {
+    const blocks = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
+    // Never let someone remove storage they are using: the files would be over the limit.
+    if (blocks < (b.addOns.extraStorageBlocks ?? 0)) {
+      const { storageUsage, storageLimitBytes, formatStorage } = await import("./storage-meter");
+      const usage = await storageUsage(userId);
+      const newLimit = storageLimitBytes({ ...state, billing: { ...b, addOns: { ...b.addOns, extraStorageBlocks: blocks } } });
+      if (usage.usedBytes > newLimit) {
+        throw new UnpaidChangeError(`You are using ${formatStorage(usage.usedBytes)}, which is more than the ${formatStorage(newLimit)} you would have left. Free up space in Storage first, then remove the extra storage.`);
+      }
+    }
+    b.addOns.extraStorageBlocks = blocks;
+  }
   if (key === "editor") b.addOns.editor = value === true;
   if (key === "extraVideoHours") b.addOns.extraVideoHours = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
   if (key === "extraCampaignBlocks") b.addOns.extraCampaignBlocks = Math.max(0, Math.min(100, Math.round(Number(value) || 0)));
@@ -588,10 +609,11 @@ export async function setAddOn(
   const viaStripe = key !== "editor" && stripeBillingConnected() && b.status === "ACTIVE" && b.processor === "stripe" && !!b.stripeSubscriptionId;
   if (viaStripe) {
     // Paid add-ons are line items on the Stripe subscription; Stripe prorates the change.
-    const wanted = { extraVideoHours: b.addOns.extraVideoHours, extraCampaignBlocks: b.addOns.extraCampaignBlocks };
+    const wanted = { extraVideoHours: b.addOns.extraVideoHours, extraCampaignBlocks: b.addOns.extraCampaignBlocks, extraStorageBlocks: b.addOns.extraStorageBlocks ?? 0 };
     await updateStripeItems(state, b.cycle, wanted);
     b.addOns.extraVideoHours = wanted.extraVideoHours;
     b.addOns.extraCampaignBlocks = wanted.extraCampaignBlocks;
+    b.addOns.extraStorageBlocks = wanted.extraStorageBlocks;
   } else if (after > before && !planSwitchAllowed()) {
     // Adding needs a paid route; removing is always fine.
     throw new UnpaidChangeError(
@@ -607,6 +629,8 @@ export async function setAddOn(
       ? b.addOns.editor
         ? "Photo Editor add-on activated"
         : "Photo Editor add-on removed"
+      : key === "extraStorageBlocks"
+        ? `Extra storage set to ${b.addOns.extraStorageBlocks ?? 0} TB on top of your plan`
       : key === "extraVideoHours"
         ? `Extra video add-on set to ${b.addOns.extraVideoHours} hour${b.addOns.extraVideoHours === 1 ? "" : "s"} a month`
         : `Extra email campaigns add-on set to ${b.addOns.extraCampaignBlocks} block${b.addOns.extraCampaignBlocks === 1 ? "" : "s"} (5,000 sends each) a month`;

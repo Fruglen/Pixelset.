@@ -103,7 +103,7 @@ export async function POST(req: NextRequest) {
     }
     if (action === "addon") {
       const key = body.key;
-      if (key !== "editor" && key !== "extraVideoHours" && key !== "extraCampaignBlocks") {
+      if (key !== "editor" && key !== "extraVideoHours" && key !== "extraCampaignBlocks" && key !== "extraStorageBlocks") {
         return NextResponse.json({ error: "Unknown add-on" }, { status: 400 });
       }
       await setAddOn(user.id, key, (body.value as boolean | number) ?? false);
