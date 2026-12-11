@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 type Design = {
+  spec?: string;
   id: string;
   title: string;
   clientName: string;
@@ -154,6 +155,7 @@ export default function AlbumsClient({
                 <p className="text-xs text-neutral-500">
                   {d.clientName || d.clientEmail || "No client yet"} · updated {d.updatedAt}
                 </p>
+                {d.spec ? <p className="text-xs text-neutral-600 mt-0.5">{d.spec}</p> : null}
               </div>
               <span className={`text-xs px-2 py-1 rounded-full ${STATUS_STYLE[d.status] ?? STATUS_STYLE.DRAFT}`}>
                 {STATUS_LABEL[d.status] ?? d.status}

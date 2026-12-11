@@ -2,12 +2,30 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-type Cover = { material: string; color: string; debossText: string; photoUrl: string };
+type Cover = { material: string; color: string; debossText: string; photoUrl: string; size: string; paper: string; corners: string };
 type Slot = { photoUrl: string; caption: string };
 type Spread = { layout: string; slots: Slot[] };
 type Photo = { id: string; url: string; filename: string };
 
 const MATERIALS = ["Linen", "Leather", "Velvet", "Photo cover"];
+// Store build (S15): the book itself. Sizes come from the album product when
+// the studio linked one, so the client can only choose what is on sale.
+const DEFAULT_SIZES = ["8×8", "10×10", "12×12", "11×14"];
+const PAPERS: { name: string; note: string }[] = [
+  { name: "Lustre", note: "Soft sheen, hides fingerprints" },
+  { name: "Matte", note: "No glare, gentle colours" },
+  { name: "Fine art", note: "Textured cotton, richest blacks" },
+  { name: "Glossy", note: "Bright and punchy" },
+];
+const CORNERS = ["Square", "Rounded"];
+const MIN_SPREADS = 10;
+const MAX_SPREADS = 40;
+/** Width divided by height of one page, read from a size such as "11×14". */
+function pageRatio(size: string): number {
+  const m = /(\d+(?:\.\d+)?)\s*[x×]\s*(\d+(?:\.\d+)?)/i.exec(size);
+  if (!m) return 0.8;
+  return Math.min(1.6, Math.max(0.6, Number(m[1]) / Number(m[2])));
+}
 const COLORS: { name: string; hex: string }[] = [
   { name: "Ivory", hex: "#f5f0e6" },
   { name: "Charcoal", hex: "#2f2f33" },
@@ -25,7 +43,7 @@ const LAYOUTS: { id: string; label: string; slots: number }[] = [
   { id: "QUAD", label: "Four photos", slots: 4 },
 ];
 
-const emptyCover: Cover = { material: "Linen", color: "Ivory", debossText: "", photoUrl: "" };
+const emptyCover: Cover = { material: "Linen", color: "Ivory", debossText: "", photoUrl: "", size: "", paper: "Lustre", corners: "Square" };
 
 export default function AlbumDesigner({ token }: { token: string }) {
   const [loading, setLoading] = useState(true);
@@ -37,6 +55,7 @@ export default function AlbumDesigner({ token }: { token: string }) {
   const [cover, setCover] = useState<Cover>(emptyCover);
   const [pages, setPages] = useState<Spread[]>([]);
   const [photos, setPhotos] = useState<Photo[]>([]);
+  const [sizes, setSizes] = useState<string[]>(DEFAULT_SIZES);
   const [picking, setPicking] = useState<{ spread: number; slot: number } | "cover" | null>(null);
   const [saveNote, setSaveNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -55,7 +74,10 @@ export default function AlbumDesigner({ token }: { token: string }) {
       setTitle(json.design.title);
       setStatus(json.design.status);
       setEditable(json.design.editable);
-      setCover({ ...emptyCover, ...(json.design.cover ?? {}) });
+      const offered: string[] = Array.isArray(json.sizes) && json.sizes.length ? json.sizes : DEFAULT_SIZES;
+      setSizes(offered);
+      const saved = { ...emptyCover, ...(json.design.cover ?? {}) };
+      setCover({ ...saved, size: offered.includes(saved.size) ? saved.size : offered[0] });
       setPages(Array.isArray(json.design.pages) ? json.design.pages : []);
       setPhotos(json.photos ?? []);
       setStudioName(json.studioName ?? "");
@@ -169,8 +191,9 @@ export default function AlbumDesigner({ token }: { token: string }) {
         <section className="card p-5 space-y-4">
           <h2 className="font-display text-lg">Cover</h2>
           <div
-            className="mx-auto w-64 h-80 rounded-md shadow-md flex flex-col items-center justify-center gap-3 p-4 text-center"
-            style={{ backgroundColor: coverColor.hex }}
+            className={`mx-auto w-64 max-w-full shadow-md flex flex-col items-center justify-center gap-3 p-4 text-center overflow-hidden ${cover.corners === "Rounded" ? "rounded-3xl" : "rounded-sm"}`}
+            style={{ backgroundColor: coverColor.hex, aspectRatio: String(pageRatio(cover.size)) }}
+            data-testid="album-cover"
           >
             {cover.material === "Photo cover" && cover.photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -188,6 +211,36 @@ export default function AlbumDesigner({ token }: { token: string }) {
               </>
             )}
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label className="label" htmlFor="album-size">Size</label>
+              <select id="album-size" className="input min-h-[44px]" value={cover.size} onChange={(e) => setCover({ ...cover, size: e.target.value })}>
+                {sizes.map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="label" htmlFor="album-paper">Paper</label>
+              <select id="album-paper" className="input min-h-[44px]" value={cover.paper} onChange={(e) => setCover({ ...cover, paper: e.target.value })}>
+                {PAPERS.map((m) => (
+                  <option key={m.name}>{m.name}</option>
+                ))}
+              </select>
+              <p className="text-xs text-neutral-500 mt-1">{PAPERS.find((m) => m.name === cover.paper)?.note}</p>
+            </div>
+            <div>
+              <label className="label" htmlFor="album-corners">Corners</label>
+              <select id="album-corners" className="input min-h-[44px]" value={cover.corners} onChange={(e) => setCover({ ...cover, corners: e.target.value })}>
+                {CORNERS.map((m) => (
+                  <option key={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <p className="text-xs text-neutral-500">
+            {pages.length} {pages.length === 1 ? "spread" : "spreads"} so far. Albums are bound with {MIN_SPREADS} to {MAX_SPREADS} spreads.
+          </p>
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
               <label className="label">Material</label>

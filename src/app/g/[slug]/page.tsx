@@ -341,6 +341,8 @@ export default async function GalleryPage({
               })
             : undefined,
       })),
+      // Store build (S08, S52): photos chosen for product previews, and the studio's public shop page.
+      showcase: ((await db.storeShowcase.findUnique({ where: { collectionId: collection.id } }))?.photoIds ?? "").split(",").filter(Boolean),
       storeOpen: storeProfile.storeOpen,
       closedMessage: storeProfile.closedMessage,
       currency: storeProfile.currency,

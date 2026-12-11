@@ -214,6 +214,9 @@ export async function createStripeCheckout(opts: {
   metadata: Record<string, string>;
   stripeAccount?: string; // connected account for direct charges
   customerEmail?: string;
+  // Store commission kept by the platform. Only possible on a direct charge
+  // to a connected account, so it is ignored without stripeAccount.
+  applicationFeeCents?: number;
 }): Promise<{ url: string; id: string } | { error: string }> {
   const currency = (opts.currency || "usd").toLowerCase();
   const lines = (opts.lines && opts.lines.length ? opts.lines : [{ name: opts.description, amountCents: opts.amountCents ?? 0 }]).filter(
@@ -234,7 +237,11 @@ export async function createStripeCheckout(opts: {
           price_data: { currency, unit_amount: l.amountCents, product_data: { name: (l.name || "Payment").slice(0, 120) } },
         })),
         metadata: opts.metadata,
-        payment_intent_data: { metadata: opts.metadata, description: opts.description.slice(0, 200) },
+        payment_intent_data: {
+          metadata: opts.metadata,
+          description: opts.description.slice(0, 200),
+          ...(opts.stripeAccount && opts.applicationFeeCents && opts.applicationFeeCents > 0 ? { application_fee_amount: Math.min(Math.round(opts.applicationFeeCents), total - 1) } : {}),
+        },
         customer_email: opts.customerEmail || undefined,
       },
       { stripeAccount: opts.stripeAccount }

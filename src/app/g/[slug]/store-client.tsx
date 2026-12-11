@@ -7,7 +7,7 @@ import { galleryT } from "@/lib/gallery-i18n";
 import type { StoreKey } from "@/lib/gallery-i18n-store";
 import { storeExtraT } from "@/lib/gallery-i18n-extra";
 import { layoutsForProduct, needsDesign, type DesignData } from "@/lib/store-layouts";
-import { AddressFields, DesignDialog, RoomMockup, emptyShipTo, mockupScene, type ShipToForm } from "./store-extras";
+import { AddressFields, DesignDialog, RoomMockup, ShopDialog, emptyShipTo, mockupScene, type ShipToForm } from "./store-extras";
 
 type T = ReturnType<typeof galleryT>;
 
@@ -27,7 +27,7 @@ export type StoreData = {
     mockupScene?: string;
   }[];
   storefrontUrl?: string; // store build (S52): the photographer's public store page
-  showcase?: string[]; // store build (S08): photo urls the photographer chose for product previews
+  showcase?: string[]; // store build (S08): ids of the photos the photographer chose for product previews
   storeOpen?: boolean;
   closedMessage?: string;
   currency?: string;
@@ -92,6 +92,8 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
   const storageKey = `pxl_cart_${slug}`;
   const [cart, setCart] = useState<CartLine[]>([]);
   const [buyPhoto, setBuyPhoto] = useState<GalleryPhoto | null>(null);
+  const [buyProductId, setBuyProductId] = useState<string | null>(null);
+  const [shop, setShop] = useState<{ category: string } | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [toast, setToast] = useState(false);
@@ -116,6 +118,20 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Arriving from the website's print store (?shop=1) opens the shop straight away.
+  useEffect(() => {
+    if (!store || store.storeOpen === false || photos.length === 0) return;
+    try {
+      const q = new URLSearchParams(window.location.search);
+      if (q.get("shop") === "1") {
+        setShop({ category: "" });
+        q.delete("shop");
+        window.history.replaceState(null, "", `${window.location.pathname}${q.toString() ? `?${q}` : ""}`);
+      }
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photos.length > 0]);
+
   const persist = useCallback(
     (next: CartLine[]) => {
       setCart(next);
@@ -137,17 +153,40 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
     </div>
   ) : store ? (
     <>
+      {shop && !buyPhoto && (
+        <ShopDialog
+          lang={tr.lang}
+          products={store.products.map((p) => ({ id: p.id, name: p.name, category: p.category, mockupScene: p.mockupScene, sizeName: p.variants[0]?.name ?? "", price: priceLabel(tr, p) }))}
+          photos={photos.filter((ph) => !ph.isPrivate && ph.mediaType !== "VIDEO").map((ph) => ({ id: ph.id, url: ph.url, filename: ph.filename, portrait: (ph.height ?? 0) > (ph.width ?? 0) }))}
+          showcase={store.showcase ?? []}
+          startCategory={shop.category}
+          onClose={() => setShop(null)}
+          onPick={(photoId, productId) => {
+            const ph = photos.find((x) => x.id === photoId);
+            if (!ph) return;
+            setBuyProductId(productId);
+            setBuyPhoto(ph);
+          }}
+        />
+      )}
       {buyPhoto && (
         <BuyDialog
+          key={`${buyPhoto.id}:${buyProductId ?? ""}`}
           tr={tr}
           store={store}
           photo={buyPhoto}
           photos={photos}
+          startProductId={buyProductId}
           cartSubtotal={cartSubtotal}
           cartCount={cartCount}
-          onClose={() => setBuyPhoto(null)}
+          onClose={() => {
+            setBuyPhoto(null);
+            setBuyProductId(null);
+          }}
           onViewCart={() => {
             setBuyPhoto(null);
+            setBuyProductId(null);
+            setShop(null);
             setCartOpen(true);
           }}
           onAdd={(line) => {
@@ -220,7 +259,12 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
   return {
     enabled: !!store && !closed && store.products.length > 0,
     cartCount,
-    buy: (photo: GalleryPhoto) => setBuyPhoto(photo),
+    buy: (photo: GalleryPhoto) => {
+      setBuyProductId(null);
+      setBuyPhoto(photo);
+    },
+    /** Open the shop: every product shown with this gallery's own photos. */
+    shop: (category = "") => setShop({ category }),
     openCart: () => setCartOpen(true),
     element,
   };
@@ -255,6 +299,7 @@ function BuyDialog({
   store,
   photo,
   photos,
+  startProductId = null,
   cartSubtotal,
   cartCount,
   onClose,
@@ -265,6 +310,7 @@ function BuyDialog({
   store: StoreData;
   photo: GalleryPhoto;
   photos: GalleryPhoto[];
+  startProductId?: string | null;
   cartSubtotal: number;
   cartCount: number;
   onClose: () => void;
@@ -277,12 +323,13 @@ function BuyDialog({
     () => TAB_ORDER.filter((tab) => store.products.some((prod) => tabForProduct(prod) === tab)),
     [store.products]
   );
-  const [activeTab, setActiveTab] = useState<StoreTab>(() => tabForProduct(store.products[0]) ?? "PRINTS");
+  const startProduct = startProductId ? store.products.find((p) => p.id === startProductId) : undefined;
+  const [activeTab, setActiveTab] = useState<StoreTab>(() => tabForProduct(startProduct ?? store.products[0]) ?? "PRINTS");
   const tabProducts = store.products.filter((prod) => tabForProduct(prod) === activeTab);
 
-  const [productId, setProductId] = useState<string | null>(null);
+  const [productId, setProductId] = useState<string | null>(startProduct?.id ?? null);
   const product = productId ? store.products.find((p) => p.id === productId) ?? null : null;
-  const [variantId, setVariantId] = useState("");
+  const [variantId, setVariantId] = useState(startProduct?.variants[0]?.id ?? "");
   const variant = product?.variants.find((v) => v.id === variantId) ?? product?.variants[0];
   const [qty, setQty] = useState(1);
   const [frameName, setFrameName] = useState("");

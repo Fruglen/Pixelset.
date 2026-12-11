@@ -343,6 +343,7 @@ export function RoomMockup({
   scene,
   lang = "en",
   className = "",
+  hideNote = false,
 }: {
   photoUrl: string;
   portrait: boolean;
@@ -352,6 +353,7 @@ export function RoomMockup({
   scene: "sofa" | "shelf" | "table";
   lang?: string;
   className?: string;
+  hideNote?: boolean;
 }) {
   const x = storeExtraT(lang);
   const size = inches(sizeName) ?? { w: 8, h: 10 };
@@ -432,7 +434,118 @@ export function RoomMockup({
           </>
         )}
       </svg>
-      <figcaption className="text-[11px] text-neutral-500 mt-1">{note}</figcaption>
+      {!hideNote && <figcaption className="text-[11px] text-neutral-500 mt-1">{note}</figcaption>}
     </figure>
+  );
+}
+
+// ---------------------------------------------------------------- shop with personalised previews (S08)
+
+interface ShopProduct {
+  id: string;
+  name: string;
+  category: string;
+  mockupScene?: string;
+  sizeName: string;
+  price: string;
+}
+interface ShopPhoto {
+  id: string;
+  url: string;
+  filename: string;
+  portrait: boolean;
+}
+
+/**
+ * Every product in the store, each shown as the finished item with one of
+ * this gallery's own photos. The client can try any photo on any product
+ * with one tap, then carry on to sizes and the cart.
+ */
+export function ShopDialog({
+  lang,
+  products,
+  photos,
+  showcase,
+  startCategory = "",
+  onPick,
+  onClose,
+}: {
+  lang: string;
+  products: ShopProduct[];
+  photos: ShopPhoto[];
+  showcase: string[];
+  startCategory?: string;
+  onPick: (photoId: string, productId: string) => void;
+  onClose: () => void;
+}) {
+  const x = storeExtraT(lang);
+  // The photographer's chosen photos first, then the rest of the gallery.
+  const ordered = useMemo(() => {
+    const chosen = showcase.map((id) => photos.find((p) => p.id === id)).filter((p): p is ShopPhoto => !!p);
+    return [...chosen, ...photos.filter((p) => !showcase.includes(p.id))];
+  }, [photos, showcase]);
+  const [photoId, setPhotoId] = useState(ordered[0]?.id ?? "");
+  const [touched, setTouched] = useState(false);
+  const list = useMemo(() => {
+    const first = products.filter((p) => p.category === startCategory);
+    return [...first, ...products.filter((p) => p.category !== startCategory)];
+  }, [products, startCategory]);
+  const strip = ordered.slice(0, 40);
+  if (ordered.length === 0) return null;
+  return (
+    <div className="fixed inset-0 z-[70] bg-black/50 flex items-end sm:items-center justify-center sm:p-4" onClick={onClose} data-testid="shop-dialog">
+      <div className="bg-white text-ink w-full max-w-4xl max-h-[92vh] rounded-t-xl sm:rounded-lg flex flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between px-4 pt-3">
+          <h3 className="font-display text-lg">{x("shopTitle")}</h3>
+          <button onClick={onClose} aria-label={x("close")} className="h-11 w-11 -mr-2 flex items-center justify-center text-2xl leading-none text-neutral-500">
+            ×
+          </button>
+        </div>
+        <p className="px-4 text-sm text-neutral-600">{x("shopIntro")}</p>
+        <div className="px-4 py-3 flex gap-2 overflow-x-auto border-b border-neutral-100" aria-label={x("photos")}>
+          {strip.map((p) => (
+            <button
+              key={p.id}
+              onClick={() => {
+                setPhotoId(p.id);
+                setTouched(true);
+              }}
+              aria-pressed={p.id === photoId && touched}
+              aria-label={p.filename}
+              className={`shrink-0 h-14 w-14 rounded overflow-hidden border-2 ${touched && p.id === photoId ? "border-neutral-900" : "border-transparent"}`}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={p.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+            </button>
+          ))}
+        </div>
+        <div className="overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {list.map((prod, i) => {
+            // Until the client picks a photo, each product shows a different one.
+            const shown = touched ? ordered.find((p) => p.id === photoId) ?? ordered[0] : ordered[i % ordered.length];
+            const scene = mockupScene(prod.category, prod.sizeName, prod.mockupScene);
+            return (
+              <button
+                key={prod.id}
+                onClick={() => onPick(shown.id, prod.id)}
+                className="text-left rounded-lg border border-neutral-200 overflow-hidden hover:border-neutral-400 focus-visible:outline focus-visible:outline-2"
+                data-testid="shop-product"
+              >
+                {scene === "none" ? (
+                  <div className="aspect-[800/520] bg-neutral-100 flex items-center justify-center">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={shown.url} alt="" className="max-h-full max-w-full object-contain shadow" loading="lazy" />
+                  </div>
+                ) : (
+                  <RoomMockup photoUrl={shown.url} portrait={shown.portrait} category={prod.category} sizeName={prod.sizeName} scene={scene} lang={lang} hideNote />
+                )}
+                <span className="block px-3 pt-2 text-sm font-medium">{prod.name}</span>
+                <span className="block px-3 pb-3 text-sm text-neutral-600">{prod.price}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
 }

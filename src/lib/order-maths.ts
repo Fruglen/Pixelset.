@@ -22,6 +22,8 @@ export async function settleOrderMaths(orderId: string) {
     include: { items: true },
   });
   if (!order) return null;
+  // Store build (S25): the studio's own at-cost order has no commission, fee or payout.
+  if (order.atCost) return order;
 
   const productIds = Array.from(
     new Set(order.items.map((i) => i.productId).filter((x): x is string => !!x)),

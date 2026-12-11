@@ -60,6 +60,10 @@ export async function GET(_req: NextRequest, { params }: { params: { token: stri
       updatedAt: design.updatedAt.toISOString(),
     },
     photos,
+    // Store build (S15): the sizes on sale for the linked album product.
+    sizes: design.productId
+      ? (await db.productVariant.findMany({ where: { productId: design.productId, product: { priceSheet: { userId: design.userId } } }, orderBy: { order: "asc" }, select: { name: true } })).map((v) => v.name)
+      : [],
     studioName: studio?.businessName || studio?.name || "",
   });
 }

@@ -44,8 +44,35 @@ export default async function OrdersPage({ searchParams }: { searchParams: { sta
 
   const statuses = ["NEW", "PROCESSING", "SHIPPED", "COMPLETED", "CANCELLED"];
 
+  // Store commission (Free plan only): what was already taken out of card
+  // payments, and what is still owed on orders paid another way.
+  const paidWithCommission = await db.order.findMany({
+    where: { userId: user.id, paymentStatus: "PAID", status: { not: "CANCELLED" }, commissionCents: { gt: 0 } },
+    select: { commissionCents: true, platformFeeCents: true },
+  });
+  const commissionKept = paidWithCommission.reduce((s, o) => s + o.platformFeeCents, 0);
+  const commissionOwed = paidWithCommission.reduce((s, o) => s + Math.max(0, o.commissionCents - o.platformFeeCents), 0);
+
   return (
     <div>
+      {paidWithCommission.length > 0 && (
+        <div className="card p-4 mb-4 text-sm">
+          <p className="font-medium text-neutral-900">Store commission on the Free plan</p>
+          <p className="text-neutral-600 mt-1">
+            {fmtMoney(commissionKept)} was taken out of card payments automatically, so there is nothing for you to send.
+            {commissionOwed > 0 ? ` ${fmtMoney(commissionOwed)} is still owed on orders your clients paid another way.` : ""} Each order shows its own
+            amount.
+          </p>
+          <Link href="/settings/plan" className="inline-flex items-center min-h-[44px] text-sm font-medium underline">
+            Keep 100% of your sales on a paid plan
+          </Link>
+        </div>
+      )}
+      <div className="mb-3">
+        <Link href="/store/at-cost" className="btn-secondary inline-flex items-center min-h-[44px]">
+          Order prints for yourself at cost
+        </Link>
+      </div>
       <form action="/store/orders" method="get" className="mb-3 max-w-sm">
         {filter && <input type="hidden" name="status" value={filter} />}
         <input
@@ -95,7 +122,10 @@ export default async function OrdersPage({ searchParams }: { searchParams: { sta
           {orders.map((o) => (
             <Link key={o.id} href={`/store/orders/${o.id}`} className="flex items-center gap-x-4 gap-y-1 flex-wrap sm:flex-nowrap px-4 py-3 hover:bg-neutral-50">
               <div className="w-20 shrink-0">
-                <p className="text-sm font-medium">{o.number}</p>
+                <p className="text-sm font-medium">
+                  {o.number}
+                  {o.atCost ? <span className="ml-2 text-[11px] font-normal px-1.5 py-0.5 rounded-full bg-neutral-100 text-neutral-700">At cost</span> : null}
+                </p>
               </div>
               <div className="flex-1 min-w-[12rem]">
                 <p className="text-sm truncate">

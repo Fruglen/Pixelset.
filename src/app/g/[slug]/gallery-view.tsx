@@ -957,7 +957,8 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                       className="block w-full px-3 py-1.5 text-sm text-neutral-800 hover:bg-neutral-100 text-left"
                       onClick={() => {
                         setStoreMenuOpen(false);
-                        document.getElementById("grid")?.scrollIntoView({ behavior: "smooth" });
+                        // Store build (S08): the shop shows each product with this gallery's own photos.
+                        storeApi.shop(cat);
                       }}
                     >
                       {cat.charAt(0) + cat.slice(1).toLowerCase().replace(/_/g, " ")}
