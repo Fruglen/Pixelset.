@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { SidebarFrame } from "./sidebar-frame";
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { NotificationBell } from "@/components/notification-bell";
 import {
   ChevronDownIcon,
@@ -116,6 +117,43 @@ function ProductSwitcherWebsite() {
   );
 }
 
+// Publishes the draft (same action as the bar on the website pages). Greyed
+// out when the live site already matches the draft. Turning the site online
+// or offline stays in Settings.
+function HeaderPublishButton({ hasChanges }: { hasChanges: boolean }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const canPublish = hasChanges;
+  async function publish() {
+    setBusy(true);
+    setError("");
+    const res = await fetch("/api/website/publish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "publish" }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) return setError(data.error ?? "Could not publish. Try again.");
+    router.refresh();
+  }
+  return (
+    <span className="flex items-center gap-2">
+      {error ? <span role="alert" className="hidden sm:inline text-xs text-red-600">{error}</span> : null}
+      <button
+        type="button"
+        className="btn-primary text-sm px-4 py-2 disabled:opacity-50"
+        disabled={busy || !canPublish}
+        onClick={publish}
+        title={canPublish ? "Publish your changes" : "Your live site matches your edits"}
+      >
+        {busy ? "Publishing…" : canPublish ? "Publish" : "Up to date"}
+      </button>
+    </span>
+  );
+}
+
 export function WebsiteShell({
   children,
   name,
@@ -141,7 +179,7 @@ export function WebsiteShell({
     return (
       <div className="min-h-screen bg-white">
         <header className="border-b border-neutral-200 bg-white sticky top-0 z-20">
-          <div className="max-w-6xl mx-auto px-6 py-4 flex items-center gap-4">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center gap-3 sm:gap-4">
             <ProductSwitcherWebsite />
             <div className="flex-1" />
             <button className="text-neutral-400 hover:text-neutral-600 transition-colors" title="Help">
@@ -153,7 +191,7 @@ export function WebsiteShell({
             </div>
           </div>
         </header>
-        <main className="max-w-6xl mx-auto p-6">
+        <main className="max-w-6xl mx-auto p-4 sm:p-6">
           {children}
         </main>
       </div>
@@ -162,9 +200,12 @@ export function WebsiteShell({
 
   // Builder chrome: sidebar + canvas
   return (
-    <div className="min-h-screen bg-neutral-50 flex">
-      {/* Builder sidebar */}
-      <aside className="w-64 border-r border-neutral-200 bg-white flex flex-col shrink-0 sticky top-0 h-screen">
+    <SidebarFrame
+      label="Website"
+      sidebarClassName="w-64"
+      background="bg-neutral-50"
+      sidebar={
+        <>
         {/* Sidebar header */}
         <div className="px-4 py-4 flex items-center gap-3 border-b border-neutral-100">
           <ProductSwitcherWebsite />
@@ -224,12 +265,12 @@ export function WebsiteShell({
             </a>
           </div>
         )}
-      </aside>
-
-      {/* Main area */}
-      <div className="flex-1 min-w-0 flex flex-col">
+        </>
+      }
+    >
+      <div className="min-w-0 flex flex-col min-h-screen">
         {/* Top bar with Publish button */}
-        <header className="h-14 border-b border-neutral-200 bg-white flex items-center px-6 gap-4 sticky top-0 z-10">
+        <header className="h-14 border-b border-neutral-200 bg-white flex items-center px-4 md:px-6 gap-3 md:gap-4 sticky top-14 md:top-0 z-20">
           <div className="flex-1">
             <span className={`text-sm ${published ? "text-emerald-600" : "text-amber-600"}`}>
               {published ? "Published" : "Offline"}
@@ -245,16 +286,14 @@ export function WebsiteShell({
           <div className="h-8 w-8 rounded-full bg-neutral-200 text-neutral-600 text-sm font-medium flex items-center justify-center">
             {initial}
           </div>
-          <button className="btn-primary text-sm px-4 py-2">
-            Publish
-          </button>
+          <HeaderPublishButton hasChanges={hasChanges} />
         </header>
 
         {/* Content */}
-        <main className="flex-1 p-6">
+        <main className="flex-1 p-4 sm:p-6">
           {children}
         </main>
       </div>
-    </div>
+    </SidebarFrame>
   );
 }

@@ -542,7 +542,7 @@ export default function SettingsClient({
           ))}
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="label">Grid style</label>
             <select className="input" value={c.gridStyle} onChange={(e) => set("gridStyle", e.target.value)}>

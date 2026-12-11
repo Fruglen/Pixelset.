@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SidebarFrame } from "./sidebar-frame";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { NotificationBell } from "@/components/notification-bell";
@@ -188,9 +189,12 @@ export function GalleryShell({
   const storagePercent = Math.min(100, Math.round((storageUsed / storageLimit) * 100));
 
   return (
-    <div className="min-h-screen bg-white flex">
-      {/* Sidebar */}
-      <aside className="w-72 border-r border-neutral-200 bg-white flex flex-col shrink-0 sticky top-0 h-screen">
+    <SidebarFrame
+      label="Client Gallery"
+      sidebarClassName="w-72"
+      background="bg-white"
+      sidebar={
+        <>
         {/* Sidebar header */}
         <div className="px-5 py-4 flex items-center gap-3">
           <ProductSwitcherGallery />
@@ -288,14 +292,14 @@ export function GalleryShell({
             </Link>
           </div>
         </div>
-      </aside>
-
-      {/* Main content */}
-      <main className="flex-1 min-w-0">
-        <div className="p-8 max-w-6xl">
+        </>
+      }
+    >
+      <main className="min-w-0">
+        <div className="p-4 sm:p-6 md:p-8 max-w-6xl">
           {children}
         </div>
       </main>
-    </div>
+    </SidebarFrame>
   );
 }

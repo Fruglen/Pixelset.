@@ -83,7 +83,7 @@ function DomainCard({ initialDomain, info }: { initialDomain: string; info: Doma
           {state.note ? <p className="text-xs text-neutral-600">{state.note}</p> : null}
           <div>
             <p className="text-xs font-medium mb-1">Add these records at your domain registrar:</p>
-            <table className="w-full text-xs border border-neutral-200">
+            <div className="overflow-x-auto"><table className="w-full text-xs border border-neutral-200">
               <thead className="bg-neutral-50 text-neutral-500"><tr><th className="text-left p-2">Type</th><th className="text-left p-2">Name</th><th className="text-left p-2">Value</th></tr></thead>
               <tbody>
                 {state.apex ? (
@@ -93,7 +93,7 @@ function DomainCard({ initialDomain, info }: { initialDomain: string; info: Doma
                 )}
                 <tr className="border-t border-neutral-100"><td className="p-2">TXT</td><td className="p-2 font-mono">_pixora</td><td className="p-2 font-mono break-all">pixora-verify={state.token}</td></tr>
               </tbody>
-            </table>
+            </table></div>
             <p className="text-xs text-neutral-400 mt-2">
               Either record proves the domain is yours. Once verified, visitors to {domain || "your domain"} get your site directly. HTTPS certificates are issued automatically by the hosting layer in front of Pixora (on demand TLS), so the padlock appears a minute after the domain goes live.
             </p>

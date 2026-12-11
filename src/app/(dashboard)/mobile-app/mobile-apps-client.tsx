@@ -71,7 +71,7 @@ export default function MobileAppsClient({
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-4 mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-y-3 gap-4 mb-6">
         <h1 className="text-2xl font-display">Mobile Gallery Apps</h1>
         <button className="btn-primary shrink-0" onClick={() => setCreating(true)} disabled={atLimit}>
           + Create New

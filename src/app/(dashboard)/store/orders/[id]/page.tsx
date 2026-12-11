@@ -123,7 +123,7 @@ export default async function OrderDetailPage({ params }: { params: { id: string
         </div>
       </div>
 
-      <div className="card overflow-hidden">
+      <div className="card overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wide text-neutral-400 border-b border-neutral-100">

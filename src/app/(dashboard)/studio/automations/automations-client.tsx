@@ -318,7 +318,7 @@ export default function AutomationsClient({
                   {a.runs.length === 0 ? (
                     <p className="text-xs text-neutral-400">No runs yet, the conditions haven&rsquo;t matched anything.</p>
                   ) : (
-                    <table className="w-full text-xs">
+                    <div className="overflow-x-auto"><table className="w-full text-xs">
                       <thead>
                         <tr className="text-left text-neutral-400 uppercase tracking-wide">
                           <th className="py-1 font-medium">Target</th>
@@ -339,7 +339,7 @@ export default function AutomationsClient({
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </table></div>
                   )}
                 </div>
               )}

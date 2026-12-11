@@ -47,7 +47,7 @@ export default async function StoreProductsPage({ searchParams }: { searchParams
       {shown.length === 0 ? (
         <p className="text-sm text-neutral-400">No products{filter ? " in this category" : " yet, open a price sheet and add prints, wall art, or digital downloads"}.</p>
       ) : (
-        <div className="card overflow-hidden">
+        <div className="card overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-neutral-400 border-b border-neutral-100">

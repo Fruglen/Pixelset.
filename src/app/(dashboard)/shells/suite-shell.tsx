@@ -83,8 +83,8 @@ export function SuiteTopBar({ name, businessName, initial }: { name: string; bus
   }
 
   return (
-    <header className="h-14 border-b border-neutral-200 bg-white flex items-center px-6 gap-4 sticky top-0 z-20">
-      <Link href="/dashboard" className="flex items-center gap-6 mr-4" aria-label="Home">
+    <header className="h-14 border-b border-neutral-200 bg-white flex items-center px-4 sm:px-6 gap-3 sm:gap-4 sticky top-0 z-20">
+      <Link href="/dashboard" className="flex items-center gap-6 mr-auto sm:mr-4" aria-label="Home">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={PIXORA_WORDMARK} alt="Pixora" className="h-5 w-auto tracking-widest" />
       </Link>
@@ -106,7 +106,7 @@ export function SuiteShell({ children, name, businessName }: { children: React.R
   return (
     <div className="min-h-screen bg-white">
       <SuiteTopBar name={name} businessName={businessName} initial={initial} />
-      <main className="p-6 md:p-10 max-w-6xl mx-auto">
+      <main className="p-4 sm:p-6 md:p-10 max-w-6xl mx-auto">
         {children}
       </main>
     </div>

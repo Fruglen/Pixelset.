@@ -329,7 +329,7 @@ export default function CampaignsClient({
                   </p>
                 ) : null}
                 {openLog === c.id ? (
-                  <table className="w-full text-sm mt-3" data-testid="campaign-send-log">
+                  <div className="overflow-x-auto"><table className="w-full text-sm mt-3" data-testid="campaign-send-log">
                     <thead>
                       <tr className="text-left text-xs text-neutral-500">
                         <th className="py-1 font-medium">Recipient</th>
@@ -348,7 +348,7 @@ export default function CampaignsClient({
                         </tr>
                       ))}
                     </tbody>
-                  </table>
+                  </table></div>
                 ) : null}
               </div>
             );

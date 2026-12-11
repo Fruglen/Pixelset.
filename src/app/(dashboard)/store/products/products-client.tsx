@@ -78,7 +78,7 @@ export default function ProductsClient({ sheets }: { sheets: Sheet[] }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-y-3">
         <h1 className="text-lg font-medium text-neutral-900">Price Sheets</h1>
         <button className="btn-primary" onClick={() => setCreating((v) => !v)}>
           + Add Price Sheet

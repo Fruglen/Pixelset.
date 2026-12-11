@@ -126,7 +126,7 @@ export default async function StudioHomePage() {
             View all
           </Link>
         </div>
-        <div className="grid grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
           <div>
             <p className="text-2xl font-medium text-neutral-900">{fmtMoney(totalReceived)}</p>
             <p className="text-sm text-neutral-500 mt-1">Received</p>

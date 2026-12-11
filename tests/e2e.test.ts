@@ -91,3 +91,38 @@ test("every page linked from the dashboard loads", async () => {
   assert.ok(seen.size > 50, `only reached ${seen.size} pages`);
   assert.deepEqual(broken, [], `broken pages: ${broken.join(", ")}`);
 });
+
+test("every dashboard area is closed to signed-out visitors", async () => {
+  for (const path of ["/collections", "/studio", "/studio/settings", "/store", "/website", "/settings", "/mobile-app"]) {
+    const res = await fetch(`${BASE}${path}`, { redirect: "manual" });
+    assert.ok([302, 303, 307, 308].includes(res.status), `${path} got ${res.status}`);
+  }
+});
+
+test("sidebar areas have a phone menu", async () => {
+  for (const path of ["/collections", "/studio", "/website"]) {
+    const html = await (await fetch(`${BASE}${path}`, { headers: { cookie } })).text();
+    assert.match(html, /aria-controls="dashboard-drawer"/, `${path} has the menu button`);
+    assert.match(html, /id="dashboard-drawer"/, `${path} has the drawer`);
+  }
+});
+
+test("website templates show Pixora's own names", async () => {
+  const html = await (await fetch(`${BASE}/website/design`, { headers: { cookie } })).text();
+  for (const name of ["Shutter", "Lumen", "Halide", "Golden Hour"]) assert.ok(html.includes(name), `${name} shown`);
+});
+
+test("gallery phone app loads and can be installed", async () => {
+  const page = await fetch(`${BASE}/app/emma-james`);
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.match(html, /<link rel="manifest" href="\/app\/emma-james\/manifest.webmanifest"/);
+  const manifest = await (await fetch(`${BASE}/app/emma-james/manifest.webmanifest`)).json();
+  assert.equal(manifest.display, "standalone");
+  for (const icon of manifest.icons) {
+    const res = await fetch(`${BASE}${icon.src}`);
+    assert.equal(res.status, 200, icon.src);
+    assert.equal(res.headers.get("content-type"), "image/png");
+  }
+  assert.equal((await fetch(`${BASE}/app/not-a-real-app`)).status, 404);
+});

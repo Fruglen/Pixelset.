@@ -175,7 +175,7 @@ export default function TeamClient({
 
       <div className="card p-5">
         <h2 className="font-medium mb-3">Permissions</h2>
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto"><table className="w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-neutral-400 uppercase tracking-wide">
               <th className="py-1.5 font-medium">Can…</th>
@@ -202,7 +202,7 @@ export default function TeamClient({
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </div>
 
     </div>

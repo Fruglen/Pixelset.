@@ -120,7 +120,7 @@ export function MobileShell({
   return (
     <div className="min-h-screen bg-white">
       <header className="border-b border-neutral-200 bg-white sticky top-0 z-20">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center gap-4">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center gap-3 sm:gap-4">
           <Link href="/dashboard" className="flex items-center mr-4" aria-label="Home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={PIXORA_WORDMARK} alt="Pixora" className="h-5 w-auto" />
@@ -135,12 +135,12 @@ export function MobileShell({
             {initial}
           </div>
         </div>
-        <div className="max-w-6xl mx-auto px-6">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6">
           <MobileTabs />
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto p-6">{children}</main>
+      <main className="max-w-6xl mx-auto p-4 sm:p-6">{children}</main>
     </div>
   );
 }

@@ -25,7 +25,7 @@ export default function CampaignListClient({ campaigns }: { campaigns: Campaign[
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-5">
+      <div className="flex flex-wrap items-center justify-between gap-y-3 mb-5">
         <h1 className="text-2xl font-semibold text-neutral-900">Email Campaigns</h1>
         <Link href={CREATE_HREF} className="btn-primary">
           + Create Campaign

@@ -89,7 +89,7 @@ export default function HomepageClient({ initial, logoUrl, collections }: { init
 
   return (
     <div className="-m-8 flex flex-col h-screen min-h-[640px]">
-      <div className="flex items-center justify-between gap-4 px-6 py-3 border-b border-neutral-200 bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-y-3 gap-4 px-6 py-3 border-b border-neutral-200 bg-white">
         <h1 className="text-lg font-semibold text-neutral-900">Homepage</h1>
         <div className="flex items-center gap-2">
           {msg && <span className={`text-sm ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</span>}

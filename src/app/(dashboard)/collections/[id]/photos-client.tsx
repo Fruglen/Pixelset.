@@ -1052,7 +1052,7 @@ export default function PhotosClient({
               No photos in this set yet. Drop files here to upload them into {set.name}.
             </div>
           ) : (
-            <div className="grid grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3">
               {set.photos.filter((p) => !starredOnly || p.starred).map((p) => (
                 <div key={p.id} className="group relative card overflow-hidden">
                   <div className="aspect-square bg-neutral-100">
