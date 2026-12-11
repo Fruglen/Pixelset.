@@ -14,6 +14,9 @@ export async function hardDeletePhoto(p: PhotoFiles) {
   await db.photo.delete({ where: { id: p.id } });
   if (!p.isExternal && isStoredUrl(p.url)) await deleteStored(p.url);
   if (p.posterUrl && isStoredUrl(p.posterUrl)) await deleteStored(p.posterUrl);
+  // Mobile fix 2026-12-10: durable preview renditions live under
+  // renditions/<photoId>/ in object storage; remove them with the photo.
+  await deletePrefix(`renditions/${p.id}/`).catch(() => undefined);
 }
 
 /** Soft-delete photos into Trash and clear any cover reference to them. */
@@ -38,6 +41,9 @@ export async function purgeExpiredPhotoTrash(userId: string) {
  *  same delete-forever path the Trash "Delete" button uses via
  *  DELETE /api/collections/[id]. */
 export async function hardDeleteCollection(collection: { id: string }) {
+  // Photo rows cascade with the collection; collect their ids first so the
+  // durable renditions (renditions/<photoId>/) can be removed as well.
+  const photoIds = (await db.photo.findMany({ where: { collectionId: collection.id }, select: { id: true } })).map((p) => p.id);
   await db.collection.delete({ where: { id: collection.id } });
   // Remove uploaded files for this collection (local disk and B2)
   try {
@@ -47,6 +53,7 @@ export async function hardDeleteCollection(collection: { id: string }) {
     });
   } catch {}
   await deletePrefix(`uploads/${collection.id}/`).catch(() => undefined);
+  for (const id of photoIds) await deletePrefix(`renditions/${id}/`).catch(() => undefined);
 }
 
 /** GLE-226: Remove this account's collections that have sat in Trash past

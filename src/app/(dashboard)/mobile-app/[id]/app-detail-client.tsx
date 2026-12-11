@@ -1,5 +1,6 @@
 "use client";
 
+import { ownerThumb } from "@/lib/utils";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -338,7 +339,7 @@ function PhotosTab({ app, photos }: { app: AppInfo; photos: Photo[] }) {
                 className={`relative aspect-square bg-neutral-100 rounded overflow-hidden ${on ? "ring-2 ring-brand-500" : curated ? "opacity-50" : ""}`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                <img src={ownerThumb(p)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                 {on && (
                   <span className="absolute top-1 right-1 min-w-[22px] h-[22px] px-1 rounded-full bg-brand-500 text-white text-[11px] font-medium flex items-center justify-center">
                     {pos + 1}
@@ -486,7 +487,7 @@ function DesignTab({
                   className={`aspect-square rounded overflow-hidden ${coverId === p.id ? "ring-2 ring-brand-500" : ""}`}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                  <img src={ownerThumb(p)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
                 </button>
               ))}
               {photos.length === 0 && <p className="col-span-5 text-xs text-neutral-500 p-2">Add photos to the gallery first.</p>}
@@ -606,14 +607,14 @@ function PhonePreview({ app, photos, brandName, design, accent }: { app: AppInfo
             <div className="columns-2 gap-1 px-1 pb-14">
               {grid.map((p, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={p.id} src={p.url} alt="" className={`w-full mb-1 object-cover ${i % 3 === 0 ? "aspect-[3/4]" : "aspect-square"}`} />
+                <img key={p.id} src={ownerThumb(p)} alt="" className={`w-full mb-1 object-cover ${i % 3 === 0 ? "aspect-[3/4]" : "aspect-square"}`} />
               ))}
             </div>
           ) : (
             <div className="space-y-1 px-1 pb-14">
               {grid.map((p) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={p.id} src={p.url} alt="" className="w-full aspect-[3/2] object-cover" />
+                <img key={p.id} src={ownerThumb(p)} alt="" className="w-full aspect-[3/2] object-cover" />
               ))}
             </div>
           )}

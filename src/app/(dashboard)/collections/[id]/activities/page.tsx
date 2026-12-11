@@ -154,7 +154,7 @@ export default async function ActivitiesTab({
       </nav>
 
       <div className="flex-1 min-w-0 max-w-3xl">
-        <div className="flex items-center justify-between mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
           <h2 className="text-lg font-semibold text-neutral-900">{active.label}</h2>
           {active.id === "download" ? (
             <div className="flex gap-2">

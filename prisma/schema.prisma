@@ -57,6 +57,7 @@ model User {
   notificationPrefs Json?
   createdAt     DateTime     @default(now())
   sessions      Session[]
+  passwordResetTokens PasswordResetToken[]
   collections   Collection[]
   folders       Folder[]
   presets       Preset[]
@@ -179,7 +180,9 @@ model Collection {
   pinUseCount     Int     @default(0)
   freeDownloadCap Int?
   // csv subset of: original,high3600,web2048,web1024,web640
-  downloadSizes   String  @default("original,high3600,web2048")
+  // Download fix 2026-12-10: new collections offer four tiers by default —
+  // Original / High (3600) / Medium (2048) / Web (1024).
+  downloadSizes   String  @default("original,high3600,web2048,web1024")
   allowSingle     Boolean @default(true)
   allowZip        Boolean @default(true)
   // Phase 5A — separate master switch for video downloads
@@ -1799,4 +1802,17 @@ model StripeEvent {
   type      String
   status    String   @default("DONE") // PROCESSING | DONE
   createdAt DateTime @default(now())
+}
+
+// Forgot-password flow: one-hour single-use reset tokens, sha256-hashed at rest.
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }

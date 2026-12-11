@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { DOWNLOAD_SIZES } from "@/lib/design";
 
 // Phase 5B platform: per viewer access groups. A vendor, a second shooter or
 // the family gets their own access code, sees only the sets chosen here, and
@@ -10,13 +11,9 @@ import { useEffect, useState } from "react";
 // `code` is empty unless just created or being replaced: stored codes are hashed.
 type Group = { id: string; name: string; code: string; hasCode: boolean; canDownload: boolean; downloadSizes: string; setIds: string };
 
-const SIZES = [
-  { id: "original", label: "Original" },
-  { id: "high3600", label: "High Resolution (3600px)" },
-  { id: "web2048", label: "Web Size (2048px)" },
-  { id: "web1024", label: "Web Size (1024px)" },
-  { id: "web640", label: "Web Size (640px)" },
-];
+// Download fix 2026-12-10: one source of truth for the size names (Original /
+// High / Medium / Web / Small), the same list the collection settings use.
+const SIZES = DOWNLOAD_SIZES.map((s) => ({ id: s.id, label: s.label }));
 
 export default function AccessGroupsSection({
   collectionId,

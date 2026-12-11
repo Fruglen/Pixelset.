@@ -25,6 +25,10 @@ export interface RenderOpts {
   px: number | null;
   watermark: WatermarkSettings | null; // set when this size must carry the watermark
   collectionWatermark: boolean;
+  // Download fix 2026-12-10: output format for resized image downloads.
+  // "jpg" (default), "png" or "webp". Originals are never re-encoded, and the
+  // watermark pipeline stays JPEG.
+  format?: "jpg" | "png" | "webp";
 }
 
 export async function renderDownload(photo: DownloadPhoto, o: RenderOpts): Promise<{ bytes: Buffer; name: string; type: string } | null> {
@@ -35,12 +39,25 @@ export async function renderDownload(photo: DownloadPhoto, o: RenderOpts): Promi
   if (o.px === null && !wm) return { bytes: raw, name: photo.filename, type: "" };
   try {
     let out: Buffer;
+    let ext = ".jpg";
+    let type = "image/jpeg";
     if (wm) out = await applyWatermark(raw, wm, o.px);
     else {
       const sharp = (await import("sharp")).default;
-      out = await sharp(raw).rotate().resize({ width: o.px!, height: o.px!, fit: "inside", withoutEnlargement: true }).jpeg({ quality: 90 }).toBuffer();
+      const pipeline = sharp(raw).rotate().resize({ width: o.px ?? undefined, height: o.px ?? undefined, fit: "inside", withoutEnlargement: true });
+      if (o.format === "png") {
+        out = await pipeline.png().toBuffer();
+        ext = ".png";
+        type = "image/png";
+      } else if (o.format === "webp") {
+        out = await pipeline.webp({ quality: 90 }).toBuffer();
+        ext = ".webp";
+        type = "image/webp";
+      } else {
+        out = await pipeline.jpeg({ quality: 90 }).toBuffer();
+      }
     }
-    return { bytes: out, name: photo.filename.replace(/(\.[a-z0-9]+)?$/i, ".jpg"), type: "image/jpeg" };
+    return { bytes: out, name: photo.filename.replace(/(\.[a-z0-9]+)?$/i, ext), type };
   } catch {
     return { bytes: raw, name: photo.filename, type: "" };
   }

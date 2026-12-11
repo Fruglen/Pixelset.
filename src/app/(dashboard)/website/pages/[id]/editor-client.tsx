@@ -1,6 +1,7 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element */
+import { ownerThumb } from "@/lib/utils";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -170,7 +171,7 @@ function MediaPicker({ kind, onPick, onClose }: { kind: MediaKind; onPick: (url:
             <div className="grid grid-cols-4 md:grid-cols-6 gap-2">
               {photos.map((p) => (
                 <button key={p.id} className="group relative" title={`${p.filename} · ${p.collection}`} onClick={() => onPick(p.url)}>
-                  <img src={p.url} alt={p.filename} className="w-full aspect-square object-cover rounded group-hover:opacity-75" />
+                  <img src={ownerThumb(p)} alt={p.filename} className="w-full aspect-square object-cover rounded group-hover:opacity-75" loading="lazy" decoding="async" />
                 </button>
               ))}
             </div>

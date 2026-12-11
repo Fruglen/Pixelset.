@@ -1,5 +1,6 @@
 "use client";
 
+import { ownerThumb } from "@/lib/utils";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AI_TOOLS } from "@/lib/ai-tools";
 import { useRouter } from "next/navigation";
@@ -580,7 +581,7 @@ export default function EditorClient({ collections, destinations = [], aiConnect
                 title={p.filename}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt={p.filename} className="w-full h-full object-cover" loading="lazy" />
+                <img src={ownerThumb(p)} alt={p.filename} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                 {p.raw ? (
                   <span className="absolute bottom-1 left-1 text-[9px] font-semibold tracking-wider bg-black/70 text-white px-1.5 py-0.5 rounded">RAW</span>
                 ) : null}

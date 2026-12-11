@@ -33,6 +33,8 @@ export async function GET(req: NextRequest, { params }: { params: { photoId: str
   const out = await watermarkedPreview({ id: photo.id, url: src, isExternal: photo.isExternal && photo.mediaType === "IMAGE" }, s, width, quality);
   if (!out) return NextResponse.json({ error: "Could not render the preview" }, { status: 502 });
   return new NextResponse(new Uint8Array(out), {
-    headers: { "Content-Type": "image/jpeg", "Cache-Control": isFullyPublicPhoto(photo) ? "private, max-age=600" : "private, no-store", "X-Preview-Width": String(width), "X-Preview-Quality": String(quality) },
+    // Mobile fix 2026-12-10: browser-private caching for gated photos too
+    // (no-store re-downloaded every watermark render on every visit).
+    headers: { "Content-Type": "image/jpeg", "Cache-Control": isFullyPublicPhoto(photo) ? "private, max-age=3600" : "private, max-age=1800", "X-Preview-Width": String(width), "X-Preview-Quality": String(quality) },
   });
 }

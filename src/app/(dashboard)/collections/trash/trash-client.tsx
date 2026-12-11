@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { formatDate } from "@/lib/utils";
+import { formatDate, ownerThumb } from "@/lib/utils";
 import { SectionTabs } from "../starred/starred-client";
 
 // GLE-203: Trash page — soft-deleted collections
@@ -101,7 +101,7 @@ export default function TrashClient({
                 <div key={p.id} className="bg-white border border-neutral-200 rounded overflow-hidden">
                   <div className="aspect-square bg-neutral-100">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.url} alt={p.filename} className="w-full h-full object-cover opacity-70" loading="lazy" />
+                    <img src={ownerThumb(p)} alt={p.filename} className="w-full h-full object-cover opacity-70" loading="lazy" decoding="async" />
                   </div>
                   <div className="p-2">
                     <p className="text-xs text-neutral-900 truncate">{p.filename}</p>
