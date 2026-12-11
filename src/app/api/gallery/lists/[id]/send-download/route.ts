@@ -23,10 +23,14 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (list.favorites.length === 0) {
     return NextResponse.json({ error: "This list is empty, there is nothing to send" }, { status: 400 });
   }
-  if (!list.clientEmail || !list.clientEmail.includes("@")) {
-    return NextResponse.json({ error: "This list has no client email to send the download to" }, { status: 400 });
-  }
   const body = await req.json().catch(() => ({}));
+  // G66: send to the list's client, or to anyone else (an album designer, a print lab, a vendor).
+  const custom = typeof body.email === "string" ? body.email.toLowerCase().trim() : "";
+  if (custom && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(custom)) return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
+  const recipient = custom || list.clientEmail;
+  if (!recipient || !recipient.includes("@")) {
+    return NextResponse.json({ error: "This list has no client email. Type the email address to send the download to." }, { status: 400 });
+  }
   const offered = list.collection.downloadSizes.split(",").filter(Boolean);
   const size = typeof body.size === "string" && offered.includes(body.size) ? body.size : offered[0] ?? "original";
 
@@ -34,7 +38,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     data: {
       collectionId: list.collectionId,
       token: randomBytes(16).toString("hex"),
-      email: list.clientEmail,
+      email: recipient,
       size,
       photoIds: list.favorites.map((f) => f.photoId).join(","),
       expiresAt: new Date(Date.now() + 7 * 24 * 3600 * 1000),
@@ -43,13 +47,13 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   await logActivity(
     list.collectionId,
     "DOWNLOAD_ALL",
-    `Favorite list "${list.name}" sent as a download to ${list.clientEmail} (${list.favorites.length} photos)`,
-    list.clientEmail
+    `Favorite list "${list.name}" sent as a download to ${recipient} (${list.favorites.length} photos)`,
+    recipient
   );
   // Build after responding; the server keeps running the job, and the client
   // email goes out from runDownloadJob when the ZIP is ready.
   setTimeout(() => {
     runDownloadJob(job.id).catch(() => {});
   }, 10);
-  return NextResponse.json({ ok: true, link: `/d/${job.token}`, email: list.clientEmail, count: list.favorites.length });
+  return NextResponse.json({ ok: true, link: `/d/${job.token}`, email: recipient, count: list.favorites.length });
 }

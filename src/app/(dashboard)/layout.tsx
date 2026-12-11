@@ -8,6 +8,7 @@ import { resolveDashLang } from "@/lib/dashboard-i18n";
 import { DashLangProvider } from "@/components/dash-lang";
 import { DashShellProvider } from "./shell-provider";
 import { draftStatus } from "@/lib/site-publish";
+import { storageUsage } from "@/lib/storage-meter";
 
 export const dynamic = "force-dynamic";
 
@@ -21,24 +22,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
   // Build pack 2026-11-20: dashboard language from the account locale (auto follows the browser)
   const lang = resolveDashLang(user.locale, headers().get("accept-language"));
 
-  // Calculate storage used for the gallery shell
-  const storageUsed = await db.photo
-    .aggregate({
-      where: { collection: { userId: user.id } },
-      _sum: { fileSize: true },
-    })
-    .then((r) => (r._sum.fileSize || 0) / (1024 * 1024 * 1024)); // Convert bytes to GB
-
-  // Plan quota (simulated tiers)
-  const PLAN_STORAGE: Record<string, number> = {
-    FREE: 3,
-    BASIC: 10,
-    PLUS: 100,
-    PRO: 1000,
-    ULTIMATE: 10000,
-    SUITE_ULTIMATE: 10000,
-  };
-  const storageLimit = PLAN_STORAGE[user.plan] ?? 3;
+  // Storage meter for the gallery shell: real usage against the plan's limit
+  // (one constant per plan in src/lib/pricing.ts, see src/lib/storage-meter.ts).
+  const usage = await storageUsage(user.id);
+  const storageUsed = usage.usedBytes / 1024 ** 3; // GB
+  const storageLimit = usage.limitBytes / 1024 ** 3; // GB
 
   // Studio unread count
   const website = await db.website.findUnique({ where: { userId: user.id } });

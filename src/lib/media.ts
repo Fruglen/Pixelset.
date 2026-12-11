@@ -162,3 +162,75 @@ export function formatDuration(sec: number | null | undefined): string {
   const s = Math.round(sec % 60);
   return `${m}:${String(s).padStart(2, "0")}`;
 }
+
+
+// ---------------------------------------------------------------------------
+// Gallery build 2026-12-11 (G11, G13)
+// ---------------------------------------------------------------------------
+
+/** Longest edge a plan may play and deliver: 1080p (1920) or 4K (4096). */
+export function planVideoLongEdge(video4k: boolean): number {
+  return video4k ? 4096 : 1920;
+}
+
+/**
+ * Transcode a video so its longest edge is at most `maxLongEdge`, as a
+ * browser-playable MP4 (H.264 + AAC, fast start). Never upscales.
+ */
+export async function transcodeToLongEdge(input: string, output: string, maxLongEdge: number): Promise<boolean> {
+  const m = Math.max(2, Math.round(maxLongEdge));
+  const scale = `scale='if(gte(iw,ih),min(${m},iw),-2)':'if(gte(iw,ih),-2,min(${m},ih))'`;
+  try {
+    await execFileAsync(
+      "ffmpeg",
+      ["-v", "error", "-i", input, "-vf", scale, "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p", "-c:a", "aac", "-movflags", "+faststart", "-y", output],
+      { timeout: 60 * 60 * 1000 }
+    );
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Grab a JPEG poster frame at a chosen second of the video. */
+export async function makeVideoPosterAt(videoPath: string, posterPath: string, second: number): Promise<boolean> {
+  const t = Math.max(0, Number.isFinite(second) ? second : 0);
+  try {
+    await execFileAsync("ffmpeg", ["-v", "error", "-ss", t.toFixed(2), "-i", videoPath, "-frames:v", "1", "-q:v", "3", "-y", posterPath], { timeout: 60000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Parse a YouTube or Vimeo link into an embeddable player URL. Null for anything else. */
+export function parseVideoEmbed(raw: string): { provider: "youtube" | "vimeo"; id: string; embedUrl: string; thumbUrl: string } | null {
+  let u: URL;
+  try {
+    u = new URL(raw.trim());
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+  const host = u.hostname.replace(/^www\.|^m\./, "").toLowerCase();
+  let id = "";
+  if (host === "youtu.be") id = u.pathname.slice(1).split("/")[0];
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    if (u.pathname === "/watch") id = u.searchParams.get("v") || "";
+    else {
+      const m = u.pathname.match(/^\/(?:embed|shorts|live)\/([^/?#]+)/);
+      if (m) id = m[1];
+    }
+  }
+  if (id) {
+    if (!/^[A-Za-z0-9_-]{6,20}$/.test(id)) return null;
+    return { provider: "youtube", id, embedUrl: `https://www.youtube-nocookie.com/embed/${id}?rel=0`, thumbUrl: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` };
+  }
+  if (host === "vimeo.com" || host === "player.vimeo.com") {
+    const m = u.pathname.match(/(?:^|\/)(\d{6,12})(?:\/([0-9a-f]{6,16}))?(?:$|\/)/);
+    if (!m) return null;
+    const h = m[2] || u.searchParams.get("h") || "";
+    return { provider: "vimeo", id: m[1], embedUrl: `https://player.vimeo.com/video/${m[1]}${h && /^[0-9a-f]+$/.test(h) ? `?h=${h}` : ""}`, thumbUrl: "" };
+  }
+  return null;
+}

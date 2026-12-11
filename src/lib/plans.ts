@@ -67,7 +67,7 @@ export interface BillingState {
     cycle: "monthly" | "annual";
     sessionId: string;
   } | null;
-  addOns: { editor: boolean; extraVideoHours: number; extraCampaignBlocks: number };
+  addOns: { editor: boolean; extraVideoHours: number; extraCampaignBlocks: number; /** extra storage blocks (gallery build): optional so older states still parse */ extraStorageBlocks?: number };
   /** Studio Manager Volume plan (researched $48/$64/$96 a month billed
    *  annually): unlocks IP whitelisting. Storage sizes are owner excluded. */
   volume: "" | "volume2" | "volume5" | "volume10";
@@ -129,6 +129,7 @@ export function parseBilling(v: unknown): BillingState {
       editor: add.editor === true,
       extraVideoHours: Math.max(0, Math.min(100, Number(add.extraVideoHours) || 0)),
       extraCampaignBlocks: Math.max(0, Math.min(100, Number(add.extraCampaignBlocks) || 0)),
+      extraStorageBlocks: Math.max(0, Math.min(100, Number(add.extraStorageBlocks) || 0)),
     },
     volume: b.volume === "volume2" || b.volume === "volume5" || b.volume === "volume10" ? b.volume : "",
     history: Array.isArray(b.history) ? (b.history as BillingHistoryEntry[]).slice(-60) : [],

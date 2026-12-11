@@ -10,10 +10,14 @@ import {
   probeVideoDuration,
   probeVideoSize,
   transcodeToMp4,
+  transcodeToLongEdge,
+  planVideoLongEdge,
   uploadLimitBytes,
   fileExt,
 } from "./media";
 import { GALLERY_LIMITS, effectiveGalleryLimits, planFor, videoHoursUsed } from "./plans";
+import { clampFileSize, kbFor, storageRefusal, storageUsage } from "./storage-meter";
+import { exifCaptureDate } from "./exif";
 import { b2Enabled, deleteKey, getBytes, getBytesRange, getToFile, headObject, presignGet, putFile, storedUrlFor } from "./storage";
 
 // Phase 5B: one upload pipeline for every entry point (dashboard multipart,
@@ -59,6 +63,10 @@ export async function precheckUpload(userId: string, name: string, mime: string,
       return `${name}: your ${caps.videoHours} hour video allowance is used up (${used.toFixed(2)} h stored)`;
     }
   }
+  // Gallery build 2026-12-11: storage metering. Every upload path calls this
+  // before bytes are kept, so one check covers plain, chunked, direct and API uploads.
+  const refusal = storageRefusal({ name, size, mediaType, usage: await storageUsage(userId) });
+  if (refusal) return refusal;
   return null;
 }
 
@@ -99,6 +107,8 @@ export async function ingestFile(opts: {
   let durationSec: number | null = null;
   let posterUrl = "";
   let sidecar = ""; // poster / RAW preview filename alongside `stored`
+  let capturedAt: Date | null = null;
+  let storedBytes = size;
 
   if (mediaType === "IMAGE") {
     try {
@@ -106,6 +116,7 @@ export async function ingestFile(opts: {
       const meta = await sharp(storedPath).metadata();
       width = meta.width ?? null;
       height = meta.height ?? null;
+      capturedAt = exifCaptureDate(meta.exif);
     } catch {}
   } else if (mediaType === "VIDEO") {
     if (fileExt(base) === "avi") {
@@ -124,15 +135,27 @@ export async function ingestFile(opts: {
     const plan = await planFor(userId);
     const caps = GALLERY_LIMITS[plan.gallery];
     const longEdge = Math.max(width ?? 0, height ?? 0);
-    if (longEdge > 4096 || (!caps.video4k && longEdge > 1920)) {
+    if (longEdge > 4096) {
       await rm(storedPath, { force: true });
-      return {
-        ok: false,
-        error:
-          longEdge > 4096
-            ? `${originalName}: videos are accepted up to 4K (4096 px), this one is ${width}x${height}`
-            : `${originalName}: 4K video needs the Client Gallery Pro plan or higher`,
-      };
+      return { ok: false, error: `${originalName}: videos are accepted up to 4K (4096 px), this one is ${width}x${height}` };
+    }
+    // G11: a film larger than the plan's resolution is converted to the plan
+    // resolution (1080p) and that copy is what plays and downloads.
+    const maxEdge = planVideoLongEdge(caps.video4k);
+    if (longEdge > maxEdge) {
+      const scaled = `${stored.replace(/\.[^.]+$/, "")}-${maxEdge === 1920 ? "1080p" : "4k"}.mp4`;
+      if (await transcodeToLongEdge(storedPath, path.join(dir, scaled), maxEdge)) {
+        await rm(storedPath, { force: true });
+        stored = scaled;
+        storedPath = path.join(dir, scaled);
+        const v2 = await probeVideoSize(storedPath);
+        width = v2?.width ?? width;
+        height = v2?.height ?? height;
+        storedBytes = (await stat(storedPath)).size;
+      } else {
+        await rm(storedPath, { force: true });
+        return { ok: false, error: `${originalName}: this 4K film could not be converted to 1080p for your plan. Export it at 1080p and upload it again.` };
+      }
     }
     const posterStored = `${stored.replace(/\.[^.]+$/, "")}-poster.jpg`;
     if (await makeVideoPoster(storedPath, path.join(dir, posterStored))) {
@@ -193,7 +216,9 @@ export async function ingestFile(opts: {
       mediaType,
       durationSec,
       posterUrl,
-      fileSize: size,
+      fileSize: clampFileSize(storedBytes),
+      storageKb: kbFor(storedBytes),
+      capturedAt,
       order: (maxOrder._max.order ?? -1) + 1,
     },
   });
@@ -261,6 +286,8 @@ export async function finalizeDirectUpload(opts: {
   let height: number | null = null;
   let durationSec: number | null = null;
   let posterUrl = "";
+  let capturedAt: Date | null = null;
+  let storedBytes = actual;
 
   if (mediaType === "IMAGE") {
     try {
@@ -273,6 +300,7 @@ export async function finalizeDirectUpload(opts: {
       }
       width = meta?.width ?? null;
       height = meta?.height ?? null;
+      capturedAt = exifCaptureDate(meta?.exif);
     } catch {}
   } else if (mediaType === "VIDEO") {
     const readUrl = await presignGet(key, 1800);
@@ -297,17 +325,34 @@ export async function finalizeDirectUpload(opts: {
     const plan = await planFor(userId);
     const caps = GALLERY_LIMITS[plan.gallery];
     const longEdge = Math.max(width ?? 0, height ?? 0);
-    if (longEdge > 4096 || (!caps.video4k && longEdge > 1920)) {
-      return fail(
-        longEdge > 4096
-          ? `${originalName}: videos are accepted up to 4K (4096 px), this one is ${width}x${height}`
-          : `${originalName}: 4K video needs the Client Gallery Pro plan or higher`
-      );
+    if (longEdge > 4096) return fail(`${originalName}: videos are accepted up to 4K (4096 px), this one is ${width}x${height}`);
+    // G11: convert to the plan resolution (see ingestFile).
+    const maxEdge = planVideoLongEdge(caps.video4k);
+    let playReadUrl = finalReadUrl;
+    if (longEdge > maxEdge) {
+      const tmpScaled = path.join(process.cwd(), ".uploads-tmp", `${randomBytes(8).toString("hex")}-scaled.mp4`);
+      await mkdir(path.dirname(tmpScaled), { recursive: true });
+      if (!(await transcodeToLongEdge(finalReadUrl, tmpScaled, maxEdge))) {
+        await rm(tmpScaled, { force: true });
+        if (finalKey !== key) await deleteKey(finalKey);
+        return fail(`${originalName}: this 4K film could not be converted to 1080p for your plan. Export it at 1080p and upload it again.`);
+      }
+      const scaledKey = finalKey.replace(/\.[^.]+$/, "") + "-1080p.mp4";
+      await putFile(scaledKey, tmpScaled);
+      storedBytes = (await stat(tmpScaled)).size;
+      const v2 = await probeVideoSize(tmpScaled);
+      width = v2?.width ?? width;
+      height = v2?.height ?? height;
+      await rm(tmpScaled, { force: true });
+      await deleteKey(finalKey);
+      if (finalKey !== key) await deleteKey(key);
+      finalKey = scaledKey;
+      playReadUrl = await presignGet(finalKey, 1800);
     }
     const posterKey = finalKey.replace(/\.[^.]+$/, "") + "-poster.jpg";
     const tmpPoster = path.join(process.cwd(), ".uploads-tmp", `${randomBytes(8).toString("hex")}-poster.jpg`);
     await mkdir(path.dirname(tmpPoster), { recursive: true });
-    if (await makeVideoPoster(finalReadUrl, tmpPoster)) {
+    if (await makeVideoPoster(playReadUrl, tmpPoster)) {
       await putFile(posterKey, tmpPoster);
       posterUrl = storedUrlFor(posterKey);
     }
@@ -348,7 +393,9 @@ export async function finalizeDirectUpload(opts: {
       mediaType,
       durationSec,
       posterUrl,
-      fileSize: actual,
+      fileSize: clampFileSize(storedBytes),
+      storageKb: kbFor(storedBytes),
+      capturedAt,
       order: (maxOrder._max.order ?? -1) + 1,
     },
   });

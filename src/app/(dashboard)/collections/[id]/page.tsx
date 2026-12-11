@@ -50,6 +50,8 @@ export default async function PhotosTab({ params }: { params: { id: string } }) 
         name: s.name,
         clientExclusive: s.clientExclusive,
         clientEmail: s.clientEmail,
+        description: s.description,
+        downloadEnabled: s.downloadEnabled,
         externalSource: s.externalSource,
         externalSyncedAt: s.externalSyncedAt ? s.externalSyncedAt.toISOString() : "",
         photos: s.photos.map((p) => ({
@@ -66,6 +68,7 @@ export default async function PhotosTab({ params }: { params: { id: string } }) 
           watermarkMode: p.watermarkMode,
           filmType: p.filmType,
           downloadDisabled: p.downloadDisabled,
+          hiddenByClient: p.hiddenByClient,
           notes: (notesByPhoto.get(p.id) ?? []).map((n) => ({
             id: n.id,
             authorName: n.authorName,

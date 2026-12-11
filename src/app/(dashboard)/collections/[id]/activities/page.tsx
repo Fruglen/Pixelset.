@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { requirePageUser } from "@/lib/auth";
 import { formatCurrency, formatDateTime } from "@/lib/utils";
 import ListsPanel from "./lists-panel";
+import HiddenPanel from "./hidden-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,7 @@ const VIEWS = [
   {
     id: "favorite",
     label: "Favorite",
-    types: ["FAVORITE", "UNFAVORITE", "LIST_CREATED", "LIST_SUBMITTED", "LIST_REOPENED"],
+    types: ["FAVORITE", "UNFAVORITE", "LIST_CREATED", "LIST_SUBMITTED", "LIST_REOPENED", "LIST_RENAMED", "LIST_COPIED"],
     empty: ["No favorites yet", "When a guest favorites photos in this gallery, you'll see the activity here."],
   },
   {
@@ -33,6 +34,12 @@ const VIEWS = [
     label: "Registration",
     types: ["EMAIL_REGISTRATION", "MARKETING_OPT_IN", "ACCESS_GROUP", "INVITE_SENT", "QUICK_SHARE_CREATED", "EXPIRY_REMINDER"],
     empty: ["No registrations yet", "When a guest registers their email to view this gallery, you'll see the activity here."],
+  },
+  {
+    id: "private",
+    label: "Private Photos",
+    types: ["PHOTO_HIDDEN", "PHOTO_UNHIDDEN"],
+    empty: ["No hidden photos", "When your client hides a photo from guests, you'll see it here. Turn this on in Settings, More options."],
   },
   {
     id: "order",
@@ -70,6 +77,10 @@ const TYPE_LABELS: Record<string, string> = {
   MARKETING_OPT_IN: "Marketing opt in",
   EXPIRY_REMINDER: "Expiry reminder email",
   ACCESS_GROUP: "Access group entered",
+  PHOTO_HIDDEN: "Photo hidden by client",
+  PHOTO_UNHIDDEN: "Photo shown again",
+  LIST_RENAMED: "Favorite list renamed",
+  LIST_COPIED: "Favorite list copied",
 };
 
 export default async function ActivitiesTab({
@@ -99,7 +110,7 @@ export default async function ActivitiesTab({
     active.id === "registration" ? db.campaignOptIn.findMany({ where: { collectionId: collection.id }, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
     active.id === "favorite"
       ? db.favoriteList.findMany({
-          where: { collectionId: collection.id },
+          where: { collectionId: collection.id, isPreset: false },
           orderBy: [{ submittedAt: "desc" }, { createdAt: "asc" }],
           include: { favorites: { include: { photo: { select: { filename: true } } }, orderBy: { createdAt: "asc" } } },
         })
@@ -114,17 +125,25 @@ export default async function ActivitiesTab({
       : Promise.resolve([]),
   ]);
 
-  const empty = isOrders ? orders.length === 0 : activities.length === 0 && lists.length === 0 && registrations.length === 0;
+  const hidden =
+    active.id === "private"
+      ? await db.photo.findMany({
+          where: { collectionId: collection.id, hiddenByClient: { not: "" }, deletedAt: null },
+          orderBy: { hiddenAt: "desc" },
+          select: { id: true, filename: true, mediaType: true, posterUrl: true, hiddenByClient: true, hiddenAt: true },
+        })
+      : [];
+  const empty = active.id === "private" ? hidden.length === 0 && activities.length === 0 : isOrders ? orders.length === 0 : activities.length === 0 && lists.length === 0 && registrations.length === 0;
 
   return (
-    <div className="flex gap-8">
-      <nav className="w-48 shrink-0">
-        <ul className="space-y-0.5">
+    <div className="flex flex-col md:flex-row gap-4 md:gap-8">
+      <nav className="md:w-48 shrink-0 -mx-1 overflow-x-auto">
+        <ul className="flex md:block gap-1 md:space-y-0.5 px-1 whitespace-nowrap">
           {VIEWS.map((v) => (
             <li key={v.id}>
               <Link
                 href={`/collections/${collection.id}/activities?view=${v.id}`}
-                className={`block px-3 py-2 rounded text-sm ${active.id === v.id ? "bg-neutral-100 text-neutral-900 font-medium" : "text-neutral-600 hover:bg-neutral-50"}`}
+                className={`block px-3 py-2.5 md:py-2 rounded text-sm ${active.id === v.id ? "bg-neutral-100 text-neutral-900 font-medium" : "text-neutral-600 hover:bg-neutral-50"}`}
               >
                 {v.label}
               </Link>
@@ -181,14 +200,27 @@ export default async function ActivitiesTab({
           </div>
         )}
 
+        {hidden.length > 0 && (
+          <HiddenPanel
+            photos={hidden.map((p) => ({
+              id: p.id,
+              filename: p.filename,
+              thumb: p.mediaType === "IMAGE" || p.mediaType === "RAW" ? `/api/preview/${p.id}?w=640` : p.posterUrl,
+              by: p.hiddenByClient,
+              at: p.hiddenAt ? p.hiddenAt.toISOString() : "",
+            }))}
+          />
+        )}
         {lists.length > 0 && (
           <ListsPanel
+            slug={collection.slug}
             lists={lists.map((l) => ({
               id: l.id,
               name: l.name,
               clientName: l.clientName,
               clientEmail: l.clientEmail,
               selectionLimit: l.selectionLimit,
+              instructions: l.instructions,
               submittedAt: l.submittedAt ? l.submittedAt.toISOString() : null,
               favorites: l.favorites.map((f) => ({ filename: f.photo.filename, note: f.note })),
             }))}

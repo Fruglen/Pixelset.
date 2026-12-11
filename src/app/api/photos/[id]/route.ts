@@ -17,6 +17,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const body = await req.json();
   const data: Record<string, unknown> = {};
   if (typeof body.isPrivate === "boolean") data.isPrivate = body.isPrivate;
+  // G32: the photographer can show a client-hidden photo to guests again.
+  if (body.unhide === true) {
+    data.hiddenByClient = "";
+    data.hiddenAt = null;
+  }
   if (typeof body.order === "number") data.order = body.order;
   // Phase 5B quick actions
   if (typeof body.starred === "boolean") data.starred = body.starred;

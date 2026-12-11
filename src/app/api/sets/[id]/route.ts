@@ -24,6 +24,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (typeof body.clientPassword === "string") {
     data.clientPassword = body.clientPassword ? await hashSecret(body.clientPassword) : "";
   }
+  // Gallery build 2026-12-11: G04 set description, G51 downloads per set
+  if (typeof body.description === "string") data.description = body.description.trim().slice(0, 1000);
+  if (typeof body.downloadEnabled === "boolean") data.downloadEnabled = body.downloadEnabled;
   await db.photoSet.update({ where: { id: set.id }, data });
   return NextResponse.json({ ok: true });
 }

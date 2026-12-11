@@ -41,6 +41,7 @@ const GALLERY_NAV = [
   { href: "/collections/library", label: "Library", icon: LibraryIcon },
   { href: "/collections/starred", label: "Starred", icon: StarredIcon },
   { href: "/collections/trash", label: "Trash", icon: TrashIcon },
+  { href: "/collections/storage", label: "Storage", icon: LibraryIcon },
   { href: "/collections/homepage", label: "Homepage", icon: HomepageIcon },
   { href: "/collections/settings", label: "Settings", icon: SettingsIcon },
 ];
@@ -186,12 +187,26 @@ export function GalleryShell({
   const pathname = usePathname();
   const router = useRouter();
   const initial = (businessName || name || "P").charAt(0).toUpperCase();
-  const storagePercent = Math.min(100, Math.round((storageUsed / storageLimit) * 100));
+  const storagePercent = storageLimit > 0 ? Math.min(100, Math.round((storageUsed / storageLimit) * 100)) : 100;
+  const fmtGb = (gb: number) => (gb >= 1024 ? `${(gb / 1024).toFixed(gb % 1024 === 0 ? 0 : 1)} TB` : gb >= 1 ? `${gb.toFixed(gb >= 100 ? 0 : 1)} GB` : `${Math.round(gb * 1024)} MB`);
+  // G92: the left menu can be hidden on wide screens for a wider workspace.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      setCollapsed(window.localStorage.getItem("pixora-gallery-menu") === "hidden");
+    } catch {}
+  }, []);
+  const toggleMenu = (hide: boolean) => {
+    setCollapsed(hide);
+    try {
+      window.localStorage.setItem("pixora-gallery-menu", hide ? "hidden" : "shown");
+    } catch {}
+  };
 
   return (
     <SidebarFrame
       label="Client Gallery"
-      sidebarClassName="w-72"
+      sidebarClassName={collapsed ? "w-72 md:hidden" : "w-72"}
       background="bg-white"
       sidebar={
         <>
@@ -199,6 +214,18 @@ export function GalleryShell({
         <div className="px-5 py-4 flex items-center gap-3">
           <ProductSwitcherGallery />
           <div className="flex-1" />
+          <button
+            type="button"
+            onClick={() => toggleMenu(true)}
+            className="hidden md:inline-flex text-neutral-400 hover:text-neutral-600 transition-colors"
+            title="Hide menu"
+            aria-label="Hide menu"
+          >
+            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="16" rx="2" />
+              <path d="M9 4v16M15 10l-2 2 2 2" />
+            </svg>
+          </button>
           <button className="text-neutral-400 hover:text-neutral-600 transition-colors" title="Help">
             <HelpIcon className="h-5 w-5" />
           </button>
@@ -279,9 +306,9 @@ export function GalleryShell({
                   style={{ width: `${storagePercent}%` }}
                 />
               </div>
-              <p className="text-xs text-neutral-500 mt-1.5">
-                {storageUsed.toFixed(1)} GB of {storageLimit} GB used
-              </p>
+              <Link href="/collections/storage" className="block text-xs text-neutral-500 mt-1.5 hover:text-neutral-800 hover:underline">
+                {fmtGb(storageUsed)} of {fmtGb(storageLimit)} used
+              </Link>
             </div>
             <Link
               href="/collections?new=1"
@@ -295,7 +322,20 @@ export function GalleryShell({
         </>
       }
     >
-      <main className="min-w-0">
+      {collapsed && (
+        <button
+          type="button"
+          onClick={() => toggleMenu(false)}
+          className="hidden md:inline-flex fixed left-3 top-3 z-30 h-10 w-10 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 shadow-sm hover:bg-neutral-50"
+          title="Show menu"
+          aria-label="Show menu"
+        >
+          <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+        </button>
+      )}
+      <main className={`min-w-0 ${collapsed ? "md:pl-12" : ""}`}>
         <div className="p-4 sm:p-6 md:p-8 max-w-6xl">
           {children}
         </div>
