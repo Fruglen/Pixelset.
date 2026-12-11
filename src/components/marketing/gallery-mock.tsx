@@ -28,7 +28,7 @@ export function GalleryMock() {
         {/* cover */}
         <div className="relative h-[220px] sm:h-[300px] md:h-[360px]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/marketing/wd-terence.jpg" alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_35%]" loading="lazy" />
+          <img src="/marketing/px/wd-terence.webp" alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_35%]" loading="lazy" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-black/10 to-transparent" />
           <div className="absolute bottom-0 left-0 right-0 p-6 md:p-10 text-white">
             <p className="mk-mono opacity-90">June 14, 2026</p>

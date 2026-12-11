@@ -16,7 +16,7 @@ export const metadata = {
   openGraph: {
     title: "Pixora: client galleries for photographers",
     description: "Deliver photos and films in a gallery your clients will love.",
-    images: ["/marketing/wd-heart-kiss.jpg"],
+    images: ["/marketing/px/wd-terence.webp"],
   },
 };
 
@@ -133,7 +133,7 @@ export default async function Home() {
           <div className="mk-reveal">
             <div className="relative aspect-video overflow-hidden rounded bg-black">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/marketing/wd-trad-couple.jpg" alt="Poster frame of a wedding highlight film" className="absolute inset-0 h-full w-full object-cover opacity-90" loading="lazy" />
+              <img src="/marketing/px/wd-groomsmen.webp" alt="Poster frame of a wedding highlight film" className="absolute inset-0 h-full w-full object-cover opacity-90" loading="lazy" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/10" />
               <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
                 <span className="h-16 w-16 md:h-20 md:w-20 rounded-full bg-white/95 grid place-items-center shadow-lg">
@@ -201,12 +201,12 @@ export default async function Home() {
             {[
               { img: "pt-lilac", t: "Print store", d: "Sell prints, canvas, albums and digital files from inside the gallery, with coupons and gift cards.", href: "/features#store" },
               { img: "hs-navy-full", t: "Website", d: "Templates and a block editor for your portfolio, blog and client area, on your own domain.", href: "/features#studio" },
-              { img: "pt-child-cameroon", t: "Studio Manager", d: "Bookings, contracts with e-signature, invoices and questionnaires in one place.", href: "/features#studio" },
+              { img: "pt-red-cake", t: "Studio Manager", d: "Bookings, contracts with e-signature, invoices and questionnaires in one place.", href: "/features#studio" },
             ].map((c) => (
               <Link key={c.t} href={c.href} className="group mk-card overflow-hidden mk-reveal mk-focus flex flex-col">
                 <div className="mk-tile relative aspect-[4/3] overflow-hidden bg-[var(--mk-paper-2)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/marketing/${c.img}.jpg`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                  <img src={`/marketing/px/${c.img}.webp`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
                 </div>
                 <div className="p-6">
                   <h3 className="mk-h3">{c.t}</h3>
@@ -244,10 +244,10 @@ export default async function Home() {
       <section className="mk-section bg-[var(--mk-paper-2)]" aria-labelledby="studio-heading">
         <div className="mk-container grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
           <div className="grid grid-cols-2 gap-3 mk-reveal">
-            {["pt-blue-gown", "xm-kids-tree", "pt-pink-maternity", "ct-night"].map((n, i) => (
+            {["pt-blue-gown", "pt-arlette", "pt-pink-maternity", "ct-night"].map((n, i) => (
               <div key={n} className={`mk-tile relative overflow-hidden rounded-sm ${i % 2 === 0 ? "aspect-[4/5]" : "aspect-[4/5] mt-8"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/marketing/${n}.jpg`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                <img src={`/marketing/px/${n}.webp`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
               </div>
             ))}
           </div>
@@ -337,7 +337,7 @@ export default async function Home() {
       {/* FINAL CTA */}
       <section className="relative overflow-hidden">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/marketing/wd-staircase.jpg" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+        <img src="/marketing/px/strip-content.webp" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-[rgba(20,17,14,0.62)]" />
         <div className="relative mk-container py-28 md:py-40 text-center text-white">
           <h2 className="mk-display max-w-3xl mx-auto">Send your next gallery with Pixora.</h2>

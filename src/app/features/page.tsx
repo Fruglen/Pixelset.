@@ -16,8 +16,8 @@ const BLOCKS: Block[] = [
     title: "Seven cover styles, your fonts, your colors.",
     body: "Every collection gets a cover that sets the tone, with a focal point so faces never get cropped. Choose a font pairing and palette, a vertical or horizontal grid, and how big and tight the thumbnails sit.",
     points: ["Photo or video cover", "6 font pairings and 9 palettes", "Save any setup as a preset"],
-    img: "pt-golden",
-    alt: "Portrait in golden light used as a gallery cover",
+    img: "pt-arlette",
+    alt: "Portrait in a black gown against a golden backdrop, used as a gallery cover",
   },
   {
     eyebrow: "Proofing",
@@ -32,8 +32,8 @@ const BLOCKS: Block[] = [
     title: "Downloads with the controls you actually need.",
     body: "Offer originals, high-res 3600px, medium 2048px, web 1024px or smaller. Protect downloads with a 4-digit PIN and a use limit, cap free downloads per client, and allow download-all as a single ZIP.",
     points: ["Single photo or download-all", "PIN with use limits", "Separate switch for video downloads"],
-    img: "ev-white-party",
-    alt: "Guests at an all-white celebration",
+    img: "ev-sorority",
+    alt: "A large group of sorority sisters posing on a staircase",
   },
   {
     id: "privacy",
@@ -50,16 +50,16 @@ const BLOCKS: Block[] = [
     title: "Sell prints without leaving the gallery.",
     body: "Attach a price sheet and a Buy button appears on every photo. Prints, canvas, metal, albums, cards and digital downloads, with coupons, gift cards and order tracking on your side.",
     points: ["Price sheets per collection", "Coupons and gift cards", "Orders with fulfillment status"],
-    img: "pt-family-green",
-    alt: "Family portrait in matching green outfits",
+    img: "pt-blue-gown",
+    alt: "Maternity portrait in a flowing blue gown",
   },
   {
     eyebrow: "On their phone",
     title: "A gallery app on the home screen.",
     body: "Turn any collection into an installable mobile gallery app, with the cover photo as its icon. It is the first thing a proud parent shows at dinner.",
     points: ["Installs from the browser", "Icon made from the cover", "Create apps for any client"],
-    img: "pt-toddler-grass",
-    alt: "Toddler on a toy horse in the grass",
+    img: "pt-daisy",
+    alt: "Portrait by the water with the city behind",
   },
 ];
 
@@ -95,7 +95,7 @@ export default function FeaturesPage() {
             <div className={`mk-reveal ${i % 2 === 1 ? "lg:order-2" : ""}`}>
               <div className="mk-tile relative aspect-[4/5] sm:aspect-[5/4] lg:aspect-[4/5] overflow-hidden rounded bg-[var(--mk-paper-2)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/marketing/${b.img}.jpg`} alt={b.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                <img src={`/marketing/px/${b.img}.webp`} alt={b.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
               </div>
             </div>
             <div className="mk-reveal">

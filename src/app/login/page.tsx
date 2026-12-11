@@ -115,8 +115,8 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      image="/marketing/wd-staircase.jpg"
-      imageAlt="Bride and groom on a grand staircase"
+      image="/marketing/px/strip-content.webp"
+      imageAlt="Portrait on a wooden staircase among plants"
       quote={{ line: "Your clients are waiting for their gallery.", caption: "Sample photography by Future MK Photos" }}
     >
       <h1 className="mk-h2">Welcome back</h1>

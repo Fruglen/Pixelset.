@@ -92,8 +92,8 @@ export default function SignupPage() {
 
   return (
     <AuthShell
-      image="/marketing/pt-family-trad.jpg"
-      imageAlt="Couple in traditional attire posing together"
+      image="/marketing/px/wd-kiss.webp"
+      imageAlt="Couple in traditional attire sharing a kiss"
       quote={{ line: "Your first gallery, live in minutes.", caption: "Free plan with unlimited galleries. No card needed." }}
     >
       <h1 className="mk-h2">Create your account</h1>

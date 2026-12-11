@@ -3,27 +3,27 @@
 
 import type { AccordionPanel } from "./image-accordion";
 
-const img = (name: string) => `/marketing/${name}.jpg`;
+const img = (name: string) => `/marketing/px/${name}.webp`;
 
 /** Hero accordion: real client work (sample photography by Future MK Photos). */
 export const HERO_PANELS: AccordionPanel[] = [
-  { src: img("wd-heart-kiss"), alt: "Bride and groom kissing in front of a white floral heart", label: "Weddings", caption: "A full wedding day, photos and film in one link" },
-  { src: img("pt-golden"), alt: "Portrait in warm golden evening light", label: "Portraits", caption: "Proofing with favorites and per-photo notes" },
+  { src: img("wd-terence"), alt: "Bride and groom together outside the venue", label: "Weddings", caption: "A full wedding day, photos and film in one link" },
+  { src: img("pt-arlette"), alt: "Portrait in a black gown against a warm golden backdrop", label: "Portraits", caption: "Proofing with favorites and per-photo notes" },
   { src: img("pt-flower-maternity"), alt: "Black and white maternity portrait framed by a large flower", label: "Maternity", caption: "Private sets only the family can unlock" },
-  { src: img("ev-white-party"), alt: "Guests in white at a celebration", label: "Events", caption: "Hundreds of guests, one PIN-protected download" },
-  { src: img("pt-family-trad"), alt: "Couple in traditional attire posing together", label: "Families", caption: "Prints and albums ordered from the gallery" },
-  { src: img("pt-grad-skyline"), alt: "Graduate on a pier with the city skyline behind", label: "Graduation", caption: "Delivered to phones as an installable app" },
+  { src: img("ev-sorority"), alt: "A large group of sorority sisters posing on a staircase", label: "Events", caption: "Hundreds of guests, one PIN-protected download" },
+  { src: img("wd-groomsmen"), alt: "Groomsmen in matching purple traditional attire", label: "Groups", caption: "Prints and albums ordered from the gallery" },
+  { src: img("ev-andin"), alt: "Graduate in cap stole seated on a white sofa", label: "Graduation", caption: "Delivered to phones as an installable app" },
 ];
 
 /** Images used in the in-page gallery mock (ordered for a masonry layout). */
 export const MOCK_GALLERY = [
-  { src: img("wd-staircase"), alt: "Couple on a grand staircase", ratio: 934 / 1400 },
-  { src: img("ev-table"), alt: "Reception table setting with gold cutlery", ratio: 1400 / 933 },
+  { src: img("strip-content"), alt: "Portrait on a wooden staircase among plants", ratio: 677 / 1024 },
+  { src: img("ev-table"), alt: "Reception table setting with gold cutlery", ratio: 1024 / 683 },
   { src: img("wd-kiss"), alt: "Couple sharing a kiss", ratio: 800 / 1000 },
-  { src: img("wd-trad-couple"), alt: "Couple in traditional wedding attire", ratio: 1400 / 933 },
+  { src: img("wd-terence"), alt: "Bride and groom outside the venue", ratio: 1024 / 683 },
   { src: img("wd-navy"), alt: "Bride and groom in navy dress uniform", ratio: 800 / 1000 },
-  { src: img("ev-decor"), alt: "Reception decor with lit centrepieces", ratio: 1400 / 933 },
-  { src: img("wd-city-couple"), alt: "Couple posing in the city", ratio: 1003 / 1400 },
+  { src: img("ev-vera"), alt: "Birthday guest in pink beside lit 50 marquee numbers", ratio: 1024 / 683 },
+  { src: img("pt-lilac"), alt: "Portrait in a lilac suit in an arched room", ratio: 765 / 1024 },
 ];
 
 /**
