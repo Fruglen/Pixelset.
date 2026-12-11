@@ -113,6 +113,14 @@ export function ContactDetail({
         <div className="flex items-center gap-2">
           {msg ? <span className="text-sm text-emerald-600">{msg}</span> : null}
           {error ? <span className="text-sm text-red-600">{error}</span> : null}
+          {contact.email ? (
+            <Link
+              href={`/studio/inbox?compose=${encodeURIComponent(contact.email)}&name=${encodeURIComponent(contact.name)}`}
+              className="btn-secondary min-h-[44px] inline-flex items-center"
+            >
+              Email
+            </Link>
+          ) : null}
           <button className="btn-danger" onClick={remove}>
             Delete
           </button>

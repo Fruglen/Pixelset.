@@ -1,7 +1,7 @@
 import { db } from "./db";
 import { fmtMoney, invoiceEffectiveStatus, logStudioMessage } from "./studio";
 import { renderTemplate } from "./emails";
-import { absoluteUrl, deliveryNote, sendMail } from "./mailer";
+import { absoluteUrl, deliveryNote, sendMail, type MailAttachment } from "./mailer";
 import { formatDate } from "./utils";
 import { whereLabel } from "./availability";
 
@@ -75,16 +75,19 @@ export async function sendStudioEmail(
   to: { email: string; name?: string },
   subject: string,
   text: string,
-  metaPrefix: string
+  metaPrefix: string,
+  // M70: files attached to the email; logBody is what the inbox copy shows
+  // (with download links) when it differs from the emailed text.
+  extra?: { attachments?: MailAttachment[]; logBody?: string }
 ): Promise<string> {
-  const mail = await sendMail({ userId, to: to.email, subject, text });
+  const mail = await sendMail({ userId, to: to.email, subject, text, attachments: extra?.attachments });
   const note = deliveryNote(mail);
   await logStudioMessage(userId, {
     kind: "EMAIL",
     name: to.name ?? "",
     email: to.email,
     subject,
-    body: text,
+    body: extra?.logBody ?? text,
     meta: `${metaPrefix} · ${note}`,
   });
   return note;

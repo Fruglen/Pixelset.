@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { logStudioMessage, upsertContact } from "@/lib/studio";
 import { notify } from "@/lib/notify";
 import { saveStoredBuffer } from "@/lib/storage";
+import { attachmentAllowed, attachmentLine, attachmentMime, MAX_ATTACHMENTS_PER_MESSAGE, MAX_MESSAGE_ATTACHMENT_BYTES } from "@/lib/inbox-attachments";
 
 // Phase 5B: inbound email webhook for the Studio inbox.
 //
@@ -96,22 +97,32 @@ export async function POST(req: NextRequest) {
   let bodyText = text.slice(0, 50000);
   const rawAtts = (e.attachments ?? e.Attachments ?? []) as Record<string, unknown>[];
   if (Array.isArray(rawAtts) && rawAtts.length) {
-    const { mkdir, writeFile } = await import("fs/promises");
-    const path = (await import("path")).default;
     const { randomBytes } = await import("crypto");
     const lines: string[] = [];
-    for (const a of rawAtts.slice(0, 10)) {
+    // M70: 25 MB per message in total, same as the compose box; types that could
+    // run script from the app's address (HTML, SVG) are named but not stored.
+    let storedBytes = 0;
+    for (const a of rawAtts.slice(0, MAX_ATTACHMENTS_PER_MESSAGE)) {
       const name = String(a.filename ?? a.name ?? a.Filename ?? "attachment").slice(0, 160);
       const b64 = String(a.content ?? a.Content ?? "");
       const dl = String(a.download_url ?? a.downloadUrl ?? "");
       if (b64) {
+        if (!attachmentAllowed(name)) {
+          lines.push(`Attachment: ${name} (file type not stored)`);
+          continue;
+        }
         try {
           const buf = Buffer.from(b64, "base64");
-          if (buf.length > 0 && buf.length <= 15 * 1024 * 1024) {
+          if (buf.length > 0 && storedBytes + buf.length <= MAX_MESSAGE_ATTACHMENT_BYTES) {
             const safe = name.replace(/[^a-zA-Z0-9._-]+/g, "-") || "attachment";
             const stored = `${Date.now()}-${randomBytes(4).toString("hex")}-${safe}`;
-            const url = await saveStoredBuffer(`uploads/inbox/${profile.userId}/${stored}`, buf);
-            lines.push(`Attachment: ${name} - ${url}`);
+            const url = await saveStoredBuffer(`uploads/inbox/${profile.userId}/${stored}`, buf, attachmentMime(name));
+            storedBytes += buf.length;
+            lines.push(attachmentLine({ name, url, size: buf.length }));
+            continue;
+          }
+          if (buf.length > 0) {
+            lines.push(`Attachment: ${name} (over the 25 MB per message limit, not stored)`);
             continue;
           }
         } catch {
