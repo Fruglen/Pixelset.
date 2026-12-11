@@ -757,6 +757,79 @@ export async function RenderBlock({ block, ctx }: { block: Block; ctx: SiteCtx }
       );
     }
 
+    case "store": {
+      // Store build (S52): always current, read when the page is shown. Each
+      // gallery card opens that gallery's shop, behind its own password or
+      // email gate if it has one.
+      const which = s(p.which, "all");
+      const chosen = lines(p.slugs);
+      const { getStoreProfile } = await import("@/lib/store");
+      const { formatStoreMoney } = await import("@/lib/store-rates");
+      const { effectiveVariantPriceCents } = await import("@/lib/store-pricing");
+      const profile = await getStoreProfile(ctx.userId);
+      const collections = await db.collection.findMany({
+        where: {
+          userId: ctx.userId,
+          status: "PUBLISHED",
+          storeEnabled: true,
+          priceSheetId: { not: null },
+          ...(which === "homepage" ? { showOnHomepage: true } : {}),
+          ...(which === "chosen" ? { slug: { in: chosen.length ? chosen : ["__none__"] } } : {}),
+        },
+        include: {
+          photos: { where: { deletedAt: null, isPrivate: false }, orderBy: { order: "asc" }, take: 12 },
+          priceSheet: { include: { products: { include: { variants: true }, orderBy: { order: "asc" } } } },
+        },
+        orderBy: { eventDate: "desc" },
+      });
+      const live = collections.filter((c) => !isExpired(c.expiresAt) && (c.priceSheet?.products.length ?? 0) > 0).slice(0, 60);
+      const seen = new Set<string>();
+      const products: { name: string; from: string; kind: string }[] = [];
+      for (const c of live) {
+        for (const prod of c.priceSheet?.products ?? []) {
+          const key = prod.name.toLowerCase();
+          if (seen.has(key) || prod.variants.length === 0) continue;
+          seen.add(key);
+          const min = Math.min(...prod.variants.map((v) => effectiveVariantPriceCents(prod, v, profile.rounding)));
+          products.push({ name: prod.name, kind: prod.category.charAt(0) + prod.category.slice(1).toLowerCase().replace(/_/g, " "), from: formatStoreMoney(min, profile.currency) });
+        }
+      }
+      const list = live.map((c) => {
+        const cover = c.photos.find((ph) => ph.id === c.coverPhotoId) ?? c.photos[0];
+        const gates: string[] = [];
+        if (c.password) gates.push("password protected");
+        if (c.emailRegistration) gates.push("email sign in");
+        return { id: c.id, name: c.name, href: `/g/${c.slug}?shop=1`, cover: c.coverImageUrl || (cover ? photoRenditionSrc(cover) : ""), date: c.eventDate ? formatDate(c.eventDate) : "", gates };
+      });
+      const open = profile.storeOpen !== false;
+      return (
+        <Section>
+          {s(p.heading) ? <h2 className="site-display text-3xl text-center mb-3">{rt(s(p.heading))}</h2> : null}
+          {s(p.intro) ? <p className="site-subtle text-center mb-10 max-w-xl mx-auto">{rt(s(p.intro))}</p> : null}
+          {!open ? (
+            <p className="site-subtle text-center">{profile.closedMessage || "The store is taking a short break. Please check back soon."}</p>
+          ) : list.length === 0 ? (
+            <p className="site-subtle text-center">The store has nothing on sale right now. Check back soon, or write to us.</p>
+          ) : (
+            <>
+              {flag(p.showProducts, true) && products.length > 0 ? (
+                <ul className={`grid gap-4 mb-12 ${COLS[s(p.cols, "3")] ?? COLS["3"]}`} data-testid="site-store-products">
+                  {products.slice(0, 24).map((prod) => (
+                    <li key={prod.name} className="site-muted-bg p-5">
+                      <p className="site-subtle text-xs tracking-[0.2em] uppercase">{prod.kind}</p>
+                      <p className="site-display text-xl mt-1">{prod.name}</p>
+                      <p className="site-subtle mt-1">From {prod.from}</p>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {flag(p.showGalleries, true) ? <GalleryFinder galleries={list} cols={s(p.cols, "3")} search={list.length > 3} /> : null}
+            </>
+          )}
+        </Section>
+      );
+    }
+
     case "map":
       return (
         <Section width="regular">

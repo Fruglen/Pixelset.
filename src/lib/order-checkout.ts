@@ -40,6 +40,8 @@ export async function startOrderCardCheckout(orderId: string, origin: string): P
   if (order.paymentStatus !== "AWAITING_PAYMENT") return { error: "This order is already paid." };
   const [setup, store] = await Promise.all([chargeSetup(order.userId), getStoreProfile(order.userId)]);
   if (!setup.stripeLive || !store.cardPayments) return { error: "Payments not connected yet. You have not been charged." };
+  // The commission can only be kept on a payment to a connected account.
+  const platformFee = setup.stripeAccount && !order.atCost ? Math.min(order.commissionCents, Math.max(0, order.totalCents - 1)) : 0;
   const out = await createStripeCheckout({
     amountCents: order.totalCents,
     currency: store.currency,
@@ -48,10 +50,13 @@ export async function startOrderCardCheckout(orderId: string, origin: string): P
     cancelUrl: `${origin}/pay/order/${order.id}?cancelled=1`,
     customerEmail: order.customerEmail || undefined,
     stripeAccount: setup.stripeAccount,
+    // Free plan commission: Stripe moves it to Pixora as part of this same
+    // payment, so the photographer never has to send it separately.
+    applicationFeeCents: platformFee,
     metadata: { kind: "order", orderId: order.id, orderNumber: order.number },
   });
   if ("error" in out) return out;
-  await db.order.update({ where: { id: order.id }, data: { stripeSessionId: out.id, paymentMethod: "card", processor: processorTag(setup.stripeAccount) } });
+  await db.order.update({ where: { id: order.id }, data: { stripeSessionId: out.id, paymentMethod: "card", processor: processorTag(setup.stripeAccount), platformFeeCents: platformFee } });
   await db.storePayout.updateMany({ where: { orderId: order.id }, data: { method: "card", note: "Card payment through Stripe" } });
   return { url: out.url };
 }

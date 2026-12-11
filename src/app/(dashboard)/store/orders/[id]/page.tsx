@@ -19,8 +19,12 @@ import { formatStoreMoney, regionName } from "@/lib/store-rates";
 
 export const dynamic = "force-dynamic";
 
-export default async function OrderDetailPage({ params }: { params: { id: string } }) {
+export default async function OrderDetailPage({ params, searchParams }: { params: { id: string }; searchParams?: { session_id?: string } }) {
   const user = (await requirePageUser());
+  // Store build (S25): back from paying for an at-cost order. Confirm with Stripe, then it goes to the lab.
+  if (searchParams?.session_id) {
+    await import("@/lib/store-at-cost").then((m) => m.confirmAtCostOrder(user.id, params.id, searchParams.session_id)).catch(() => false);
+  }
   // Send any lab order whose review hold has ended (also done by the timed job).
   await releaseDueLabOrders(user.id).catch(() => []);
   const order = await db.order.findFirst({
@@ -69,7 +73,10 @@ export default async function OrderDetailPage({ params }: { params: { id: string
           <Link href="/store/orders" className="text-xs text-neutral-400 hover:underline">
             ← Orders
           </Link>
-          <h2 className="text-xl font-display mt-1">{order.number}</h2>
+          <h2 className="text-xl font-display mt-1">
+            {order.number}
+            {order.atCost ? <span className="ml-2 align-middle text-xs font-sans px-2 py-1 rounded-full bg-neutral-100 text-neutral-700">Your order, at lab cost</span> : null}
+          </h2>
           <p className="text-sm text-neutral-500">
             {formatDateTime(order.createdAt)} · {order.collection ? (
               <>from <Link className="underline" href={`/g/${order.collection.slug}`}>{order.collection.name}</Link></>
@@ -242,6 +249,15 @@ export default async function OrderDetailPage({ params }: { params: { id: string
               {order.feeCents > 0 && <Row label="Estimated processor fee" value={`−${fmtMoney(order.feeCents)}`} />}
               {order.commissionCents > 0 && (
                 <Row label="Pixora commission (Free plan, on the pre-discount subtotal)" value={`−${fmtMoney(order.commissionCents)}`} />
+              )}
+              {order.commissionCents > 0 && order.paymentStatus === "PAID" && (
+                <p className="text-xs text-neutral-500">
+                  {order.platformFeeCents >= order.commissionCents
+                    ? "Taken out of the card payment automatically. Nothing for you to send."
+                    : order.platformFeeCents > 0
+                      ? `${fmtMoney(order.platformFeeCents)} was taken out of the card payment. ${fmtMoney(order.commissionCents - order.platformFeeCents)} is still owed.`
+                      : "This order was not paid by card through your connected Stripe account, so the commission is still owed."}
+                </p>
               )}
               <div className="flex justify-between font-medium text-neutral-900">
                 <span>Your payout</span>

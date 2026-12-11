@@ -20,6 +20,7 @@ let fake: FakeLab;
 let cookie = "";
 let userId = "";
 const SLUG = "emma-james-wedding";
+const DRAFT = "pxs_site_draft";
 let sheetId = "";
 let photos: { id: string; filename: string }[] = [];
 let print: { id: string; variants: { id: string; name: string; priceCents: number }[] };
@@ -409,8 +410,135 @@ test("S18 several photos in one print: the client fills a layout and the collage
   assert.equal(gallery.status, 200);
 });
 
+test("S03 on the Free plan the commission is taken out of the card payment itself", async () => {
+  const user = await db.user.findUniqueOrThrow({ where: { id: userId } });
+  const studio = await db.studioProfile.findUniqueOrThrow({ where: { userId } });
+  try {
+    await db.user.update({ where: { id: userId }, data: { plan: JSON.stringify({ gallery: "free", website: "pro", studio: "pro" }) } });
+    await db.studioProfile.update({ where: { userId }, data: { stripeConnected: true, stripeAccount: "acct_e2e_store" } });
+    await db.storeProfile.update({ where: { userId }, data: { cardPayments: true } });
+    const o = await checkout({ lines: [{ productId: selfPrint.id, variantId: selfPrint.variants[0].id, photoId: photos[0].id, qty: 1 }], shipTo: addr(), customerName: "Ann Lee", customerEmail: "ann@example.com", paymentMethod: "card", confirm: true });
+    assert.equal(o.status, 200, o.text);
+    assert.ok(o.json.checkoutUrl, o.text);
+    const order = await db.order.findUniqueOrThrow({ where: { id: o.json.orderId } });
+    assert.equal(order.commissionCents, Math.round(order.subtotalCents * 0.15));
+    assert.equal(order.platformFeeCents, order.commissionCents);
+    const session = fake.sessions[order.stripeSessionId];
+    assert.equal(session.fee, order.commissionCents, "Stripe is told to move the commission to Pixora");
+    assert.equal(session.account, "acct_e2e_store", "charged on the photographer's own Stripe account");
+    fake.pay(order.stripeSessionId);
+    await api(`/pay/order/${order.id}?session_id=${order.stripeSessionId}`, "GET", undefined, false);
+    assert.equal((await db.order.findUniqueOrThrow({ where: { id: order.id } })).paymentStatus, "PAID");
+    const page = await api(`/store/orders/${order.id}`);
+    assert.match(page.text, /Taken out of the card payment automatically/);
+    const list = await api("/store/orders");
+    assert.match(list.text, /Store commission on the Free plan/);
+  } finally {
+    await db.user.update({ where: { id: userId }, data: { plan: user.plan ?? undefined } });
+    await db.studioProfile.update({ where: { userId }, data: { stripeConnected: studio.stripeConnected, stripeAccount: studio.stripeAccount } });
+    await db.storeProfile.update({ where: { userId }, data: { cardPayments: false } });
+  }
+});
+
+test("S25 the photographer orders prints at lab cost, pays by card, and the lab gets it", async () => {
+  await db.productVariant.update({ where: { id: print.variants[2].id }, data: { labCostCents: 420 } });
+  const lines = [{ productId: print.id, variantId: print.variants[2].id, photoId: photos[0].id, qty: 2 }, { productId: print.id, variantId: print.variants[2].id, photoId: photos[1].id, qty: 2 }];
+  const col = await db.collection.findUniqueOrThrow({ where: { slug: SLUG } });
+  const q = await api("/api/store/at-cost", "POST", { collectionId: col.id, lines });
+  assert.equal(q.status, 200, q.text);
+  assert.equal(q.json.subtotalCents, 1680);
+  assert.equal(q.json.lab.connected, true);
+  assert.equal(q.json.payments.ready, true);
+  assert.match(q.json.studioAddress, /9 Studio Rd/);
+  // A self-printed product cannot be ordered from the lab.
+  const self = await api("/api/store/at-cost", "POST", { collectionId: col.id, lines: [{ productId: selfPrint.id, variantId: selfPrint.variants[0].id, photoId: photos[0].id, qty: 1 }] });
+  assert.equal(self.status, 400);
+  const started = await api("/api/store/at-cost", "POST", { collectionId: col.id, lines, confirm: true });
+  assert.equal(started.status, 200, started.text);
+  const order = await db.order.findUniqueOrThrow({ where: { id: started.json.orderId }, include: { labOrders: true } });
+  assert.equal(order.atCost, true);
+  assert.equal(order.paymentStatus, "AWAITING_PAYMENT");
+  assert.equal(order.commissionCents, 0);
+  assert.equal(order.totalCents, q.json.totalCents);
+  assert.equal(order.labOrders[0].status, "QUEUED", "nothing goes to the lab before the payment");
+  const session = fake.sessions[order.stripeSessionId];
+  assert.equal(session.amount, order.totalCents);
+  assert.equal(session.account, "", "paid to Pixora, not to a connected account");
+  // Opening the order before paying changes nothing.
+  await api(`/store/orders/${order.id}?session_id=${order.stripeSessionId}`);
+  assert.equal((await db.order.findUniqueOrThrow({ where: { id: order.id } })).paymentStatus, "AWAITING_PAYMENT");
+  fake.pay(order.stripeSessionId);
+  const before = fake.calls.length;
+  const page = await api(`/store/orders/${order.id}?session_id=${order.stripeSessionId}`);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Your order, at lab cost/);
+  const paid = await db.order.findUniqueOrThrow({ where: { id: order.id }, include: { labOrders: true } });
+  assert.equal(paid.paymentStatus, "PAID");
+  assert.equal(paid.labOrders[0].status, "SENT");
+  const sub = fake.calls.slice(before).find((c) => c.url === "/v1/commerce/submissions")!;
+  assert.equal(sub.body.shipping.type, "studio");
+  assert.equal(sub.body.shipping.address.addr1, "9 Studio Rd");
+  // Backing out of the card page cancels the unpaid order.
+  const second = await api("/api/store/at-cost", "POST", { collectionId: col.id, lines, confirm: true });
+  const back = await api(`/store/at-cost?cancelled=${second.json.orderId}`);
+  assert.match(back.text, /You were not charged/);
+  assert.equal((await db.order.findUniqueOrThrow({ where: { id: second.json.orderId } })).status, "CANCELLED");
+  assert.equal(await db.labOrder.count({ where: { orderId: second.json.orderId, status: "CANCELLED" } }), 1);
+});
+
+test("S08 the shop shows products on the gallery's own photos, and the photographer chooses which", async () => {
+  const col = await db.collection.findUniqueOrThrow({ where: { slug: SLUG } });
+  const other = await db.photo.findFirst({ where: { collectionId: { not: col.id } }, select: { id: true } });
+  const put = await api("/api/store/showcase", "PUT", { collectionId: col.id, photoIds: [photos[3].id, other?.id ?? "x", photos[1].id, photos[3].id] });
+  assert.equal(put.status, 200, put.text);
+  assert.deepEqual(put.json.photoIds, [photos[3].id, photos[1].id], "only this gallery's photos, no repeats");
+  const page = await api(`/store/previews?gallery=${col.id}`);
+  assert.equal(page.status, 200);
+  assert.match(page.text.replace(/<!-- -->/g, ""), /2 of 12 chosen/);
+  // The gallery has a password, so look at it as its owner.
+  const gallery = await api(`/g/${SLUG}?shop=1`);
+  assert.equal(gallery.status, 200);
+  assert.ok(gallery.text.replace(/\\"/g, '"').includes(`"showcase":["${photos[3].id}","${photos[1].id}"]`), "the gallery carries the chosen photos, in order");
+  assert.equal((await api("/api/store/showcase", "PUT", { collectionId: "nope", photoIds: [] })).status, 404);
+});
+
+test("S15 the album designer offers the sizes on sale, paper and corners", async () => {
+  const album = await db.product.findFirstOrThrow({ where: { priceSheetId: sheetId, category: "ALBUM" }, include: { variants: { orderBy: { order: "asc" } } } });
+  const made = await api("/api/store/albums", "POST", { productId: album.id, clientName: "Ann Lee", clientEmail: "ann@example.com" });
+  assert.ok(made.status === 200 || made.status === 201, made.text);
+  const design = await db.albumDesign.findFirstOrThrow({ where: { userId, productId: album.id }, orderBy: { createdAt: "desc" } });
+  const got = await api(`/api/album/${design.token}`, "GET", undefined, false);
+  assert.deepEqual(got.json.sizes, album.variants.map((v) => v.name));
+  const put = await api(`/api/album/${design.token}`, "PUT", { cover: { material: "Linen", color: "Sage", debossText: "A & L", photoUrl: "", size: album.variants[0].name, paper: "Fine art", corners: "Rounded" }, pages: [] }, false);
+  assert.equal(put.status, 200, put.text);
+  const list = await api("/store/albums");
+  assert.match(list.text, /Fine art paper · rounded corners · Linen in Sage · 0 spreads/);
+  await db.albumDesign.delete({ where: { id: design.id } });
+});
+
+test("S52 the website has a print store section that lists products and opens each gallery's shop", async () => {
+  const { makeBlock, blockDef } = await import("../src/lib/blocks");
+  assert.ok(blockDef("store"), "the block is offered in the website editor");
+  const site = await db.website.findFirstOrThrow({ where: { userId } });
+  await db.sitePage.deleteMany({ where: { websiteId: site.id, slug: "print-store-e2e" } });
+  const page = await db.sitePage.create({ data: { websiteId: site.id, type: "CUSTOM", title: "Print store", slug: "print-store-e2e", order: 99, blocks: JSON.stringify([makeBlock("store")]) } });
+  try {
+    // The new page is a draft until the photographer publishes, so look at it as the owner in draft preview.
+    const res = await api(`/site/${site.slug}/print-store-e2e`, "GET", undefined, true, { cookie: `${cookie}; ${DRAFT}=1` });
+    assert.equal(res.status, 200);
+    const html = res.text.replace(/<!-- -->/g, "");
+    assert.match(html, /Fine Art Print/);
+    assert.match(html, /From \$\d/);
+    assert.ok(html.includes(`/g/${SLUG}?shop=1`), "each gallery card opens that gallery's shop");
+    const home = await api(`/site/${site.slug}`, "GET", undefined, true, { cookie: `${cookie}; ${DRAFT}=1` });
+    assert.ok(home.text.includes("print-store-e2e"), "the page is in the site menu");
+  } finally {
+    await db.sitePage.delete({ where: { id: page.id } });
+  }
+});
+
 test("store screens open for the signed-in photographer", async () => {
-  for (const p of ["/store/settings", "/store/shipping", "/store/coupons", "/store/taxes", `/store/price-sheets/${sheetId}`, "/store/orders"]) {
+  for (const p of ["/store/settings", "/store/shipping", "/store/coupons", "/store/taxes", `/store/price-sheets/${sheetId}`, "/store/orders", "/store/at-cost", "/store/previews"]) {
     const r = await api(p);
     assert.equal(r.status, 200, p);
   }

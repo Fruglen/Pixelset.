@@ -486,6 +486,26 @@ export const BLOCK_DEFS: BlockDef[] = [
     ],
     defaults: { heading: "Find your gallery", intro: "Enter through your gallery below, you may need the password from your welcome email.", which: "all", slugs: "", count: 24, sort: "eventDate", cols: "3", showCovers: true, showPrerelease: false, search: true },
   },
+  // Store build 2026-12-11 (S52): the print store on the website.
+  {
+    type: "store",
+    name: "Print store",
+    category: "Dynamic",
+    desc: "Shows what you sell with prices, and sends visitors straight into the shop of each gallery",
+    fields: [
+      txt("heading", "Heading"), area("intro", "Intro text"),
+      sel("which", "Galleries to shop from", [
+        { value: "all", label: "All published galleries with the store on" },
+        { value: "homepage", label: "Only galleries set to Show on homepage" },
+        { value: "chosen", label: "Only the galleries listed below" },
+      ]),
+      area("slugs", "Gallery URL slugs (one per line, for the listed option)"),
+      tog("showProducts", "Show the products and starting prices"),
+      tog("showGalleries", "Show the galleries to shop from"),
+      sel("cols", "Columns", columns),
+    ],
+    defaults: { heading: "Print store", intro: "Prints, wall art and keepsakes made from your photos. Open your gallery to order.", which: "all", slugs: "", showProducts: true, showGalleries: true, cols: "3" },
+  },
   {
     type: "map",
     name: "Location",

@@ -8,6 +8,7 @@ const TABS = [
   { href: "/store/orders", label: "Orders" },
   { href: "/store/products", label: "Products" },
   { href: "/store/price-sheets", label: "Price Sheets" },
+  { href: "/store/previews", label: "Previews" },
   { href: "/store/taxes", label: "Taxes" },
   { href: "/store/shipping", label: "Shipping" },
   { href: "/store/coupons", label: "Coupons" },

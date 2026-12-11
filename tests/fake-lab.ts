@@ -5,13 +5,18 @@ import http from "node:http";
 export interface FakeLab {
   calls: { method: string; url: string; headers: http.IncomingHttpHeaders; body: Record<string, any>; raw: string }[];
   submissions: Record<string, { status: string; confirmationId: string }>;
+  /** Stripe Checkout sessions opened against this stand-in; pay(id) marks one paid. */
+  sessions: Record<string, { amount: number; metadata: Record<string, string>; paid: boolean; fee: number; account: string }>;
+  pay(id: string): void;
   close(): Promise<void>;
 }
 
 export async function startFakeLab(port: number): Promise<FakeLab> {
   const calls: FakeLab["calls"] = [];
   const submissions: FakeLab["submissions"] = {};
+  const sessions: FakeLab["sessions"] = {};
   let n = 0;
+  const run = Date.now().toString(36); // ids stay unique across runs, like real ones
   const server = http.createServer((req, res) => {
     let raw = "";
     req.on("data", (c) => (raw += c));
@@ -29,6 +34,26 @@ export async function startFakeLab(port: number): Promise<FakeLab> {
         res.statusCode = code;
         res.end(JSON.stringify(data));
       };
+      // ---- Stripe Checkout (just enough for store orders)
+      if (url === "/v1/checkout/sessions" && req.method === "POST") {
+        const id = `cs_test_${run}_${++n}`;
+        let amount = 0;
+        const metadata: Record<string, string> = {};
+        for (let i = 0; body[`line_items[${i}][price_data][unit_amount]`] !== undefined; i++) {
+          amount += Number(body[`line_items[${i}][price_data][unit_amount]`]) * Number(body[`line_items[${i}][quantity]`] ?? 1);
+        }
+        for (const [k, v] of Object.entries(body)) {
+          const m = /^metadata\[(.+)\]$/.exec(k);
+          if (m) metadata[m[1]] = String(v);
+        }
+        sessions[id] = { amount, metadata, paid: false, fee: Number(body["payment_intent_data[application_fee_amount]"] ?? 0), account: String(req.headers["stripe-account"] ?? "") };
+        return send(200, { id, url: `http://127.0.0.1:${port}/pay/${id}` });
+      }
+      const cs = /^\/v1\/checkout\/sessions\/([^/?]+)/.exec(url);
+      if (cs && sessions[cs[1]]) {
+        const x = sessions[cs[1]];
+        return send(200, { id: cs[1], payment_status: x.paid ? "paid" : "unpaid", amount_total: x.amount, payment_intent: x.paid ? `pi_${cs[1]}` : null, metadata: x.metadata });
+      }
       // ---- Stripe Tax
       if (url === "/v1/tax/calculations") return send(200, { id: `taxcalc_${++n}`, tax_amount_exclusive: 206 });
       if (url === "/v1/tax/transactions/create_from_calculation") return send(200, { id: `tax_txn_${++n}` });
@@ -48,5 +73,5 @@ export async function startFakeLab(port: number): Promise<FakeLab> {
     });
   });
   await new Promise<void>((r) => server.listen(port, "127.0.0.1", r));
-  return { calls, submissions, close: () => new Promise((r) => server.close(() => r())) };
+  return { calls, submissions, sessions, pay: (id) => void (sessions[id].paid = true), close: () => new Promise((r) => server.close(() => r())) };
 }
