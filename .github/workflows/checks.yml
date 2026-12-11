@@ -1,0 +1,50 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: pixora
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/pixora
+      SESSION_SECRET: ci-only-not-a-real-secret-0123456789
+      COOKIE_INSECURE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Database migrations
+        run: npm run db:deploy
+      - name: Demo data
+        run: npx prisma db seed
+      - name: Build
+        run: npm run build
+      - name: End-to-end tests
+        env:
+          NODE_ENV: production
+        run: |
+          npx next start -p 3100 > server.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://127.0.0.1:3100/login && break; sleep 1; done
+          BASE=http://127.0.0.1:3100 npm run test:e2e
+      - name: Server log
+        if: failure()
+        run: tail -200 server.log || true

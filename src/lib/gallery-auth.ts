@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "crypto";
 import { isExpired } from "./utils";
 import { SESSION_SECRET, safeEqual } from "./session-secret";
+import { SECURE_COOKIES } from "@/lib/cookie-flags";
 
 // Client-side gallery access state, stored as an HMAC-signed cookie per collection.
 export type GalleryAccess = {
@@ -55,7 +56,7 @@ export function readGalleryAccess(collectionId: string): GalleryAccess {
 export function writeGalleryAccess(collectionId: string, access: GalleryAccess) {
   const payload = Buffer.from(JSON.stringify(access), "utf8").toString("base64url");
   cookies().set(cookieNameFor(collectionId), `${payload}.${sign(payload)}`, {
-    httpOnly: true,
+    httpOnly: true, secure: SECURE_COOKIES,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 90,
@@ -138,7 +139,7 @@ export function createEmailChallenge(collectionId: string, email: string): strin
     "utf8"
   ).toString("base64url");
   cookies().set(challengeCookieName(collectionId), `${payload}.${challengeHmac("challenge", payload)}`, {
-    httpOnly: true,
+    httpOnly: true, secure: SECURE_COOKIES,
     sameSite: "lax",
     path: "/",
     maxAge: CHALLENGE_TTL_SECONDS,
@@ -147,7 +148,7 @@ export function createEmailChallenge(collectionId: string, email: string): strin
 }
 
 export function clearEmailChallenge(collectionId: string) {
-  cookies().set(challengeCookieName(collectionId), "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 0 });
+  cookies().set(challengeCookieName(collectionId), "", { httpOnly: true, secure: SECURE_COOKIES, sameSite: "lax", path: "/", maxAge: 0 });
 }
 
 /**
@@ -207,7 +208,7 @@ export function ensureClientKey(): string {
   if (existing) return existing;
   const key = `anon_${randomBytes(8).toString("hex")}`;
   cookies().set("pxl_cid", key, {
-    httpOnly: true,
+    httpOnly: true, secure: SECURE_COOKIES,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 365,

@@ -4,6 +4,7 @@ import { db } from "./db";
 // GLE-123 (M1): loaded here so any signed-in route fails loudly in production
 // when SESSION_SECRET is missing, not only the routes that sign cookies.
 import "./session-secret";
+import { SECURE_COOKIES } from "@/lib/cookie-flags";
 
 export const SESSION_COOKIE = "pxl_session";
 const SESSION_DAYS = 30;
@@ -48,7 +49,7 @@ export async function createSession(userId: string, role: string = "OWNER") {
   const expiresAt = new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000);
   await db.session.create({ data: { token: hashSessionToken(token), userId, role, expiresAt } });
   cookies().set(SESSION_COOKIE, token, {
-    httpOnly: true,
+    httpOnly: true, secure: SECURE_COOKIES,
     sameSite: "lax",
     path: "/",
     expires: expiresAt,

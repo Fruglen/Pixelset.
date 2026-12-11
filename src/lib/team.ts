@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { getCurrentSession } from "./auth";
+import { SECURE_COOKIES } from "@/lib/cookie-flags";
 
 // Team roles: Owner / Assistant / Second Shooter.
 //
@@ -55,7 +56,7 @@ export function activeRole(): Role {
 }
 
 export function setActiveRole(role: Role) {
-  cookies().set(ROLE_COOKIE, role, { httpOnly: true, sameSite: "lax", path: "/" });
+  cookies().set(ROLE_COOKIE, role, { httpOnly: true, secure: SECURE_COOKIES, sameSite: "lax", path: "/" });
 }
 
 /**

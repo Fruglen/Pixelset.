@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { createHmac } from "crypto";
 import { SESSION_SECRET, safeEqual } from "./session-secret";
+import { SECURE_COOKIES } from "@/lib/cookie-flags";
 
 // Night build (Website): password gates for the whole site and for single
 // pages. Unlock state rides in one HMAC signed cookie per site, following
@@ -40,7 +41,7 @@ export function readSiteGate(websiteId: string): SiteGateState {
 export function writeSiteGate(websiteId: string, state: SiteGateState) {
   const payload = Buffer.from(JSON.stringify(state), "utf8").toString("base64url");
   cookies().set(gateCookieName(websiteId), `${payload}.${sign(payload)}`, {
-    httpOnly: true,
+    httpOnly: true, secure: SECURE_COOKIES,
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 30,

@@ -10,7 +10,10 @@
     "db:push": "prisma db push",
     "seed": "tsx prisma/seed.ts",
     "db:deploy": "node scripts/db-deploy.mjs",
-    "db:migrate": "prisma migrate dev"
+    "db:migrate": "prisma migrate dev",
+    "test": "node --import tsx --test tests/unit.test.ts",
+    "test:e2e": "node --import tsx --test tests/e2e.test.ts",
+    "typecheck": "tsc --noEmit"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

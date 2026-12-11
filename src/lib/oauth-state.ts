@@ -1,6 +1,7 @@
 import type { NextRequest, NextResponse } from "next/server";
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { SESSION_SECRET } from "./session-secret";
+import { SECURE_COOKIES } from "@/lib/cookie-flags";
 
 // GLE-137: OAuth CSRF protection for the studio's Stripe and Google connects.
 //
@@ -17,7 +18,7 @@ export type OAuthProvider = keyof typeof FLOWS;
 
 const STATE_TTL_SECONDS = 10 * 60;
 const SECRET = SESSION_SECRET;
-const SECURE_COOKIE = (process.env.NEXT_PUBLIC_APP_URL || "").startsWith("https://");
+const SECURE_COOKIE = SECURE_COOKIES;
 
 // Spent states, so a state works once. In memory, like the gallery challenges.
 const globalForOAuth = globalThis as unknown as { pixoraSpentOAuthStates?: Map<string, number> };
