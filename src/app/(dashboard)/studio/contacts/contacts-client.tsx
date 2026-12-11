@@ -19,6 +19,7 @@ interface ContactRow {
   notes: number;
   state: string; // LEAD | CLIENT
   source: string;
+  subscribed?: boolean; // ticked the email sign-up box when booking (M18)
 }
 
 // Run 3 wave C: tabs. Pixora contact states are LEAD | CLIENT;
@@ -35,6 +36,7 @@ export function ContactsClient({
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
+  const [onlySubscribed, setOnlySubscribed] = useState(false);
   const [stateFilter, setStateFilter] = useState<StateTab>("");
   const [showCreate, setShowCreate] = useState(false);
   const [showImport, setShowImport] = useState(false);
@@ -60,6 +62,7 @@ export function ContactsClient({
 
   const filtered = contacts.filter((c) => {
     if (tag && !c.tags.includes(tag)) return false;
+    if (onlySubscribed && !c.subscribed) return false;
     if (stateFilter === "LEAD" && c.state !== "LEAD") return false;
     if (stateFilter === "CLIENT" && c.state !== "CLIENT") return false;
     if (stateFilter === "OTHER" && (c.state === "LEAD" || c.state === "CLIENT")) return false;
@@ -119,6 +122,12 @@ export function ContactsClient({
                 </option>
               ))}
             </select>
+          ) : null}
+          {contacts.some((c) => c.subscribed) ? (
+            <label className="flex items-center gap-2 text-sm min-h-[44px] cursor-pointer">
+              <input type="checkbox" checked={onlySubscribed} onChange={(e) => setOnlySubscribed(e.target.checked)} />
+              Subscribed to emails
+            </label>
           ) : null}
         </div>
         <div className="flex gap-2">
@@ -183,6 +192,9 @@ export function ContactsClient({
                 {c.state === "CLIENT" ? "Move to lead" : "Mark as client"}
               </button>
               <div className="hidden sm:flex gap-1.5">
+                {c.subscribed ? (
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">subscribed</span>
+                ) : null}
                 {c.tags.map((t) => (
                   <span key={t} className="text-[10px] px-1.5 py-0.5 rounded-full bg-neutral-100 text-neutral-600">
                     {t}

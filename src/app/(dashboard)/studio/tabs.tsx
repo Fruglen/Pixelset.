@@ -7,6 +7,7 @@ const TABS = [
   { href: "/studio", label: "Overview" },
   { href: "/studio/sessions", label: "Sessions" },
   { href: "/studio/calendar", label: "Calendar" },
+  { href: "/studio/availability", label: "Availability" },
   { href: "/studio/contacts", label: "Contacts" },
   { href: "/studio/contracts", label: "Contracts" },
   { href: "/studio/invoices", label: "Invoices" },
@@ -16,6 +17,7 @@ const TABS = [
   { href: "/studio/automations", label: "Automations" },
   { href: "/studio/reports", label: "Payments" },
   { href: "/studio/inbox", label: "Inbox" },
+  { href: "/studio/templates", label: "Templates" },
   { href: "/studio/settings", label: "Settings" },
 ];
 

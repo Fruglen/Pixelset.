@@ -42,6 +42,7 @@ export default async function ContactsPage() {
         notes: c._count.notes,
         state: c.state,
         source: c.source,
+        subscribed: c.marketingOptIn,
       }))}
     />
   );
