@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { fmtMoney, renderSmartFields, retainerAmount } from "@/lib/studio";
 import { STUDIO_LIMITS, capMessage, planFor, tierLabel } from "@/lib/plans";
 import { formatDate } from "@/lib/utils";
+import { documentVariables } from "@/lib/document-variables";
 
 // Create a contract from a template (smart fields rendered against the chosen
 // contact / session type) or from scratch.
@@ -54,6 +55,8 @@ export async function POST(req: NextRequest) {
     business_name: user.businessName || user.name,
     photographer_name: user.name,
     today: formatDate(new Date()),
+    // M60: client and business addresses, business contact details, custom variables
+    ...(await documentVariables(user.id, contact)),
   });
 
   const contract = await db.contract.create({
@@ -67,6 +70,9 @@ export async function POST(req: NextRequest) {
       brandLogoUrl: template?.brandLogoUrl ?? "",
       brandColor: template?.brandColor ?? "",
       headerImageUrl: template?.headerImageUrl ?? "",
+      // M58 / M59: countersignature requirement and fill-in fields from the template
+      requireBusinessSignature: template?.requireBusinessSignature ?? false,
+      fieldsJson: template?.fieldsJson ?? "[]",
     },
   });
   return NextResponse.json({ id: contract.id });

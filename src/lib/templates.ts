@@ -12,6 +12,8 @@ export interface TemplatePage {
   slug: string;
   blocks: Block[];
   visible?: boolean;
+  parentSlug?: string; // website batch 2: nests this page under another (dropdown / category)
+  options?: { hideHeader?: boolean; hideFooter?: boolean }; // website batch 2: per page options
 }
 
 export type TemplateFamily = "portfolio" | "business" | "onepage" | "classic";
@@ -1305,6 +1307,175 @@ const PARITY_TEMPLATES: TemplateDef[] = [
 
 TEMPLATES.push(...PARITY_TEMPLATES);
 
+// Website batch 2 (W05, 2026-12-11): five more portfolio templates with
+// their own Pixora names and looks. Each one ships a Portfolio page with
+// category sub-pages (W18) that appear as a dropdown in the menu and as
+// category cards on the Portfolio page.
+interface PortfolioLook {
+  id: string;
+  name: string;
+  tagline: string;
+  desc: string;
+  palette: string;
+  fontTheme: string;
+  headerStyle: string;
+  hue: number;
+  heading: string;
+  sub: string;
+  categories: [string, string, string];
+  home: (c: TplConfig) => Block[];
+}
+
+function categoryPage(c: TplConfig, title: string, i: number, style: "grid" | "masonry" | "strip"): TemplatePage {
+  const labels = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `${title} ${n}`);
+  const gallery =
+    style === "masonry"
+      ? b("galleryMasonry", { images: imgs(c.hue + i * 40, "photo", labels), cols: "3" })
+      : style === "strip"
+        ? b("carousel", { images: imgs(c.hue + i * 40, "photo", labels) })
+        : b("galleryGrid", { images: imgs(c.hue + i * 40, "photo", labels), cols: "3", gap: true });
+  return {
+    type: "CUSTOM",
+    title,
+    slug: slugOf(title),
+    parentSlug: "portfolio",
+    blocks: [
+      b("heading", { kicker: "Portfolio", heading: title, intro: "", align: "center" }),
+      gallery,
+      b("cta", { heading: `Planning ${title.toLowerCase()}?`, body: "", buttonLabel: "Check my dates", buttonLink: "/contact", tinted: true }),
+    ],
+  };
+}
+
+function slugOf(title: string): string {
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+function mkPortfolio(look: PortfolioLook, galleryStyle: "grid" | "masonry" | "strip"): TemplateDef {
+  return {
+    id: look.id,
+    name: look.name,
+    family: "portfolio",
+    tagline: look.tagline,
+    desc: look.desc,
+    palette: look.palette,
+    fontTheme: look.fontTheme,
+    headerStyle: look.headerStyle,
+    pages: () => {
+      const c: TplConfig = {
+        hue: look.hue,
+        studio: `${look.name} Studio`,
+        voiceHeading: look.heading,
+        voiceSub: look.sub,
+        galleryStyle: galleryStyle === "masonry" ? "masonry" : "grid",
+        copy: {
+          aboutHeading: look.heading,
+          aboutBody: "I make photographs for people who would rather be living the day than posing for it.\n\nEvery gallery is edited by hand and delivered complete.",
+          experienceIntro: "From the first message to the finished gallery, here is how it goes.",
+          pricingIntro: "Clear collections, published here. Ask about anything custom.",
+        },
+      };
+      const pages = standardPages(c, look.home(c));
+      const portfolio = pages.find((p) => p.type === "PORTFOLIO");
+      if (portfolio) {
+        portfolio.blocks = [
+          b("heading", { kicker: "Selected work", heading: "Portfolio", intro: "Choose a collection below.", align: "center" }),
+          b("subpageCards", { heading: "", cols: "3", style: "cover" }),
+          portfolio.blocks[1],
+          b("cta", { heading: "See your story told like this", body: "", buttonLabel: "Start an inquiry", buttonLink: "/contact", tinted: true }),
+        ];
+      }
+      const cats = look.categories.map((t, i) => categoryPage(c, t, i, galleryStyle));
+      const at = pages.findIndex((p) => p.type === "PORTFOLIO") + 1;
+      pages.splice(at, 0, ...cats);
+      return pages;
+    },
+  };
+}
+
+const PORTFOLIO_BATCH2: TemplateDef[] = [
+  mkPortfolio(
+    {
+      id: "monolith", name: "Monolith", tagline: "Black frame, sidebar menu, no gaps",
+      desc: "A dark gallery wall: fixed sidebar menu on the left and edge to edge photographs with no gutters.",
+      palette: "noir", fontTheme: "didone", headerStyle: "sidebar", hue: 220,
+      heading: "Photographs in black frame", sub: "Weddings and editorial portraits, shown edge to edge.",
+      categories: ["Weddings", "Editorial", "Portraits"],
+      home: (c) => [
+        b("galleryGrid", { images: imgs(c.hue, "photo", ["Plate I", "Plate II", "Plate III", "Plate IV", "Plate V", "Plate VI", "Plate VII", "Plate VIII", "Plate IX"]), cols: "3", gap: false }),
+        b("heading", { kicker: "Monolith", heading: c.voiceHeading, intro: c.voiceSub, align: "left" }),
+        b("cta", { heading: "Commissions open for next season", body: "", buttonLabel: "Enquire", buttonLink: "/contact", tinted: false }),
+      ],
+    },
+    "grid"
+  ),
+  mkPortfolio(
+    {
+      id: "driftwood", name: "Driftwood", tagline: "Sandy, journal like, split hero",
+      desc: "Warm sand tones, a split opening image and a soft masonry wall, for coastal and travel work.",
+      palette: "sand", fontTheme: "journal", headerStyle: "center", hue: 32,
+      heading: "Salt air and long light", sub: "Coastal weddings, elopements and travel stories.",
+      categories: ["Coastal weddings", "Elopements", "Travel"],
+      home: (c) => [
+        b("heroSplit", { image: ph({ w: 1300, h: 1500, hue: c.hue, label: "DRIFTWOOD", variant: "landscape" }), imageAlt: "Couple walking along a windswept beach", side: "left", kicker: "Photography", heading: c.voiceHeading, subheading: c.voiceSub, buttonLabel: "Browse the work", buttonLink: "/portfolio" }),
+        b("galleryMasonry", { images: imgs(c.hue, "photo", ["Shoreline", "Veil", "Dunes", "Tide", "Laughter", "Dusk"]), cols: "3" }),
+        b("quote", { quote: "The best photographs smell faintly of the sea.", attribution: "" }),
+        b("cta", { heading: "Tell me where the water is", body: "", buttonLabel: "Say hello", buttonLink: "/contact", tinted: true }),
+      ],
+    },
+    "masonry"
+  ),
+  mkPortfolio(
+    {
+      id: "saltglass", name: "Saltglass", tagline: "Cool, minimal, sidebar and masonry",
+      desc: "Pale harbour blues, a quiet sidebar menu and a masonry wall that opens the site without a cover image.",
+      palette: "harbor", fontTheme: "scandi", headerStyle: "sidebar", hue: 205,
+      heading: "Quiet pictures, clear light", sub: "Portraits, families and small weddings.",
+      categories: ["Portraits", "Families", "Small weddings"],
+      home: (c) => [
+        b("galleryMasonry", { images: imgs(c.hue, "photo", ["01", "02", "03", "04", "05", "06", "07", "08", "09"]), cols: "3" }),
+        b("text", { body: `${c.voiceHeading}. ${c.voiceSub}` }),
+        b("button", { label: "All collections", link: "/portfolio", align: "left", variant: "outline" }),
+      ],
+    },
+    "masonry"
+  ),
+  mkPortfolio(
+    {
+      id: "fieldnotes", name: "Field Notes", tagline: "Typewriter captions, film strip",
+      desc: "An olive and typewriter look for documentary photographers: a film strip opener and notes beside the frames.",
+      palette: "olive", fontTheme: "typewriter", headerStyle: "left", hue: 70,
+      heading: "Notes from the field", sub: "Documentary weddings and family stories, unposed.",
+      categories: ["Documentary weddings", "Day in the life", "Stories"],
+      home: (c) => [
+        b("heading", { kicker: "Field Notes", heading: c.voiceHeading, intro: c.voiceSub, align: "left" }),
+        b("carousel", { images: imgs(c.hue, "photo", ["Roll 1", "Roll 2", "Roll 3", "Roll 4", "Roll 5", "Roll 6", "Roll 7"]) }),
+        b("imageText", { image: ph({ w: 1100, h: 1350, hue: c.hue + 20, label: "Notebook", variant: "detail" }), imageAlt: "Open notebook beside a film camera", side: "right", kicker: "The approach", heading: "I watch first, then photograph", body: "No shot lists read aloud, no lining up. I follow the day and write down what matters.", buttonLabel: "Read the journal", buttonLink: "/blog" }),
+        b("cta", { heading: "Got a story worth keeping?", body: "", buttonLabel: "Write to me", buttonLink: "/contact", tinted: true }),
+      ],
+    },
+    "strip"
+  ),
+  mkPortfolio(
+    {
+      id: "nightjar", name: "Nightjar", tagline: "After dark, wide spaced capitals",
+      desc: "A deep graphite site with spaced capitals, a slideshow opener and a tight grid, for evening and event work.",
+      palette: "graphite", fontTheme: "couture", headerStyle: "stacked", hue: 250,
+      heading: "After the sun goes down", sub: "Evening weddings, parties and nightlife.",
+      categories: ["Evening weddings", "Parties", "Nightlife"],
+      home: (c) => [
+        b("slideshow", { slides: [1, 2, 3].map((n) => ({ image: ph({ w: 2000, h: 1200, hue: c.hue + n * 15, label: `NIGHTJAR ${n}`, variant: "photo" }), imageAlt: "Guests dancing under string lights", caption: "" })), heading: c.voiceHeading, height: "full" }),
+        b("galleryGrid", { images: imgs(c.hue, "photo", ["Late", "Later", "Last dance", "Sparklers", "Toast", "Exit"]), cols: "3", gap: true }),
+        b("stats", { items: [{ value: "9pm", label: "When we start" }, { value: "2am", label: "When we stop" }, { value: "48h", label: "Sneak peek" }] }),
+        b("cta", { heading: "Booking late nights now", body: "", buttonLabel: "Hold a date", buttonLink: "/contact", tinted: true }),
+      ],
+    },
+    "grid"
+  ),
+];
+
+TEMPLATES.push(...PORTFOLIO_BATCH2);
+
 // GLE-197: Four flagship styles, structurally distinct:
 // Shutter = full-height hero + strict no-gap grid
 // Lumen = tall centered hero + masonry gallery
@@ -1337,9 +1508,12 @@ export function onePageNav(
 
 // ------------------------------------------------------------ landing pages
 // Prebuilt landing page bundles, added as custom pages from the Pages tab.
-export const LANDING_PAGES: { id: string; name: string; desc: string; title: string; slug: string; blocks: () => Block[] }[] = [
+// Website batch 2 (W14/W21): landing pages start with the site header and
+// footer hidden (hideChrome), so visitors see one focused page.
+export const LANDING_PAGES: { id: string; name: string; desc: string; title: string; slug: string; hideChrome?: boolean; blocks: () => Block[] }[] = [
   {
     id: "sessions",
+    hideChrome: true,
     name: "Session landing page",
     desc: "Sell one session type: hero, what is included, gallery, pricing, reviews, live booking",
     title: "Book a Session",
@@ -1359,6 +1533,7 @@ export const LANDING_PAGES: { id: string; name: string; desc: string; title: str
   },
   {
     id: "workshops",
+    hideChrome: true,
     name: "Workshop landing page",
     desc: "Promote an in person workshop: date and venue, agenda, instructor, seats, sign up",
     title: "Workshop",
@@ -1382,6 +1557,7 @@ export const LANDING_PAGES: { id: string; name: string; desc: string; title: str
   },
   {
     id: "courses",
+    hideChrome: true,
     name: "Course landing page",
     desc: "Sell an online course: outcomes, curriculum, testimonials, pricing, FAQ, waitlist",
     title: "Online Course",
@@ -1402,6 +1578,7 @@ export const LANDING_PAGES: { id: string; name: string; desc: string; title: str
   },
   {
     id: "promos",
+    hideChrome: true,
     name: "Promo landing page",
     desc: "Run a limited offer: headline offer, deadline, what you get, proof, one clear call to action",
     title: "Special Offer",
@@ -1417,6 +1594,7 @@ export const LANDING_PAGES: { id: string; name: string; desc: string; title: str
   },
   {
     id: "links",
+    hideChrome: true,
     name: "Bio link page",
     desc: "A link in bio page for social profiles: portrait, name, and your most important links as big buttons",
     title: "Links",
@@ -1436,6 +1614,53 @@ export const LANDING_PAGES: { id: string; name: string; desc: string; title: str
         ],
       }),
       b("newsletter", { heading: "Get first word on mini sessions", subtext: "One short email a month, no noise.", buttonLabel: "Join" }),
+    ],
+  },
+  // Website batch 2 (W14): three more landing templates.
+  {
+    id: "minis",
+    hideChrome: true,
+    name: "Mini session day",
+    desc: "One day of short sessions: date and place, what you get, sample photos, live spots, reminders sign up",
+    title: "Mini Session Day",
+    slug: "minis",
+    blocks: () => [
+      b("hero", { image: ph({ w: 2000, h: 1200, hue: 95, label: "Minis", variant: "photo" }), imageAlt: "Child running through autumn leaves", kicker: "One day only", heading: "Autumn mini sessions", subheading: "Saturday in the park. Twenty minutes, twenty edited photos, ready in a week.", buttonLabel: "See open spots", buttonLink: "#spots", height: "medium", align: "center", overlay: true }),
+      b("stats", { items: [{ value: "20", label: "Minutes" }, { value: "20", label: "Edited photos" }, { value: "7", label: "Days to delivery" }] }),
+      b("galleryGrid", { images: imgs(95, "photo", ["Mini 1", "Mini 2", "Mini 3", "Mini 4", "Mini 5", "Mini 6"]), cols: "3", gap: true }),
+      b("miniSession", { _anchor: "spots", heading: "Pick your spot", intro: "Spots book instantly. Bring the whole family, pets welcome.", miniName: "", showDetails: true }),
+      b("faq", { heading: "Before you book", items: [{ q: "What should we wear?", a: "Soft colours and comfortable layers. A style guide arrives with your booking." }, { q: "What if it rains?", a: "We move to the rain date and you keep your time." }] }),
+      b("newsletter", { heading: "Not free that day?", subtext: "Get first word when the next mini day opens.", buttonLabel: "Tell me next time" }),
+    ],
+  },
+  {
+    id: "printsale",
+    hideChrome: true,
+    name: "Print sale",
+    desc: "Sell prints from your work: featured prints, sizes and prices, how ordering works, a deadline",
+    title: "Print Sale",
+    slug: "print-sale",
+    blocks: () => [
+      b("heroSplit", { image: ph({ w: 1300, h: 1500, hue: 18, label: "Prints", variant: "landscape" }), imageAlt: "Framed landscape print on a wall", side: "right", kicker: "Limited print sale", heading: "Fine art prints, signed and numbered", subheading: "Archival paper, hand checked, shipped flat. Orders close on Sunday.", buttonLabel: "Choose a print", buttonLink: "#prints" }),
+      b("galleryMasonry", { _anchor: "prints", images: imgs(18, "photo", ["Morning ridge", "Harbour fog", "Birch light", "Salt flats", "Winter field", "Night pier"]), cols: "3" }),
+      b("pricingTable", { columns: "8 x 10\n11 x 14\n16 x 20", rows: [{ feature: "Unframed", values: "$60, $95, $160" }, { feature: "Framed", values: "$140, $210, $320" }], note: "Prices include shipping within the country." }),
+      b("experienceTimeline", { items: [{ marker: "1", title: "Choose", body: "Pick a photograph and a size." }, { marker: "2", title: "Order", body: "Send the form below, we confirm with a payment link." }, { marker: "3", title: "Delivered", body: "Printed, checked and shipped within ten days." }] }),
+      b("contactForm", { heading: "Order a print", intro: "Tell us the photograph and the size.", phone: false, subject: true, buttonLabel: "Send my order", success: "Thank you, we will confirm your order by email." }),
+    ],
+  },
+  {
+    id: "openhouse",
+    hideChrome: true,
+    name: "Wedding open house",
+    desc: "Invite couples to a studio open house or wedding show: date, what to expect, albums, RSVP",
+    title: "Open House",
+    slug: "open-house",
+    blocks: () => [
+      b("hero", { image: ph({ w: 2000, h: 1200, hue: 340, label: "Open house", variant: "photo" }), imageAlt: "Wedding albums laid out on a studio table", kicker: "You are invited", heading: "Wedding open house", subheading: "Sunday afternoon at the studio. Albums, prints, coffee and an easy chat about your day.", buttonLabel: "Save my place", buttonLink: "#rsvp", height: "tall", align: "center", overlay: true }),
+      b("columnsText", { cols: "3", items: [{ title: "See the albums", body: "Hold real albums and prints, not just screens." }, { title: "Ask anything", body: "Timelines, budgets, family photos, rain plans." }, { title: "Open house offer", body: "Book on the day and your engagement session is included." }] }),
+      b("testimonialSingle", { quote: "We came for coffee and left knowing exactly how our day would go.", name: "Jess & Omar", detail: "Married last spring", image: "", imageAlt: "" }),
+      b("map", { heading: "Where", address: "The studio", details: "Free parking behind the building. Children welcome." }),
+      b("contactForm", { _anchor: "rsvp", heading: "Save your place", intro: "Tell us who is coming and your wedding date if you have one.", phone: true, subject: false, buttonLabel: "RSVP", success: "You are on the list, see you there." }),
     ],
   },
 ];

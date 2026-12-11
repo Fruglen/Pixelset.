@@ -6,6 +6,12 @@ import { aRecordTarget, cnameTarget, isApex, siteRootDomain } from "@/lib/site-d
 import { instagramSource } from "@/lib/instagram";
 import { siteExt } from "@/lib/site-ext";
 import { geminiConfigured } from "@/lib/gemini";
+import { parseSiteOptions } from "@/lib/site-options";
+import { SiteExtrasSettings } from "../design/site-options-client";
+import { ResetWebsiteCard } from "./reset-client";
+import { TEMPLATES } from "@/lib/templates";
+import { planFor, WEBSITE_LIMITS, tierLabel } from "@/lib/plans";
+import { isMemberSession } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +21,16 @@ export default async function WebsiteSettingsPage() {
   const website = await db.website.findUnique({ where: { userId: user.id } });
   if (!website) redirect("/website");
   const ext = siteExt(website);
+  // Website batch 2: custom code is owner only and on Website Pro.
+  const plan = await planFor(user.id);
+  const member = await isMemberSession();
+  const proCode = WEBSITE_LIMITS[plan.website].customCode;
+  const codeNote = member
+    ? "Only the account owner can change custom code."
+    : `Custom code needs the Website Pro plan (your plan is ${tierLabel("website", plan.website)}).`;
 
   return (
+    <>
     <SiteSettingsClient
       website={{
         slug: website.slug,
@@ -45,5 +59,10 @@ export default async function WebsiteSettingsPage() {
       }}
       instagramSource={instagramSource(website)}
     />
+    <div className="space-y-6 max-w-xl mt-6">
+      <SiteExtrasSettings initial={parseSiteOptions(website.siteOptions)} canEditCode={!member && proCode} codeNote={codeNote} />
+      <ResetWebsiteCard templates={TEMPLATES.map((t) => ({ id: t.id, name: t.name, family: t.family }))} current={website.template} />
+    </div>
+    </>
   );
 }

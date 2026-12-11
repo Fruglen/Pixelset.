@@ -12,8 +12,34 @@ const BADGE: Record<string, string> = {
   ACCEPTED: "bg-emerald-100 text-emerald-700",
   SENT: "bg-blue-100 text-blue-700",
   DECLINED: "bg-red-100 text-red-700",
+  CANCELLED: "bg-neutral-200 text-neutral-700 line-through",
   DRAFT: "bg-neutral-100 text-neutral-600",
 };
+
+const STATUS_LABEL: Record<string, string> = {
+  DRAFT: "Draft",
+  SENT: "Sent, awaiting client",
+  ACCEPTED: "Accepted",
+  DECLINED: "Declined by client",
+  CANCELLED: "Cancelled",
+};
+
+// M51: one tap reasons; the photographer can still type their own.
+const CANCEL_REASONS = ["Client chose another option", "Date no longer available", "Details changed, new quote coming", "Sent by mistake"];
+
+interface EditItem {
+  description: string;
+  qty: string;
+  unit: string;
+  kind: string;
+  group: string;
+  preselected: boolean;
+  qtyAdjustable: boolean;
+  minQty: string;
+  maxQty: string;
+}
+
+const blankItem = (): EditItem => ({ description: "", qty: "1", unit: "", kind: "fixed", group: "", preselected: false, qtyAdjustable: false, minQty: "1", maxQty: "10" });
 
 export function QuoteEditor({
   quote,
@@ -27,8 +53,22 @@ export function QuoteEditor({
     token: string;
     contactId: string;
     validUntil: string;
-    items: { description: string; qty: number; unitCents: number; kind: string; group: string; preselected: boolean }[];
+    items: {
+      description: string;
+      qty: number;
+      unitCents: number;
+      kind: string;
+      group: string;
+      preselected: boolean;
+      qtyAdjustable: boolean;
+      minQty: number;
+      maxQty: number;
+    }[];
     selection: number[] | null;
+    quantities: Record<number, number>;
+    cancelledAt: string;
+    cancelReason: string;
+    contactEmail: string;
     taxRate: number;
     discountType: string;
     discountValue: number;
@@ -39,11 +79,15 @@ export function QuoteEditor({
   contacts: { id: string; name: string }[];
 }) {
   const router = useRouter();
-  const locked = quote.status === "ACCEPTED" || quote.status === "DECLINED";
+  const locked = quote.status === "ACCEPTED" || quote.status === "DECLINED" || quote.status === "CANCELLED";
+  const cancellable = quote.status === "DRAFT" || quote.status === "SENT" || quote.status === "DECLINED";
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [notifyClient, setNotifyClient] = useState(true);
   const [title, setTitle] = useState(quote.title);
   const [contactId, setContactId] = useState(quote.contactId);
   const [validUntil, setValidUntil] = useState(quote.validUntil);
-  const [items, setItems] = useState(
+  const [items, setItems] = useState<EditItem[]>(
     quote.items.length
       ? quote.items.map((it) => ({
           description: it.description,
@@ -52,9 +96,13 @@ export function QuoteEditor({
           kind: it.kind,
           group: it.group,
           preselected: it.preselected,
+          qtyAdjustable: it.qtyAdjustable,
+          minQty: String(it.minQty),
+          maxQty: String(it.maxQty),
         }))
-      : [{ description: "", qty: "1", unit: "", kind: "fixed", group: "", preselected: false }]
+      : [blankItem()]
   );
+  const updItem = (i: number, patch: Partial<EditItem>) => setItems(items.map((x, j) => (j === i ? { ...x, ...patch } : x)));
   const [taxRate, setTaxRate] = useState(String(quote.taxRate));
   const [discountType, setDiscountType] = useState(quote.discountType);
   const [discountValue, setDiscountValue] = useState(
@@ -104,6 +152,9 @@ export function QuoteEditor({
             kind: it.kind,
             group: it.group,
             preselected: it.preselected,
+            qtyAdjustable: it.qtyAdjustable,
+            minQty: parseInt(it.minQty) || 1,
+            maxQty: parseInt(it.maxQty) || 1,
           })),
         taxRate: parseFloat(taxRate) || 0,
         discountType,
@@ -138,7 +189,22 @@ export function QuoteEditor({
     if (res.ok) {
       router.push(`/studio/invoices/${data.invoiceId}`);
       router.refresh();
-    }
+    } else setError(data.error ?? "Could not convert");
+  }
+
+  async function statusAction(body: Record<string, unknown>) {
+    setError("");
+    setBusy(true);
+    const res = await fetch(`/api/studio/quotes/${quote.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const out = await res.json().catch(() => ({}));
+    setBusy(false);
+    if (!res.ok) return setError(out.error ?? "Could not update the quote");
+    setCancelOpen(false);
+    router.refresh();
   }
 
   async function remove() {
@@ -159,10 +225,10 @@ export function QuoteEditor({
           </Link>
           <h2 className="font-display text-lg">{quote.number}</h2>
           <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${BADGE[quote.status] ?? BADGE.DRAFT}`}>
-            {quote.status}
+            {STATUS_LABEL[quote.status] ?? quote.status}
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap [&_button]:min-h-[44px] [&_a]:min-h-[44px]">
           {msg ? <span className="text-sm text-emerald-600">{msg}</span> : null}
           {error ? <span className="text-sm text-red-600">{error}</span> : null}
           <button className="btn-danger" onClick={remove}>
@@ -182,7 +248,16 @@ export function QuoteEditor({
               Revert to draft
             </button>
           ) : null}
-          {!quote.invoiceId ? (
+          {cancellable ? (
+            <button className="btn-danger" disabled={busy} onClick={() => setCancelOpen(!cancelOpen)}>
+              Cancel quote
+            </button>
+          ) : null}
+          {quote.status === "CANCELLED" ? (
+            <button className="btn-primary" disabled={busy} onClick={() => statusAction({ action: "reopen" })}>
+              Reopen as draft
+            </button>
+          ) : !quote.invoiceId ? (
             <button className="btn-primary" onClick={convert}>
               Convert to invoice
             </button>
@@ -194,8 +269,61 @@ export function QuoteEditor({
         </div>
       </div>
 
+      {quote.status === "CANCELLED" ? (
+        <div className="card p-4 border-red-200 bg-red-50/60 text-sm" role="status">
+          <p className="font-medium text-red-800">
+            Cancelled{quote.cancelledAt ? ` on ${new Date(quote.cancelledAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}` : ""}
+          </p>
+          <p className="text-red-700 mt-0.5">{quote.cancelReason ? `Reason: ${quote.cancelReason}` : "No reason given."}</p>
+          <p className="text-xs text-neutral-600 mt-2">The client&apos;s quote page shows it as cancelled and can&apos;t be accepted. Reopen it to edit and send again.</p>
+        </div>
+      ) : null}
+
+      {cancelOpen ? (
+        <div className="card p-5 space-y-3 border-red-200">
+          <h3 className="font-display text-lg">Cancel {quote.number}?</h3>
+          <p className="text-sm text-neutral-600">The client will see it as cancelled and won&apos;t be able to accept it. You can reopen it later.</p>
+          <div className="flex flex-wrap gap-2">
+            {CANCEL_REASONS.map((r) => (
+              <button
+                key={r}
+                type="button"
+                className={`text-xs border rounded-full px-3 min-h-[44px] ${cancelReason === r ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 hover:bg-neutral-100"}`}
+                onClick={() => setCancelReason(r)}
+              >
+                {r}
+              </button>
+            ))}
+          </div>
+          <div>
+            <label className="label" htmlFor="cancel-reason">
+              Reason (shown to the client)
+            </label>
+            <textarea id="cancel-reason" className="input min-h-[70px]" maxLength={500} value={cancelReason} onChange={(e) => setCancelReason(e.target.value)} />
+          </div>
+          {quote.status === "SENT" && quote.contactEmail ? (
+            <label className="flex items-center gap-2 text-sm min-h-[44px] cursor-pointer">
+              <input type="checkbox" className="h-4 w-4" checked={notifyClient} onChange={(e) => setNotifyClient(e.target.checked)} />
+              Email {quote.contactEmail} that it was cancelled
+            </label>
+          ) : null}
+          <div className="flex flex-col sm:flex-row gap-2">
+            <button
+              className="btn-danger min-h-[44px]"
+              disabled={busy}
+              onClick={() => statusAction({ action: "cancel", reason: cancelReason, notifyClient: quote.status === "SENT" && notifyClient })}
+            >
+              {busy ? "Cancelling…" : "Cancel quote"}
+            </button>
+            <button className="btn-secondary min-h-[44px]" disabled={busy} onClick={() => setCancelOpen(false)}>
+              Keep it
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {quote.status !== "DRAFT" ? (
-        <div className="card p-4 flex items-center gap-2">
+        <div className="card p-4 flex flex-wrap items-center gap-2">
           <span className="text-sm text-neutral-500 whitespace-nowrap">Client link:</span>
           <input className="input font-mono text-xs" readOnly value={link} onFocus={(e) => e.target.select()} />
           <button
@@ -238,74 +366,93 @@ export function QuoteEditor({
         <h3 className="font-display text-lg">Line items</h3>
         <div className="space-y-2">
           {items.map((it, i) => (
-            <div key={i} className="grid grid-cols-[1fr_70px_100px_120px_auto] gap-2 items-center">
-              <input
-                className="input"
-                placeholder="Description"
-                disabled={locked}
-                value={it.description}
-                onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))}
-              />
-              <input
-                className="input text-right"
-                disabled={locked}
-                value={it.qty}
-                onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)))}
-              />
-              <input
-                className="input text-right"
-                placeholder="0.00"
-                disabled={locked}
-                value={it.unit}
-                onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, unit: e.target.value } : x)))}
-              />
-              <select
-                className="input text-xs"
-                disabled={locked}
-                value={it.kind}
-                onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, kind: e.target.value } : x)))}
-              >
-                <option value="fixed">Included</option>
-                <option value="optional">Optional extra</option>
-                <option value="package">Package choice</option>
-              </select>
-              {!locked ? (
-                <button className="text-xs text-red-600 underline" onClick={() => setItems(items.filter((_, j) => j !== i))}>
-                  ✕
-                </button>
-              ) : (
-                <span />
-              )}
-              {it.kind !== "fixed" ? (
-                <div className="col-span-5 flex items-center gap-3 text-xs text-neutral-500 pl-1 -mt-1">
-                  {it.kind === "package" ? (
-                    <label className="flex items-center gap-1.5">
-                      Choice group
-                      <input
-                        className="input !py-1 !w-40 text-xs"
-                        placeholder="Coverage"
-                        disabled={locked}
-                        value={it.group}
-                        onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, group: e.target.value } : x)))}
-                      />
-                    </label>
-                  ) : null}
+            <div key={i} className="border border-neutral-100 rounded-md p-2 sm:border-0 sm:p-0 space-y-2">
+              <div className="grid grid-cols-[1fr_1fr] sm:grid-cols-[1fr_70px_100px_150px_44px] gap-2 items-center">
+                <input
+                  className="input col-span-2 sm:col-span-1"
+                  placeholder="Description"
+                  aria-label="Description"
+                  disabled={locked}
+                  value={it.description}
+                  onChange={(e) => updItem(i, { description: e.target.value })}
+                />
+                <input
+                  className="input text-right"
+                  aria-label={it.qtyAdjustable ? "Default quantity" : "Quantity"}
+                  title={it.qtyAdjustable ? "Default quantity" : "Quantity"}
+                  inputMode="decimal"
+                  disabled={locked}
+                  value={it.qty}
+                  onChange={(e) => updItem(i, { qty: e.target.value })}
+                />
+                <input
+                  className="input text-right"
+                  placeholder="0.00"
+                  aria-label="Unit price"
+                  inputMode="decimal"
+                  disabled={locked}
+                  value={it.unit}
+                  onChange={(e) => updItem(i, { unit: e.target.value })}
+                />
+                <select className="input text-xs" aria-label="Item type" disabled={locked} value={it.kind} onChange={(e) => updItem(i, { kind: e.target.value })}>
+                  <option value="fixed">Included</option>
+                  <option value="optional">Optional extra</option>
+                  <option value="package">Package choice</option>
+                </select>
+                {!locked ? (
+                  <button className="min-h-[44px] text-sm text-red-600" aria-label="Remove line" onClick={() => setItems(items.filter((_, j) => j !== i))}>
+                    ✕
+                  </button>
+                ) : (
+                  <span />
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-500 pl-1">
+                {it.kind === "package" ? (
                   <label className="flex items-center gap-1.5">
+                    Choice group
                     <input
-                      type="checkbox"
+                      className="input !py-1 !w-36 text-xs"
+                      placeholder="Coverage"
                       disabled={locked}
-                      checked={it.preselected}
-                      onChange={(e) => setItems(items.map((x, j) => (j === i ? { ...x, preselected: e.target.checked } : x)))}
+                      value={it.group}
+                      onChange={(e) => updItem(i, { group: e.target.value })}
                     />
+                  </label>
+                ) : null}
+                {it.kind !== "fixed" ? (
+                  <label className="flex items-center gap-1.5 min-h-[44px]">
+                    <input type="checkbox" className="h-4 w-4" disabled={locked} checked={it.preselected} onChange={(e) => updItem(i, { preselected: e.target.checked })} />
                     Selected by default
                   </label>
-                </div>
-              ) : null}
+                ) : null}
+                <label className="flex items-center gap-1.5 min-h-[44px]">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4"
+                    disabled={locked}
+                    checked={it.qtyAdjustable}
+                    onChange={(e) => updItem(i, { qtyAdjustable: e.target.checked })}
+                  />
+                  Client can change quantity
+                </label>
+                {it.qtyAdjustable ? (
+                  <span className="flex items-center gap-1.5">
+                    from
+                    <input className="input !py-1 !w-16 text-xs text-right" inputMode="numeric" aria-label="Minimum quantity" disabled={locked} value={it.minQty} onChange={(e) => updItem(i, { minQty: e.target.value })} />
+                    to
+                    <input className="input !py-1 !w-16 text-xs text-right" inputMode="numeric" aria-label="Maximum quantity" disabled={locked} value={it.maxQty} onChange={(e) => updItem(i, { maxQty: e.target.value })} />
+                  </span>
+                ) : null}
+                {quote.selection && quote.items[i]?.qtyAdjustable && quote.quantities[i] !== undefined ? (
+                  <span className="text-emerald-700 font-medium">Client chose {quote.quantities[i]}</span>
+                ) : null}
+              </div>
             </div>
           ))}
         </div>
         {!locked ? (
-          <button className="btn-secondary !py-1.5 text-xs" onClick={() => setItems([...items, { description: "", qty: "1", unit: "", kind: "fixed", group: "", preselected: false }])}>
+          <button className="btn-secondary min-h-[44px] text-xs" onClick={() => setItems([...items, blankItem()])}>
             + Line item
           </button>
         ) : null}
@@ -331,11 +478,19 @@ export function QuoteEditor({
         </div>
         <p className="text-xs text-neutral-400">
           Package choices: the client picks exactly one item from each choice group. Optional extras: the client ticks the ones they
-          want. The total recomputes on their screen before they accept, and only their selection goes onto the invoice.
+          want. Client can change quantity: they pick how many (within your range) with + and − buttons. The total recomputes on their
+          screen before they accept, and only their selection and quantities go onto the invoice.
         </p>
         {quote.selection ? (
           <p className="text-xs text-emerald-700">
-            Client selected: {quote.selection.map((i) => quote.items[i]?.description).filter(Boolean).join(", ")}
+            Client selected:{" "}
+            {quote.selection
+              .filter((i) => quote.items[i])
+              .map((i) => {
+                const n = quote.items[i].qtyAdjustable ? quote.quantities[i] ?? quote.items[i].qty : quote.items[i].qty;
+                return n !== 1 ? `${n} × ${quote.items[i].description}` : quote.items[i].description;
+              })
+              .join(", ")}
           </p>
         ) : null}
         <div className="flex justify-end text-sm font-semibold">Total with default selection {money(total)}</div>

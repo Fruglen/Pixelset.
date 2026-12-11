@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-
-const FIELD_TYPES = ["text", "textarea", "choice", "date"];
+import { normalizeQuestionFields } from "@/lib/form-fields";
 
 async function own(id: string) {
   const user = await getCurrentUser();
@@ -19,18 +18,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   for (const k of ["heading", "intro", "thanks"] as const) if (typeof body[k] === "string") data[k] = body[k].slice(0, 2000);
   for (const k of ["createProject", "active"] as const) if (typeof body[k] === "boolean") data[k] = body[k];
   if (Array.isArray(body.fields)) {
-    data.fields = JSON.stringify(
-      body.fields
-        .filter((f: Record<string, unknown>) => f && typeof f.label === "string" && (f.label as string).trim())
-        .slice(0, 30)
-        .map((f: Record<string, unknown>, i: number) => ({
-          id: typeof f.id === "string" && f.id ? f.id : `f${Date.now()}_${i}`,
-          type: FIELD_TYPES.includes(f.type as string) ? f.type : "text",
-          label: (f.label as string).trim(),
-          options: typeof f.options === "string" ? f.options : "",
-          required: f.required === true,
-        }))
-    );
+    // M52: same question schema as questionnaires (lead forms cap at 30 questions).
+    data.fields = JSON.stringify(normalizeQuestionFields(body.fields.slice(0, 30)));
   }
   await db.leadForm.update({ where: { id: form.id }, data });
   return NextResponse.json({ ok: true });

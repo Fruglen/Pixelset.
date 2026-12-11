@@ -9,6 +9,11 @@ import { whereLabel } from "@/lib/availability";
 import { sessionDateLabel } from "@/lib/studio-flow";
 import { ManageClient } from "./manage-client";
 import { ReschedulePanel } from "./reschedule-panel";
+import { WaitlistPanel } from "./waitlist-panel";
+import { parseQuestionFields } from "@/lib/form-fields";
+import { parseContractFields } from "@/lib/contract-docs";
+import { clientContractLabel, clientContractState, clientSignedContract } from "@/lib/client-steps";
+import { meetingProviderLabel } from "@/lib/video-meetings";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Your booking" };
@@ -31,9 +36,13 @@ export default async function ManageBookingPage({ params }: { params: { token: s
   const profile = await db.studioProfile.findUnique({ where: { userId: b.userId } });
   const business = b.user.businessName || b.user.name;
   const where = b.sessionType ? whereLabel(b.sessionType, b) : "";
-  const fields = b.sessionType?.questionnaire
-    ? (JSON.parse(b.sessionType.questionnaire.fields || "[]") as { id: string; type: string; label: string; options: string; required: boolean }[])
-    : [];
+  // M52: the shared question schema, so every question type renders and validates here too.
+  const fields = b.sessionType?.questionnaire ? parseQuestionFields(b.sessionType.questionnaire.fields) : [];
+  const contractState = b.contract ? clientContractState(b.contract) : null;
+  // M29/M30: the join link (Zoom, Google Meet or a browser room) once the session is on.
+  const isVideo = b.sessionType?.locationType === "VIDEO" || b.sessionType?.locationType === "ZOOM";
+  const live = ["CONFIRMED", "PENDING", "AWAITING_CLIENT"].includes(b.status) && b.endsAt.getTime() > Date.now();
+  const provider = meetingProviderLabel(b.meetingLink);
 
   const brand = await brandFor(b.userId);
   return (
@@ -83,25 +92,63 @@ export default async function ManageBookingPage({ params }: { params: { token: s
             </div>
           ) : null}
           {b.contract ? (
-            <div className="flex justify-between">
+            <div className="flex justify-between items-center gap-4">
               <span className="text-neutral-500">Contract</span>
-              <a className="underline" href={`/sign/${b.contract.token}`}>
-                {b.contract.status === "SIGNED" ? "Signed, view" : "Open"}
-              </a>
+              <span className="text-right">
+                {contractState === "TO_SIGN" ? null : (
+                  <span className={`block ${contractState === "SIGNED" ? "text-emerald-600" : "text-amber-600"}`}>{clientContractLabel(b.contract)}</span>
+                )}
+                <a className="underline inline-flex items-center min-h-[44px]" href={`/sign/${b.contract.token}`}>
+                  {contractState === "TO_SIGN" ? "Open to sign" : "View"}
+                </a>
+              </span>
             </div>
           ) : null}
           {b.sessionType?.cancellationPolicy ? <p className="text-xs text-neutral-400 pt-2">{b.sessionType.cancellationPolicy}</p> : null}
         </div>
 
+        {isVideo && live ? (
+          b.meetingLink && b.status === "CONFIRMED" ? (
+            <div className="card p-5 space-y-3">
+              <h2 className="font-display text-lg">Your {provider === "video call" ? "video call" : `${provider} call`}</h2>
+              <p className="text-sm text-neutral-600">Join from your phone or computer a minute or two before {sessionDateLabel(b.startsAt)}.</p>
+              <a className="btn-primary inline-flex items-center justify-center min-h-[48px] w-full" href={b.meetingLink} target="_blank" rel="noreferrer">
+                Join {provider === "video call" ? "the video call" : `on ${provider}`}
+              </a>
+              <p className="text-xs text-neutral-400 break-all">{b.meetingLink}</p>
+            </div>
+          ) : !b.meetingLink ? (
+            <p className="card p-5 text-sm text-neutral-600">Your video call link will appear here and in your confirmation email once your booking is confirmed.</p>
+          ) : null
+        ) : null}
+
         {(b.status === "CONFIRMED" || b.status === "PENDING") && b.startsAt.getTime() > Date.now() ? (
           <ReschedulePanel token={params.token} currentLabel={sessionDateLabel(b.startsAt)} />
+        ) : null}
+
+        {b.status === "WAITLIST" && b.startsAt.getTime() > Date.now() ? (
+          <WaitlistPanel
+            token={params.token}
+            offerOpen={!!b.offerExpiresAt && b.offerExpiresAt.getTime() > Date.now()}
+            expiresLabel={b.offerExpiresAt ? sessionDateLabel(b.offerExpiresAt) : ""}
+          />
         ) : null}
 
         {b.status === "AWAITING_CLIENT" ? (
           <ManageClient
             token={params.token}
             questionnaire={b.sessionType?.questionnaire && !b.response ? { name: b.sessionType.questionnaire.name, fields } : null}
-            contract={b.contract && b.contract.status !== "SIGNED" ? { token: b.contract.token, title: b.contract.title, body: b.contract.body } : null}
+            contract={
+              // The client's step is done once they signed, even while the photographer's countersignature is pending.
+              b.contract && !clientSignedContract(b.contract)
+                ? {
+                    token: b.contract.token,
+                    title: b.contract.title,
+                    body: b.contract.body,
+                    hasClientFields: parseContractFields(b.contract.fieldsJson).some((f) => f.signer === "CLIENT"),
+                  }
+                : null
+            }
             payment={b.retainerCents > 0 && b.paymentStatus === "UNPAID" ? { cents: b.retainerCents, bookingId: b.id, online: profile ? clientPaymentMethods(profile).stripeLive || clientPaymentMethods(profile).paypalLive : false } : null}
             payMethods={{
               stripe: profile?.showStripe ?? true,

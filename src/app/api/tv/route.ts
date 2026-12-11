@@ -5,6 +5,7 @@ import { checkCollectionPassword } from "@/lib/gallery-secrets";
 import { rateLimitKey, recordFailure, retryAfterSeconds, tooManyAttempts } from "@/lib/rate-limit";
 import { isTvCode, normalizeTvCode } from "@/lib/tv-code";
 import { photoWatermarked } from "@/lib/watermark";
+import { signedFilmUrl } from "@/lib/video-stream";
 
 // GLE-145: the TV browser experience (/tv) pairs with a collection by code.
 //
@@ -74,10 +75,11 @@ export async function POST(req: NextRequest) {
   const sets = collection.sets.filter((s) => !s.clientExclusive);
   const videos = sets.flatMap((s) =>
     s.photos
-      .filter((p) => p.mediaType === "VIDEO" && !p.isPrivate && !!p.url)
+      .filter((p) => p.mediaType === "VIDEO" && !p.isPrivate && !p.hiddenByClient && !!p.url)
       .map((p) => ({
         id: p.id,
-        url: p.url,
+        // TV mode: a signed link, so TV browsers that drop cookies still play the film
+        url: p.isExternal ? p.url : signedFilmUrl(p.id, "orig"),
         posterUrl: p.posterUrl,
         filename: p.filename,
         filmType: p.filmType,
@@ -96,8 +98,22 @@ export async function POST(req: NextRequest) {
     else coverUrl = `/api/preview/${coverPhoto.id}?w=1920&v=${pv}`;
   }
 
+  // TV mode slideshow: every photo a visitor may see, gallery order, big previews.
+  const photos = sets.flatMap((s) =>
+    s.photos
+      .filter((p) => (p.mediaType === "IMAGE" || (p.mediaType === "RAW" && !!p.posterUrl)) && !p.isPrivate && !p.hiddenByClient && !!p.url)
+      .map((p) => ({
+        id: p.id,
+        url: photoWatermarked(collection.watermark, p.watermarkMode) ? `/api/wm/${p.id}?w=2560&v=${pv}` : `/api/preview/${p.id}?w=2560&v=${pv}`,
+        width: p.width,
+        height: p.height,
+        setName: s.name,
+      }))
+  );
+
   return NextResponse.json({
     ok: true,
+    photos,
     name: collection.name,
     brand,
     coverUrl,

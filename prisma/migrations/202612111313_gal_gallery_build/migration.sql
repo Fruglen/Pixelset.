@@ -1,92 +1,92 @@
 -- AlterTable
-ALTER TABLE "Campaign" ADD COLUMN     "buttonLabel" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "buttonUrl" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "coverImageUrl" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "Campaign" ADD COLUMN IF NOT EXISTS     "buttonLabel" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "buttonUrl" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "coverImageUrl" TEXT NOT NULL DEFAULT '';
 
 -- AlterTable
-ALTER TABLE "CampaignSend" ADD COLUMN     "openedAt" TIMESTAMP(3),
-ADD COLUMN     "opens" INTEGER NOT NULL DEFAULT 0,
-ADD COLUMN     "token" TEXT,
-ADD COLUMN     "unsubscribedAt" TIMESTAMP(3);
+ALTER TABLE "CampaignSend" ADD COLUMN IF NOT EXISTS     "openedAt" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS     "opens" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN IF NOT EXISTS     "token" TEXT,
+ADD COLUMN IF NOT EXISTS     "unsubscribedAt" TIMESTAMP(3);
 
 -- AlterTable
-ALTER TABLE "Collection" ADD COLUMN     "assistCards" TEXT NOT NULL DEFAULT 'fullscreen,favorites,downloads,store,share',
-ADD COLUMN     "clientCanHide" BOOLEAN NOT NULL DEFAULT false,
-ADD COLUMN     "customAccent" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "customBg" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "customText" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "downloadAllowedEmails" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "downloadCapTotal" INTEGER,
-ADD COLUMN     "duplicatedFromId" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "emailSingle" BOOLEAN NOT NULL DEFAULT false,
-ADD COLUMN     "expiryOwnerNotifiedAt" TIMESTAMP(3),
-ADD COLUMN     "expiryReminderDays2" INTEGER,
-ADD COLUMN     "expiryReminderDays3" INTEGER,
-ADD COLUMN     "expiryReminderIncludePassword" BOOLEAN NOT NULL DEFAULT false,
-ADD COLUMN     "expiryReminderIncludePin" BOOLEAN NOT NULL DEFAULT false,
-ADD COLUMN     "expiryReminderText" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "expiryRemindersSent" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "favoriteLimit" INTEGER,
-ADD COLUMN     "pinSingle" BOOLEAN NOT NULL DEFAULT true,
-ADD COLUMN     "showFilenames" BOOLEAN NOT NULL DEFAULT true,
-ADD COLUMN     "signupPopup" BOOLEAN NOT NULL DEFAULT false,
-ADD COLUMN     "signupPopupDelay" INTEGER NOT NULL DEFAULT 20,
-ADD COLUMN     "singleSize" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "tags" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "Collection" ADD COLUMN IF NOT EXISTS     "assistCards" TEXT NOT NULL DEFAULT 'fullscreen,favorites,downloads,store,share',
+ADD COLUMN IF NOT EXISTS     "clientCanHide" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS     "customAccent" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "customBg" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "customText" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "downloadAllowedEmails" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "downloadCapTotal" INTEGER,
+ADD COLUMN IF NOT EXISTS     "duplicatedFromId" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "emailSingle" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS     "expiryOwnerNotifiedAt" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS     "expiryReminderDays2" INTEGER,
+ADD COLUMN IF NOT EXISTS     "expiryReminderDays3" INTEGER,
+ADD COLUMN IF NOT EXISTS     "expiryReminderIncludePassword" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS     "expiryReminderIncludePin" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS     "expiryReminderText" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "expiryRemindersSent" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "favoriteLimit" INTEGER,
+ADD COLUMN IF NOT EXISTS     "pinSingle" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN IF NOT EXISTS     "showFilenames" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN IF NOT EXISTS     "signupPopup" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS     "signupPopupDelay" INTEGER NOT NULL DEFAULT 20,
+ADD COLUMN IF NOT EXISTS     "singleSize" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "tags" TEXT NOT NULL DEFAULT '';
 
 -- AlterTable
-ALTER TABLE "FavoriteList" ADD COLUMN     "instructions" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "isPreset" BOOLEAN NOT NULL DEFAULT false,
-ADD COLUMN     "presetId" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "shareToken" TEXT;
+ALTER TABLE "FavoriteList" ADD COLUMN IF NOT EXISTS     "instructions" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "isPreset" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS     "presetId" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "shareToken" TEXT;
 
 -- AlterTable
-ALTER TABLE "Folder" ADD COLUMN     "password" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "showOnHomepage" BOOLEAN NOT NULL DEFAULT true,
-ADD COLUMN     "sortBy" TEXT NOT NULL DEFAULT 'name';
+ALTER TABLE "Folder" ADD COLUMN IF NOT EXISTS     "password" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "showOnHomepage" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN IF NOT EXISTS     "sortBy" TEXT NOT NULL DEFAULT 'name';
 
 -- AlterTable
-ALTER TABLE "MobileApp" ADD COLUMN     "colorMode" TEXT NOT NULL DEFAULT 'light',
-ADD COLUMN     "coverPhotoId" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "coverStyle" TEXT NOT NULL DEFAULT 'full',
-ADD COLUMN     "ctaLabel" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "ctaUrl" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "facebook" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "gridLayout" TEXT NOT NULL DEFAULT 'vertical',
-ADD COLUMN     "instagram" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "logoUrl" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "photoIds" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "showLogo" BOOLEAN NOT NULL DEFAULT true,
-ADD COLUMN     "theme" TEXT NOT NULL DEFAULT 'echo',
-ADD COLUMN     "tiktok" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "websiteUrl" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "MobileApp" ADD COLUMN IF NOT EXISTS     "colorMode" TEXT NOT NULL DEFAULT 'light',
+ADD COLUMN IF NOT EXISTS     "coverPhotoId" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "coverStyle" TEXT NOT NULL DEFAULT 'full',
+ADD COLUMN IF NOT EXISTS     "ctaLabel" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "ctaUrl" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "facebook" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "gridLayout" TEXT NOT NULL DEFAULT 'vertical',
+ADD COLUMN IF NOT EXISTS     "instagram" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "logoUrl" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "photoIds" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "showLogo" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN IF NOT EXISTS     "theme" TEXT NOT NULL DEFAULT 'echo',
+ADD COLUMN IF NOT EXISTS     "tiktok" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "websiteUrl" TEXT NOT NULL DEFAULT '';
 
 -- AlterTable
-ALTER TABLE "Photo" ADD COLUMN     "capturedAt" TIMESTAMP(3),
-ADD COLUMN     "embedUrl" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "hiddenAt" TIMESTAMP(3),
-ADD COLUMN     "hiddenByClient" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "playbackUrl" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "posterTime" DOUBLE PRECISION,
-ADD COLUMN     "replacedAt" TIMESTAMP(3);
+ALTER TABLE "Photo" ADD COLUMN IF NOT EXISTS     "capturedAt" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS     "embedUrl" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "hiddenAt" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS     "hiddenByClient" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "playbackUrl" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "posterTime" DOUBLE PRECISION,
+ADD COLUMN IF NOT EXISTS     "replacedAt" TIMESTAMP(3);
 
 -- AlterTable
-ALTER TABLE "PhotoSet" ADD COLUMN     "description" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "downloadEnabled" BOOLEAN NOT NULL DEFAULT true;
+ALTER TABLE "PhotoSet" ADD COLUMN IF NOT EXISTS     "description" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "downloadEnabled" BOOLEAN NOT NULL DEFAULT true;
 
 -- AlterTable
-ALTER TABLE "User" ADD COLUMN     "galleryHomePassword" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "galleryHomeShow" TEXT NOT NULL DEFAULT 'about,email,phone,website,social',
-ADD COLUMN     "galleryHomeSort" TEXT NOT NULL DEFAULT 'newest',
-ADD COLUMN     "galleryMenuCollapsed" BOOLEAN NOT NULL DEFAULT false,
-ADD COLUMN     "previewSharpen" TEXT NOT NULL DEFAULT 'standard',
-ADD COLUMN     "signupEnabled" BOOLEAN NOT NULL DEFAULT false,
-ADD COLUMN     "signupMessage" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "signupSlug" TEXT,
-ADD COLUMN     "signupTitle" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS     "galleryHomePassword" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "galleryHomeShow" TEXT NOT NULL DEFAULT 'about,email,phone,website,social',
+ADD COLUMN IF NOT EXISTS     "galleryHomeSort" TEXT NOT NULL DEFAULT 'newest',
+ADD COLUMN IF NOT EXISTS     "galleryMenuCollapsed" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS     "previewSharpen" TEXT NOT NULL DEFAULT 'standard',
+ADD COLUMN IF NOT EXISTS     "signupEnabled" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS     "signupMessage" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "signupSlug" TEXT,
+ADD COLUMN IF NOT EXISTS     "signupTitle" TEXT NOT NULL DEFAULT '';
 
 -- CreateTable
-CREATE TABLE "Subscriber" (
+CREATE TABLE IF NOT EXISTS "Subscriber" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "email" TEXT NOT NULL,
@@ -102,21 +102,25 @@ CREATE TABLE "Subscriber" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Subscriber_userId_email_key" ON "Subscriber"("userId", "email");
+CREATE UNIQUE INDEX IF NOT EXISTS "Subscriber_userId_email_key" ON "Subscriber"("userId", "email");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "CampaignSend_token_key" ON "CampaignSend"("token");
+CREATE UNIQUE INDEX IF NOT EXISTS "CampaignSend_token_key" ON "CampaignSend"("token");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "FavoriteList_shareToken_key" ON "FavoriteList"("shareToken");
+CREATE UNIQUE INDEX IF NOT EXISTS "FavoriteList_shareToken_key" ON "FavoriteList"("shareToken");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "User_signupSlug_key" ON "User"("signupSlug");
+CREATE UNIQUE INDEX IF NOT EXISTS "User_signupSlug_key" ON "User"("signupSlug");
 
 -- AddForeignKey
-ALTER TABLE "Subscriber" ADD CONSTRAINT "Subscriber_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Subscriber_userId_fkey') THEN
+    ALTER TABLE "Subscriber" ADD CONSTRAINT "Subscriber_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 
 -- Storage metering: kilobytes per item (fileSize is a 32-bit int and cannot hold a 4 GB film)
-ALTER TABLE "Photo" ADD COLUMN "storageKb" INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE "Photo" ADD COLUMN IF NOT EXISTS "storageKb" INTEGER NOT NULL DEFAULT 0;
 UPDATE "Photo" SET "storageKb" = CEIL("fileSize" / 1024.0) WHERE "fileSize" IS NOT NULL;

@@ -117,6 +117,45 @@ names picked. A plugin can turn this into a filter or a pick flag.
 6. Removed from the published set: `DELETE /photos/{photoId}`.
    Deleted published set or collection: the matching `DELETE`.
 
+### Push alerts for the phone apps
+
+Every alert that lands in the bell in Pixora (new booking, invoice paid,
+contract signed, message and the rest) is also pushed to the
+photographer's devices. Settings > Notifications decides which kinds go out.
+
+```
+POST   /api/v1/push/devices   register this phone
+GET    /api/v1/push/devices   list devices and what the server can send to
+DELETE /api/v1/push/devices   remove a device: {"id": "..."} or {"token": "..."}
+POST   /api/v1/push/test      send a test alert to every device
+```
+
+Register body for iPhone or iPad (APNs device token as hex):
+
+```json
+{ "platform": "ios", "token": "a1b2...", "appId": "<bundle id>", "sandbox": false, "label": "Studio iPhone" }
+```
+
+Register body for Android (Firebase registration token):
+
+```json
+{ "platform": "android", "token": "fcm-registration-token", "label": "Pixel 8" }
+```
+
+Call register again on every app start and whenever the system hands the
+app a new token. The same token is updated, not added twice. A device
+that Apple or Google reports as gone is removed on the next send.
+
+Each alert carries `href`, the Pixora page to open when it is tapped:
+APNs puts it at the top level of the payload next to `aps`, and Firebase
+puts it in `data.href` with `kind` and `tag`.
+
+`GET` returns `ready: {"web": true, "ios": bool, "android": bool}`. `ios`
+is true once the server has `APNS_KEY_P8`, `APNS_KEY_ID`, `APNS_TEAM_ID`
+and `APNS_BUNDLE_ID`; `android` once it has `FCM_SERVICE_ACCOUNT_JSON`.
+Browser alerts need no keys: the server makes its own VAPID pair the first
+time (or uses `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT`).
+
 ## 2. Client gallery endpoints (for phone apps)
 
 These calls show a gallery the way a visitor sees it. They do not use the

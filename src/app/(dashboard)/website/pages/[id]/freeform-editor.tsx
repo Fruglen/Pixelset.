@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FreeElement, FREEFORM_WIDTH, newFreeElement, parseFreeElements } from "@/lib/blocks";
+import { layersTopFirst, layerLabel, moveLayer } from "@/lib/flex-layers";
 
 // Phase 5B: Flex canvas editor. A WYSIWYG canvas at the site's design width
 // (scaled to fit the editor): drag elements to move them, pull the handles to
@@ -15,6 +16,7 @@ const KINDS: { kind: Kind; label: string; icon: string }[] = [
   { kind: "video", label: "Video", icon: "▶" },
   { kind: "button", label: "Button", icon: "⬭" },
   { kind: "shape", label: "Shape", icon: "◆" },
+  { kind: "form", label: "Sign up form", icon: "✉" },
 ];
 const HANDLES = ["nw", "n", "ne", "e", "se", "s", "sw", "w"] as const;
 type Handle = (typeof HANDLES)[number];
@@ -70,6 +72,15 @@ function Preview({ el, palette, fonts }: { el: FreeElement; palette: Record<stri
           style={el.variant === "outline" ? { border: `1px solid ${palette.text}`, color: palette.text } : { background: palette.accent, color: palette.bg }}
         >
           {el.text}
+        </div>
+      );
+    case "form":
+      return (
+        <div className="w-full h-full flex flex-col gap-2 justify-center p-2" style={{ fontFamily: fonts.body }}>
+          {el.askName ? <div className="border px-2 py-1.5 text-xs" style={{ borderColor: palette.subtle, color: palette.subtle }}>Your name</div> : null}
+          <div className="border px-2 py-1.5 text-xs" style={{ borderColor: palette.subtle, color: palette.subtle }}>Email address</div>
+          <div className="text-[11px] flex gap-1.5 items-start" style={{ color: palette.text }}><span className="inline-block w-3 h-3 border mt-0.5" style={{ borderColor: palette.text }} />{el.optInLabel || "Yes, send me news and offers"}</div>
+          <div className="text-xs uppercase tracking-[0.12em] text-center py-1.5" style={{ background: palette.accent, color: palette.bg }}>{el.text || "Sign up"}</div>
         </div>
       );
     case "shape":
@@ -160,6 +171,7 @@ export function FreeformEditor({
     ev.preventDefault();
     ev.stopPropagation();
     setSelected(el.id);
+    if (el.locked) return; // W10: locked layers select but never move
     drag.current = { id: el.id, mode, startX: ev.clientX, startY: ev.clientY, orig: { ...el } };
   }
 
@@ -189,6 +201,7 @@ export function FreeformEditor({
     if (!el) return;
     const tag = (ev.target as HTMLElement).tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (el.locked) return;
     const step = ev.shiftKey ? 5 : 0.5;
     const moves: Record<string, Partial<FreeElement>> = {
       ArrowLeft: { x: el.x - step },
@@ -281,15 +294,17 @@ export function FreeformEditor({
                     height: `${el.h}%`,
                     transform: el.rotate ? `rotate(${el.rotate}deg)` : undefined,
                     zIndex: el.z ?? 1,
-                    opacity: el.opacity ?? 1,
-                    cursor: "move",
+                    opacity: el.hidden ? 0.15 : el.opacity ?? 1,
+                    cursor: el.locked ? "default" : "move",
+                    pointerEvents: el.hidden ? "none" : undefined,
                   }}
                   onPointerDown={(e) => startDrag(e, el, "move")}
                   onDoubleClick={() => setSelected(el.id)}
                   data-free-id={el.id}
+                  data-locked={el.locked ? "1" : undefined}
                 >
                   <Preview el={el} palette={palette} fonts={fonts} />
-                  {active
+                  {active && !el.locked
                     ? HANDLES.map((hd) => (
                         <span
                           key={hd}
@@ -319,11 +334,58 @@ export function FreeformEditor({
         </div>
       </div>
 
+      {elements.length ? (
+        <div className="border border-neutral-200 rounded-md" data-layers-panel>
+          <div className="flex items-center justify-between px-3 py-2 border-b border-neutral-100">
+            <p className="text-xs font-medium uppercase tracking-wider text-neutral-500">Layers</p>
+            <p className="text-[11px] text-neutral-400">Top of the list is in front</p>
+          </div>
+          <ul className="divide-y divide-neutral-100 max-h-72 overflow-y-auto">
+            {layersTopFirst(elements).map((el, i, arr) => (
+              <li key={el.id} data-layer={el.id} className={`flex items-center gap-1 px-1.5 ${el.id === selected ? "bg-sky-50" : ""}`}>
+                <button
+                  type="button"
+                  className={`flex-1 min-w-0 text-left text-sm px-2 min-h-[44px] truncate ${el.hidden ? "text-neutral-400 line-through" : ""}`}
+                  onClick={() => setSelected(el.id)}
+                  aria-pressed={el.id === selected}
+                >
+                  {layerLabel(el)}
+                </button>
+                <button type="button" className="w-11 h-11 text-sm text-neutral-500 hover:text-neutral-900" aria-label={el.hidden ? "Show layer" : "Hide layer"} title={el.hidden ? "Show on the site" : "Hide from the site"} onClick={() => update(el.id, { hidden: !el.hidden })}>
+                  {el.hidden ? "◌" : "◉"}
+                </button>
+                <button type="button" className="w-11 h-11 text-sm text-neutral-500 hover:text-neutral-900" aria-label={el.locked ? "Unlock layer" : "Lock layer"} title={el.locked ? "Unlock" : "Lock position and size"} onClick={() => update(el.id, { locked: !el.locked })}>
+                  {el.locked ? "🔒" : "🔓"}
+                </button>
+                <button type="button" className="w-11 h-11 text-neutral-500 hover:text-neutral-900 disabled:opacity-30" aria-label="Move layer forward" disabled={i === 0} onClick={() => setElements(moveLayer(elements, el.id, "up"))}>▲</button>
+                <button type="button" className="w-11 h-11 text-neutral-500 hover:text-neutral-900 disabled:opacity-30" aria-label="Move layer back" disabled={i === arr.length - 1} onClick={() => setElements(moveLayer(elements, el.id, "down"))}>▼</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {sel ? (
         <div className="border border-neutral-200 rounded-md p-3 grid md:grid-cols-4 gap-3 text-sm">
           <p className="md:col-span-4 text-xs font-medium uppercase tracking-wider text-neutral-500">
             {sel.kind} element · {sel.x.toFixed(1)}%, {sel.y.toFixed(1)}% · {sel.w.toFixed(1)}% x {sel.h.toFixed(1)}% (arrow keys nudge, Delete removes)
           </p>
+          {sel.kind === "form" ? (
+            <>
+              <div>
+                <label className="label">Button label</label>
+                <input className="input" value={sel.text ?? ""} onChange={(e) => update(sel.id, { text: e.target.value })} />
+              </div>
+              <div className="md:col-span-2">
+                <label className="label">Tick box text (visitors must tick it to sign up)</label>
+                <input className="input" value={sel.optInLabel ?? ""} onChange={(e) => update(sel.id, { optInLabel: e.target.value })} />
+              </div>
+              <label className="flex items-center gap-2 text-sm min-h-[44px]">
+                <input type="checkbox" checked={sel.askName === true} onChange={(e) => update(sel.id, { askName: e.target.checked })} /> Ask for a name
+              </label>
+              <p className="md:col-span-4 text-xs text-neutral-500">Sign ups go to Marketing subscribers (source: Website form) and to your website inbox.</p>
+            </>
+          ) : null}
           {sel.kind === "text" || sel.kind === "button" ? (
             <div className="md:col-span-2">
               <label className="label">Text</label>
@@ -428,15 +490,23 @@ export function FreeformEditor({
             <label className="label">Opacity</label>
             <input type="range" min={0.1} max={1} step={0.05} value={sel.opacity ?? 1} onChange={(e) => update(sel.id, { opacity: parseFloat(e.target.value) })} className="w-full" />
           </div>
-          <div className="md:col-span-4 flex gap-3 text-xs">
-            <button type="button" className="underline text-neutral-500" onClick={() => update(sel.id, { z: Math.max(...elements.map((e) => e.z ?? 1)) + 1 })}>Bring to front</button>
-            <button type="button" className="underline text-neutral-500" onClick={() => update(sel.id, { z: 0 })}>Send to back</button>
+          <div>
+            <label className="label">Layer name</label>
+            <input className="input" placeholder={layerLabel({ ...sel, name: undefined })} value={sel.name ?? ""} onChange={(e) => update(sel.id, { name: e.target.value || undefined })} />
+          </div>
+          <div className="md:col-span-4 flex flex-wrap gap-x-3 text-xs">
+            <button type="button" className="underline text-neutral-500 min-h-[44px]" onClick={() => setElements(moveLayer(elements, sel.id, "front"))}>Bring to front</button>
+            <button type="button" className="underline text-neutral-500 min-h-[44px]" onClick={() => setElements(moveLayer(elements, sel.id, "back"))}>Send to back</button>
             <button type="button" className="underline text-neutral-500" onClick={() => {
               const copy = { ...sel, id: newFreeElement(sel.kind).id, x: sel.x + 3, y: sel.y + 3 };
               setElements([...elements, copy]);
               setSelected(copy.id);
             }}>Duplicate</button>
-            <button type="button" className="underline text-red-600" onClick={() => { setElements(elements.filter((e) => e.id !== sel.id)); setSelected(null); }}>Delete element</button>
+            {sel.locked ? (
+              <span className="text-neutral-400 min-h-[44px] inline-flex items-center">Locked: unlock in Layers to move or delete</span>
+            ) : (
+              <button type="button" className="underline text-red-600 min-h-[44px]" onClick={() => { setElements(elements.filter((e) => e.id !== sel.id)); setSelected(null); }}>Delete element</button>
+            )}
           </div>
         </div>
       ) : (

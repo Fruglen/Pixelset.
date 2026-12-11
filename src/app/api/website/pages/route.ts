@@ -5,6 +5,7 @@ import { slugify } from "@/lib/utils";
 import { makeBlock } from "@/lib/blocks";
 import { landingById } from "@/lib/templates";
 import { WEBSITE_LIMITS, capMessage, planFor, tierLabel } from "@/lib/plans";
+import { canBeParent } from "@/lib/site-options";
 
 async function ownWebsite() {
   const user = await getCurrentUser();
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
     const plan = await planFor(website.userId);
     const limit = WEBSITE_LIMITS[plan.website].pages;
     if (Number.isFinite(limit)) {
-      const count = await db.sitePage.count({ where: { websiteId: website.id } });
+      const count = await db.sitePage.count({ where: { websiteId: website.id, deletedAt: null } });
       if (count >= limit) {
         return NextResponse.json({ error: capMessage("website pages", limit, tierLabel("website", plan.website)) }, { status: 403 });
       }
@@ -42,13 +43,24 @@ export async function POST(req: NextRequest) {
     candidate = `${slug}-${++i}`;
   }
 
-  const max = await db.sitePage.aggregate({ where: { websiteId: website.id }, _max: { order: true } });
+  // Website batch 2 (W18): a new page can start as a sub-page / category.
+  let parentId = "";
+  if (typeof body.parentId === "string" && body.parentId) {
+    const parent = await db.sitePage.findFirst({ where: { id: body.parentId, websiteId: website.id, deletedAt: null } });
+    if (!parent || !canBeParent(parent)) return NextResponse.json({ error: "That page can't hold sub-pages" }, { status: 400 });
+    parentId = parent.id;
+  }
+
+  const max = await db.sitePage.aggregate({ where: { websiteId: website.id, deletedAt: null }, _max: { order: true } });
   const page = await db.sitePage.create({
     data: {
       websiteId: website.id,
       type: "CUSTOM",
       title,
       slug: candidate,
+      parentId,
+      // Website batch 2 (W14/W21): landing pages start without header and footer.
+      options: JSON.stringify(landing?.hideChrome ? { hideHeader: true, hideFooter: true } : {}),
       order: (max._max.order ?? 0) + 1,
       blocks: JSON.stringify(
         landing

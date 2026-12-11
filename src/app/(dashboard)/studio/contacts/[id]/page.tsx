@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { contractDerivedStatus, invoiceEffectiveStatus } from "@/lib/studio";
+import { invoiceEffectiveStatus } from "@/lib/studio";
+import { contractDisplayStatus } from "@/lib/contract-docs";
 import { ContactDetail } from "./contact-detail";
 
 export const dynamic = "force-dynamic";
@@ -75,7 +76,7 @@ export default async function ContactPage({ params }: { params: { id: string } }
       contracts={contact.contracts.map((c) => ({
         id: c.id,
         title: c.title,
-        status: contractDerivedStatus(c),
+        status: contractDisplayStatus(c),
         createdAt: c.createdAt.toISOString(),
       }))}
       responses={contact.responses.map((r) => ({

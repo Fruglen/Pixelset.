@@ -1,3 +1,4 @@
+import { queueRenditions } from "./video-renditions";
 import { mkdir, rename, stat, rm, writeFile } from "fs/promises";
 import path from "path";
 import { randomBytes } from "crypto";
@@ -224,6 +225,8 @@ export async function ingestFile(opts: {
   });
   // Fix batch 2026-11-20: generate the 640/1024/2048 preview renditions now, in the background.
   if (mediaType === "IMAGE" || (mediaType === "RAW" && posterUrl)) void warmRenditions(photo.id);
+  // G12: 1080p/720p copies for the film player's quality switch, built in the background one at a time.
+  if (mediaType === "VIDEO") queueRenditions(photo.id);
   return { ok: true, photoId: photo.id };
 }
 
@@ -401,5 +404,7 @@ export async function finalizeDirectUpload(opts: {
   });
   // Fix batch 2026-11-20: generate the 640/1024/2048 preview renditions now, in the background.
   if (mediaType === "IMAGE" || (mediaType === "RAW" && posterUrl)) void warmRenditions(photo.id);
+  // G12: 1080p/720p copies for the film player's quality switch, built in the background one at a time.
+  if (mediaType === "VIDEO") queueRenditions(photo.id);
   return { ok: true, photoId: photo.id };
 }

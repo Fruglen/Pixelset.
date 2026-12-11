@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { slugify } from "@/lib/utils";
+import { cleanCategory, parseTags, tagsToCsv } from "@/lib/blog-taxonomy";
 
 async function ownPost(id: string) {
   const user = await getCurrentUser();
@@ -24,6 +25,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   for (const key of ["excerpt", "coverUrl", "coverAlt", "body", "seoTitle", "seoDescription"] as const) {
     if (typeof body[key] === "string") data[key] = body[key];
   }
+
+  // Website batch 2 (W41): one category and up to 12 tags per post.
+  if (typeof body.category === "string") data.category = cleanCategory(body.category);
+  if (typeof body.tags === "string" || Array.isArray(body.tags)) data.tags = tagsToCsv(parseTags(body.tags));
 
   if (typeof body.slug === "string" && body.slug.trim()) {
     const slug = slugify(body.slug);

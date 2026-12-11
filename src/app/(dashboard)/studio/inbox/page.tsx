@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 // Unified inbox: Studio Manager events (bookings, payments, contracts, quotes,
 // sent and received email), Client Gallery invite and delivery emails, campaign
 // sends, and the website's form submissions, all in one list (Phase 5B).
-export default async function StudioInboxPage({ searchParams }: { searchParams: { email?: string } }) {
+export default async function StudioInboxPage({ searchParams }: { searchParams: { email?: string; compose?: string; name?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   let profile = await getStudioProfile(user.id);
@@ -21,9 +21,15 @@ export default async function StudioInboxPage({ searchParams }: { searchParams: 
   }
 
   const website = await db.website.findUnique({ where: { userId: user.id } });
-  const [history, siteMessages] = await Promise.all([
+  const [history, siteMessages, templates] = await Promise.all([
     studioHistory(user.id),
     website ? db.siteMessage.findMany({ where: { websiteId: website.id }, orderBy: { createdAt: "desc" } }) : Promise.resolve([]),
+    // M72: saved email templates for the compose box's "Insert template"
+    db.studioEmailTemplate.findMany({
+      where: { userId: user.id },
+      select: { id: true, name: true, subject: true, category: true },
+      orderBy: [{ category: "asc" }, { name: "asc" }],
+    }),
   ]);
 
   const merged = [
@@ -66,6 +72,13 @@ export default async function StudioInboxPage({ searchParams }: { searchParams: 
       receiving={Boolean(process.env.INBOUND_EMAIL_SECRET)}
       inboundAddress={domain ? `inbox+${profile.inboundToken}@${domain}` : ""}
       inboundToken={profile.inboundToken}
+      templates={templates}
+      initialCompose={
+        // ?compose=<email>&name=<name> opens a new message (from a contact or project page)
+        typeof searchParams.compose === "string" && searchParams.compose.includes("@")
+          ? { to: searchParams.compose.slice(0, 320), name: (searchParams.name ?? "").slice(0, 200) }
+          : null
+      }
     />
   );
 }

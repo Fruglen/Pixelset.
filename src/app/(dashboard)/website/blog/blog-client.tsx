@@ -11,6 +11,8 @@ interface PostRow {
   slug: string;
   status: string;
   excerpt: string;
+  category?: string;
+  tags?: string;
   publishedAt: string | null;
   updatedAt: string;
 }
@@ -70,10 +72,12 @@ export function BlogListClient({ posts, siteSlug }: { posts: PostRow[]; siteSlug
                   >
                     {post.status === "PUBLISHED" ? "Published" : "Draft"}
                   </span>
+                  {post.category ? <span className="text-[10px] rounded px-1.5 py-0.5 bg-neutral-100 text-neutral-600" data-post-category>{post.category}</span> : null}
                 </div>
                 <p className="text-xs text-neutral-400 mt-0.5 truncate">
                   /blog/{post.slug}
                   {post.publishedAt ? ` · ${formatDate(post.publishedAt)}` : ""}
+                  {post.tags ? ` · #${post.tags.split(",").map((t) => t.trim()).filter(Boolean).join(" #")}` : ""}
                   {post.excerpt ? ` · ${post.excerpt}` : ""}
                 </p>
               </div>

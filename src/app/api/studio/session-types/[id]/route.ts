@@ -73,6 +73,19 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     }
   }
 
+  // Studio builder: shared schedule (M12) and waitlist rules (M17).
+  if (body.scheduleId !== undefined) {
+    if (body.scheduleId === null || body.scheduleId === "") data.scheduleId = null;
+    else {
+      const sch = await db.availabilitySchedule.findFirst({ where: { id: String(body.scheduleId), userId: ctx.user.id } });
+      if (!sch) return NextResponse.json({ error: "Schedule not found" }, { status: 400 });
+      data.scheduleId = sch.id;
+    }
+  }
+  if (body.waitlistCap !== undefined) data.waitlistCap = Math.min(500, Math.max(0, Math.round(Number(body.waitlistCap) || 0)));
+  if (body.waitlistHoldHours !== undefined) data.waitlistHoldHours = Math.min(168, Math.max(1, Math.round(Number(body.waitlistHoldHours) || 24)));
+  if (typeof body.waitlistAutoOffer === "boolean") data.waitlistAutoOffer = body.waitlistAutoOffer;
+
   await db.sessionType.update({ where: { id: ctx.st.id }, data });
   return NextResponse.json({ ok: true });
 }

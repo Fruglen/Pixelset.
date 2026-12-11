@@ -34,6 +34,11 @@ export default async function SessionTypeEditPage({ params }: { params: { id: st
   });
   if (!t) notFound();
 
+  const schedules = await db.availabilitySchedule.findMany({
+    where: { userId: user.id },
+    orderBy: { name: "asc" },
+    select: { id: true, name: true },
+  });
   const [templates, questionnaires] = await Promise.all([
     db.contractTemplate.findMany({ where: { userId: user.id }, orderBy: { name: "asc" } }),
     db.questionnaire.findMany({ where: { userId: user.id }, orderBy: { name: "asc" } }),
@@ -69,7 +74,12 @@ export default async function SessionTypeEditPage({ params }: { params: { id: st
         published: t.published,
         showBookedSpots: t.showBookedSpots,
         waitlistEnabled: t.waitlistEnabled,
+        scheduleId: t.scheduleId ?? "",
+        waitlistCap: t.waitlistCap,
+        waitlistHoldHours: t.waitlistHoldHours,
+        waitlistAutoOffer: t.waitlistAutoOffer,
       }}
+      schedules={schedules}
       addOns={t.addOns.map((a) => ({
         id: a.id,
         name: a.name,

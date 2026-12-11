@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { PostEditor } from "./post-editor";
+import { collectTaxonomy } from "@/lib/blog-taxonomy";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,8 @@ export default async function BlogPostEditorPage({ params }: { params: { id: str
   if (!website) redirect("/website");
   const post = await db.blogPost.findFirst({ where: { id: params.id, websiteId: website.id } });
   if (!post) notFound();
+  const all = await db.blogPost.findMany({ where: { websiteId: website.id }, select: { category: true, tags: true } });
+  const taxonomy = collectTaxonomy(all);
 
   return (
     <PostEditor
@@ -27,7 +30,11 @@ export default async function BlogPostEditorPage({ params }: { params: { id: str
         status: post.status,
         seoTitle: post.seoTitle,
         seoDescription: post.seoDescription,
+        category: post.category,
+        tags: post.tags,
       }}
+      categories={taxonomy.categories.map((c) => c.name)}
+      knownTags={taxonomy.tags.map((t) => t.name)}
     />
   );
 }

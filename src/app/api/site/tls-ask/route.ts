@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { normalizeDomain, siteRootDomain } from "@/lib/site-domains";
+import { mobileAppForDomain } from "@/lib/mobile-app";
 
 export const dynamic = "force-dynamic";
 
@@ -24,5 +25,8 @@ export async function GET(req: NextRequest) {
     const d = normalizeDomain(r.customDomain);
     return d === domain || d === bare || d === `www.${bare}`;
   });
-  return ok ? new NextResponse("ok") : new NextResponse("domain not verified", { status: 404 });
+  if (ok) return new NextResponse("ok");
+  // A photographer's own phone-app address (enabled app on a plan with custom domains).
+  if (await mobileAppForDomain(domain)) return new NextResponse("ok");
+  return new NextResponse("domain not verified", { status: 404 });
 }

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { convertQuoteToInvoice, fmtMoney, logStudioMessage, calcTotals, parseQuoteItems, selectedQuoteItems, validateQuoteSelection } from "@/lib/studio";
+import { convertQuoteToInvoice, fmtMoney, logStudioMessage, calcTotals, selectedQuoteItems, validateQuoteSelection } from "@/lib/studio";
 import { notify } from "@/lib/notify";
+import { applyQuantities, parseQuoteItemsWithQty, validateQuoteQuantities } from "@/lib/quote-qty";
 
 // Public quote response: accept (converts to a draft invoice) or decline.
 export async function POST(req: NextRequest, { params }: { params: { token: string } }) {
@@ -12,6 +13,9 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
   if (!quote) return NextResponse.json({ error: "Quote not found" }, { status: 404 });
   if (quote.status === "DRAFT") {
     return NextResponse.json({ error: "This quote isn't open for review yet." }, { status: 400 });
+  }
+  if (quote.status === "CANCELLED") {
+    return NextResponse.json({ error: "This quote was cancelled and can no longer be accepted.", status: "CANCELLED" }, { status: 409 });
   }
   if (quote.status !== "SENT") {
     return NextResponse.json({ ok: true, status: quote.status });
@@ -26,23 +30,29 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
 
   if (action === "accept") {
     // Phase 5B: the client's package and option selection is validated and stored.
-    const items = parseQuoteItems(quote.items);
+    const items = parseQuoteItemsWithQty(quote.items);
     const checked = validateQuoteSelection(items, body.selection ?? items.map((_, i) => i).filter((i) => items[i].kind === "fixed"));
     if ("error" in checked) return NextResponse.json({ error: checked.error }, { status: 400 });
+    // M50: the client's quantities are validated against each item's min / max and saved.
+    const qty = validateQuoteQuantities(items, body.quantities);
+    if (!qty.ok) return NextResponse.json({ error: qty.error }, { status: 400 });
     const selection = JSON.stringify(checked.selection);
-    const total = calcTotals(selectedQuoteItems(items, checked.selection), quote.taxRate, quote.discountType, quote.discountValue).total;
+    const quantities = JSON.stringify(qty.quantities);
+    const finalItems = applyQuantities(items, qty.quantities);
+    const total = calcTotals(selectedQuoteItems(finalItems, checked.selection), quote.taxRate, quote.discountType, quote.discountValue).total;
     await db.quote.update({
       where: { id: quote.id },
-      data: { status: "ACCEPTED", acceptedAt: new Date(), selection },
+      data: { status: "ACCEPTED", acceptedAt: new Date(), selection, quantities },
     });
-    const invoice = await convertQuoteToInvoice({ ...quote, selection });
+    // The invoice gets the chosen quantities (items JSON with the quantities applied).
+    const invoice = await convertQuoteToInvoice({ ...quote, selection, items: JSON.stringify(finalItems) });
     await notify(quote.userId, "QUOTE_ACCEPTED", `${quote.contact?.name ?? "A client"} accepted ${quote.number}`, `${fmtMoney(total)}, draft ${invoice.number} created`, `/studio/invoices/${invoice.id}`);
     await logStudioMessage(quote.userId, {
       kind: "QUOTE",
       name: quote.contact?.name ?? "",
       email: quote.contact?.email ?? "",
       subject: `Quote ${quote.number} accepted`,
-      body: `${quote.contact?.name ?? "The client"} accepted quote ${quote.number}. Selected: ${selectedQuoteItems(items, checked.selection).map((i) => i.description).join(", ")} (${fmtMoney(total)}). A draft invoice (${invoice.number}) was created from it.`,
+      body: `${quote.contact?.name ?? "The client"} accepted quote ${quote.number}. Selected: ${selectedQuoteItems(finalItems, checked.selection).map((i) => (i.qty !== 1 ? `${i.qty} × ${i.description}` : i.description)).join(", ")} (${fmtMoney(total)}). A draft invoice (${invoice.number}) was created from it.`,
     });
     return NextResponse.json({ ok: true, status: "ACCEPTED" });
   }

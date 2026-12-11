@@ -6,6 +6,8 @@ import { SeoClient } from "./seo-client";
 import { LinkChecker } from "./link-checker";
 import { SubdirectoryCard } from "./subdirectory-card";
 import { subdomainUrl } from "@/lib/site-domains";
+import { auditSite } from "@/lib/seo-audit";
+import { SeoAuditCard } from "./seo-audit-card";
 
 export const dynamic = "force-dynamic";
 
@@ -14,9 +16,15 @@ export default async function WebsiteSeoPage() {
   if (!user) redirect("/login");
   const website = await db.website.findUnique({
     where: { userId: user.id },
-    include: { pages: { orderBy: { order: "asc" } }, redirects: { orderBy: { createdAt: "desc" } } },
+    include: { pages: { where: { deletedAt: null }, orderBy: { order: "asc" } }, redirects: { orderBy: { createdAt: "desc" } } },
   });
   if (!website) redirect("/website");
+
+  const posts = await db.blogPost.findMany({
+    where: { websiteId: website.id },
+    select: { id: true, title: true, status: true, seoDescription: true, excerpt: true, coverUrl: true, coverAlt: true, body: true },
+  });
+  const audit = auditSite({ website, pages: website.pages, posts });
 
   const pages = website.pages.map((p) => {
     const blocks = parseBlocks(p.blocks);
@@ -34,6 +42,7 @@ export default async function WebsiteSeoPage() {
 
   return (
     <div className="space-y-6">
+    <SeoAuditCard score={audit.score} issues={audit.issues} checked={audit.checked} />
     <SeoClient
       siteSlug={website.slug}
       logoText={website.logoText}

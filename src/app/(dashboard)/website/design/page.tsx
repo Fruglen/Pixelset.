@@ -6,6 +6,9 @@ import { SITE_PALETTES, SITE_FONT_THEMES, HEADER_STYLES, SPACING_OPTIONS, BUTTON
 import { DesignClient } from "./design-client";
 import { AnimationSettings, FontsSettings } from "./extras-client";
 import { siteExt } from "@/lib/site-ext";
+import { HeaderFooterSettings } from "./site-options-client";
+import { parseSiteOptions, canRemoveBadge } from "@/lib/site-options";
+import { planFor } from "@/lib/plans";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +18,7 @@ export default async function WebsiteDesignPage() {
   const website = await db.website.findUnique({ where: { userId: user.id } });
   if (!website) redirect("/website");
   const ext = siteExt(website);
+  const plan = await planFor(user.id);
 
   return (
     <>
@@ -48,6 +52,7 @@ export default async function WebsiteDesignPage() {
       fontThemes={SITE_FONT_THEMES.map((f) => ({ id: f.id, name: f.name, display: f.display, body: f.body }))}
       headerStyles={[...HEADER_STYLES]}
     />
+    <HeaderFooterSettings initial={parseSiteOptions(website.siteOptions)} canHideBadge={canRemoveBadge(plan.website)} />
     <AnimationSettings initial={{ style: ext.animationStyle, speed: ext.animationSpeed }} />
     <FontsSettings />
     </>

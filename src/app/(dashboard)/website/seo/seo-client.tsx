@@ -127,8 +127,38 @@ export function SeoClient({ siteSlug, logoText, pages: initialPages, redirects }
     const data = await res.json().catch(() => ({}));
     setGenBusy("");
     if (!res.ok) return setNote(data.error ?? "Generation failed");
+    if (Array.isArray(data.suggestions)) {
+      // W45: basic suggestions (no AI) fill the fields for review.
+      let blocks = page.blocks;
+      const sugg = data.suggestions as { blockId: string; path: string; alt: string }[];
+      const images = page.images.map((im) => {
+        const s = sugg.find((x) => x.blockId === im.blockId && x.path === im.path);
+        if (!s) return im;
+        blocks = withAlt(blocks, im, s.alt);
+        return { ...im, alt: s.alt };
+      });
+      setPage(page.id, { blocks, images });
+      setNote(`${data.note ?? "Suggestions added."} (${sugg.length} on ${page.title})`);
+      return;
+    }
     setNote(`Generated alt text for ${data.updated} of ${data.total} missing images on ${page.title}.`);
     router.refresh();
+  }
+
+  // W46: suggest a search title and description (AI when connected).
+  async function suggestMeta(page: SeoPage) {
+    setGenBusy(`meta:${page.id}`);
+    setNote("");
+    const res = await fetch("/api/website/ai-seo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "page", id: page.id }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setGenBusy("");
+    if (!res.ok) return setNote(data.error ?? "Could not suggest a listing");
+    setPage(page.id, { seoTitle: data.title ?? page.seoTitle, seoDescription: data.description ?? page.seoDescription });
+    setNote(data.note ?? `Suggested a listing for ${page.title}. Review it, then save.`);
   }
 
   function editAlt(page: SeoPage, ref: ImageRef, alt: string) {
@@ -193,7 +223,7 @@ export function SeoClient({ siteSlug, logoText, pages: initialPages, redirects }
         </div>
         <div className="space-y-3">
           {pages.map((page) => (
-            <details key={page.id} className="card">
+            <details key={page.id} id={`seo-page-${page.id}`} className="card">
               <summary className="px-4 py-3 cursor-pointer flex items-center gap-3 list-none">
                 <span className="text-sm font-medium flex-1">{page.title}</span>
                 <span className="text-xs text-neutral-400">/{page.slug}</span>
@@ -225,9 +255,14 @@ export function SeoClient({ siteSlug, logoText, pages: initialPages, redirects }
                   <p className="text-[#006621] text-xs mt-0.5">{siteSlug}.mypixora.com/{page.slug}</p>
                   <p className="text-neutral-600 text-xs mt-0.5">{page.seoDescription || "No description set, search engines will pick their own."}</p>
                 </div>
-                <button className="btn-primary" disabled={savingId === page.id} onClick={() => saveMeta(page)}>
-                  {savingId === page.id ? "Saving…" : "Save listing"}
-                </button>
+                <div className="flex flex-wrap gap-2">
+                  <button className="btn-primary min-h-[44px]" disabled={savingId === page.id} onClick={() => saveMeta(page)}>
+                    {savingId === page.id ? "Saving…" : "Save listing"}
+                  </button>
+                  <button className="btn-secondary min-h-[44px]" disabled={genBusy === `meta:${page.id}`} onClick={() => suggestMeta(page)} data-suggest-meta={page.id}>
+                    {genBusy === `meta:${page.id}` ? "Writing…" : "Suggest title and description"}
+                  </button>
+                </div>
               </div>
             </details>
           ))}
@@ -242,7 +277,7 @@ export function SeoClient({ siteSlug, logoText, pages: initialPages, redirects }
         </p>
         <div className="space-y-3">
           {pages.filter((p) => p.images.length > 0).map((page) => (
-            <details key={page.id} className="card" open={page.images.some((im) => !im.alt.trim())}>
+            <details key={page.id} id={`alt-page-${page.id}`} className="card" open={page.images.some((im) => !im.alt.trim())}>
               <summary className="px-4 py-3 cursor-pointer flex items-center gap-3 list-none">
                 <span className="text-sm font-medium flex-1">{page.title}</span>
                 <span className="text-xs text-neutral-400">{page.images.length} image{page.images.length === 1 ? "" : "s"}</span>

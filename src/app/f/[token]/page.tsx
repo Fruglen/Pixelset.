@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
+import { parseQuestionFields } from "@/lib/form-fields";
 import { LeadFormClient } from "./lead-form-client";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ export default async function LeadFormPage({ params, searchParams }: { params: {
   const d = await load(params.token);
   if (!d) notFound();
   const { form, user } = d;
-  const fields = JSON.parse(form.fields || "[]") as { id: string; type: string; label: string; options: string; required: boolean }[];
+  const fields = parseQuestionFields(form.fields);
   const embed = searchParams.embed === "1";
   return (
     <div className={`${embed ? "bg-white p-4" : "min-h-screen bg-[#faf9f7] py-12 px-4"} text-ink`}>

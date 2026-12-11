@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { CONTRACT_STATUS_LABELS } from "@/lib/contract-docs";
 import { useRouter } from "next/navigation";
 
 const STARTER_TEMPLATES = [
@@ -22,6 +23,7 @@ const BADGE: Record<string, string> = {
   SIGNED: "bg-emerald-100 text-emerald-700",
   SENT: "bg-blue-100 text-blue-700",
   AWAITING_SECOND: "bg-amber-100 text-amber-700",
+  AWAITING_BUSINESS: "bg-amber-200 text-amber-900",
   SCHEDULED: "bg-purple-100 text-purple-700",
   EXPIRED: "bg-red-100 text-red-700",
   DRAFT: "bg-neutral-100 text-neutral-600",
@@ -196,8 +198,8 @@ export function ContractsClient({
                     {c.signedAt ? ` · signed ${fmtDate(c.signedAt)}` : ""}
                   </p>
                 </div>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${BADGE[c.status] ?? BADGE.DRAFT}`}>
-                  {c.status.replace("_", " ")}
+                <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${BADGE[c.status] ?? BADGE.DRAFT}`}>
+                  {CONTRACT_STATUS_LABELS[c.status] ?? c.status.replace("_", " ")}
                 </span>
               </Link>
             ))}

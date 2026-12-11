@@ -3,21 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { QuestionFieldsEditor } from "@/components/question-fields-editor";
+import { formatAnswer, isAnswerable, type QuestionField } from "@/lib/form-fields";
+import { PublicLinkCard } from "./public-link-card";
 
-interface Field {
-  id: string;
-  type: string;
-  label: string;
-  options: string;
-  required: boolean;
-}
-
-const TYPES = [
-  { v: "text", label: "Short text" },
-  { v: "textarea", label: "Long text" },
-  { v: "choice", label: "Multiple choice" },
-  { v: "date", label: "Date" },
-];
+type Field = QuestionField;
 
 export function QuestionnaireBuilder({
   questionnaire,
@@ -25,11 +15,13 @@ export function QuestionnaireBuilder({
   responses,
   contacts,
   requests,
+  publicLink,
 }: {
   questionnaire: { id: string; name: string; fields: Field[]; kind: string; afterDelivery: boolean };
   contacts: { id: string; name: string; email: string }[];
   requests: { id: string; name: string; email: string; token: string; reason: string; sentAt: string; completedAt: string; started?: boolean }[];
   sessionTypes: { id: string; name: string }[];
+  publicLink: { token: string; active: boolean; title: string; submissions: number } | null;
   responses: {
     id: string;
     name: string;
@@ -39,6 +31,7 @@ export function QuestionnaireBuilder({
     answers: Record<string, string>;
     testimonial: boolean;
     draft?: boolean;
+    viaLink?: boolean;
   }[];
 }) {
   const router = useRouter();
@@ -72,18 +65,6 @@ export function QuestionnaireBuilder({
     if (res.ok) router.refresh();
   }
 
-  function upd(i: number, patch: Partial<Field>) {
-    setFields(fields.map((f, j) => (j === i ? { ...f, ...patch } : f)));
-  }
-
-  function move(i: number, dir: -1 | 1) {
-    const j = i + dir;
-    if (j < 0 || j >= fields.length) return;
-    const next = [...fields];
-    [next[i], next[j]] = [next[j], next[i]];
-    setFields(next);
-  }
-
   async function save() {
     setBusy(true);
     const res = await fetch(`/api/studio/questionnaires/${questionnaire.id}`, {
@@ -99,7 +80,12 @@ export function QuestionnaireBuilder({
     }
   }
 
-  const fieldById = new Map(questionnaire.fields.map((f) => [f.id, f.label]));
+  const fieldById = new Map(questionnaire.fields.map((f) => [f.id, f]));
+  // Answers in question order, then any answers to questions removed since.
+  const orderedAnswers = (answers: Record<string, string>) => [
+    ...questionnaire.fields.filter((f) => isAnswerable(f) && answers[f.id]).map((f) => [f.id, answers[f.id]] as const),
+    ...Object.entries(answers).filter(([k]) => !fieldById.has(k)),
+  ];
 
   return (
     <div className="space-y-6 max-w-3xl">
@@ -212,63 +198,19 @@ export function QuestionnaireBuilder({
         )}
       </section>
 
+      <PublicLinkCard questionnaireId={questionnaire.id} initial={publicLink} />
+
       <section className="card p-5 space-y-3">
         <h2 className="font-display text-lg">Questions</h2>
-        {fields.map((f, i) => (
-          <div key={f.id} className="border border-neutral-200 rounded-md p-3 space-y-2">
-            <div className="grid grid-cols-[1fr_150px] gap-2">
-              <input
-                className="input"
-                placeholder="Question label"
-                value={f.label}
-                onChange={(e) => upd(i, { label: e.target.value })}
-              />
-              <select className="input" value={f.type} onChange={(e) => upd(i, { type: e.target.value })}>
-                {TYPES.map((t) => (
-                  <option key={t.v} value={t.v}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {f.type === "choice" ? (
-              <input
-                className="input"
-                placeholder="Options, comma-separated"
-                value={f.options}
-                onChange={(e) => upd(i, { options: e.target.value })}
-              />
-            ) : null}
-            <div className="flex items-center justify-between">
-              <label className="flex items-center gap-1.5 text-xs cursor-pointer">
-                <input type="checkbox" checked={f.required} onChange={(e) => upd(i, { required: e.target.checked })} />
-                Required
-              </label>
-              <div className="flex gap-2 text-xs">
-                <button className="underline text-neutral-500" onClick={() => move(i, -1)}>
-                  ↑
-                </button>
-                <button className="underline text-neutral-500" onClick={() => move(i, 1)}>
-                  ↓
-                </button>
-                <button className="underline text-red-600" onClick={() => setFields(fields.filter((_, j) => j !== i))}>
-                  Remove
-                </button>
-              </div>
-            </div>
-          </div>
-        ))}
-        <button
-          className="btn-secondary"
-          onClick={() =>
-            setFields([
-              ...fields,
-              { id: `f${Date.now()}`, type: "text", label: "", options: "", required: false },
-            ])
-          }
-        >
-          + Question
-        </button>
+        <p className="text-xs text-neutral-500">
+          The same questions show on booking pages, sent links and the public link. Required questions are checked before answers are accepted.
+        </p>
+        <QuestionFieldsEditor fields={fields} onChange={setFields} />
+        <div className="flex justify-end">
+          <button className="btn-primary min-h-[44px]" disabled={busy} onClick={save}>
+            {busy ? "Saving…" : "Save questions"}
+          </button>
+        </div>
       </section>
 
       <section className="card p-5">
@@ -280,7 +222,7 @@ export function QuestionnaireBuilder({
             {responses.map((r) => (
               <div key={r.id} className="py-3">
                 <button
-                  className="w-full flex items-center justify-between gap-3 text-left"
+                  className="w-full min-h-[44px] flex items-center justify-between gap-3 text-left"
                   onClick={() => setOpenResponse(openResponse === r.id ? "" : r.id)}
                 >
                   <span className="text-sm font-medium">
@@ -288,6 +230,7 @@ export function QuestionnaireBuilder({
                     {r.bookingTitle ? <span className="text-neutral-500 font-normal"> · {r.bookingTitle}</span> : null}
                     {r.testimonial ? <span className="ml-2 text-[10px] bg-emerald-100 text-emerald-700 rounded-full px-2 py-0.5">Testimonial OK</span> : null}
                     {r.draft ? <span className="ml-2 text-[10px] bg-amber-100 text-amber-700 rounded-full px-2 py-0.5">Draft, not submitted</span> : null}
+                    {r.viaLink ? <span className="ml-2 text-[10px] bg-blue-100 text-blue-700 rounded-full px-2 py-0.5">Public link</span> : null}
                   </span>
                   <span className="text-xs text-neutral-400">
                     {new Date(r.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}{" "}
@@ -296,12 +239,15 @@ export function QuestionnaireBuilder({
                 </button>
                 {openResponse === r.id ? (
                   <dl className="mt-2 space-y-1.5 text-sm bg-neutral-50 rounded-md p-3">
-                    {Object.entries(r.answers).map(([fid, v]) => (
-                      <div key={fid}>
-                        <dt className="text-xs text-neutral-500">{fieldById.get(fid) ?? fid}</dt>
-                        <dd className="whitespace-pre-wrap">{v}</dd>
-                      </div>
-                    ))}
+                    {orderedAnswers(r.answers).map(([fid, v]) => {
+                      const field = fieldById.get(fid);
+                      return (
+                        <div key={fid}>
+                          <dt className="text-xs text-neutral-500">{field?.label ?? "Removed question"}</dt>
+                          <dd className="whitespace-pre-wrap">{field ? formatAnswer(field, v) : v}</dd>
+                        </div>
+                      );
+                    })}
                     {Object.keys(r.answers).length === 0 ? (
                       <p className="text-xs text-neutral-400">No answers recorded.</p>
                     ) : null}

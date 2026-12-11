@@ -4,6 +4,7 @@ import { applyScheduledSends, clientIp, logStudioMessage } from "@/lib/studio";
 import { absoluteUrl, deliveryNote, sendMail } from "@/lib/mailer";
 import { notify } from "@/lib/notify";
 import { sendStudioEmail } from "@/lib/studio-flow";
+import { parseContractFields, parseFieldValues, signingState, validateFieldValues } from "@/lib/contract-docs";
 
 function cleanSignature(v: unknown): string {
   if (typeof v !== "string" || !v) return "";
@@ -24,14 +25,14 @@ async function sendSignedCopy(c: { userId: string; title: string; token: string 
 
 // Signed notice to the photographer's account email (real send when Resend is
 // connected; the inbox log entry is kept either way).
-async function notifyOwnerSigned(userId: string, title: string, signerName: string, fully: boolean) {
+async function notifyOwnerSigned(userId: string, title: string, signerName: string, fully: boolean, waitingOnYou = false) {
   const owner = await db.user.findUnique({ where: { id: userId } });
   if (!owner) return { sent: false } as const;
   return sendMail({
     userId,
     to: owner.email,
-    subject: fully ? `Contract fully signed: ${title}` : `Contract signed (1 of 2): ${title}`,
-    text: `${signerName} just signed "${title}".${fully ? "" : " The second signer still needs to sign."}
+    subject: fully ? `Contract fully signed: ${title}` : waitingOnYou ? `Ready for your signature: ${title}` : `Contract signed (1 of 2): ${title}`,
+    text: `${signerName} just signed "${title}".${fully ? "" : waitingOnYou ? " It now needs your countersignature, open it in Studio Manager under Contracts to sign." : " The second signer still needs to sign."}
 
 You can review the signature record in Studio Manager under Contracts.`,
   });
@@ -61,7 +62,17 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
   const now = new Date();
 
   if (!contract.signedAt) {
-    const complete = !contract.secondSignerEmail;
+    // M59: the client's fill-in fields are checked here; required ones block the signature.
+    const fields = parseContractFields(contract.fieldsJson);
+    const filled = validateFieldValues(fields, "CLIENT", body.fieldValues, parseFieldValues(contract.fieldValues));
+    if (!filled.ok) {
+      const msg = body.fieldValues === undefined ? `${filled.error}. Open the full agreement to fill it in: ${absoluteUrl(`/sign/${contract.token}`)}` : filled.error;
+      return NextResponse.json({ error: msg, fieldId: filled.fieldId }, { status: 400 });
+    }
+    // M58: fully signed only when every required signer (second signer, your countersignature) has signed.
+    const after = signingState({ ...contract, signedAt: now });
+    const complete = after.complete;
+    const waitingOnYou = !complete && after.waitingOn.includes("BUSINESS") && !after.waitingOn.includes("SECOND");
     await db.contract.update({
       where: { id: contract.id },
       data: {
@@ -70,27 +81,38 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
         signerIp: ip,
         signerUserAgent: userAgent,
         signatureImage,
+        fieldValues: JSON.stringify(filled.values),
         ...(complete ? { status: "SIGNED" } : {}),
       },
     });
-    const notice = await notifyOwnerSigned(contract.userId, contract.title, name, complete);
+    const notice = await notifyOwnerSigned(contract.userId, contract.title, name, complete, waitingOnYou);
+    const waitingNote = after.waitingOn
+      .map((w) => (w === "SECOND" ? `Awaiting second signer ${contract.secondSignerEmail}` : w === "BUSINESS" ? "Awaiting your countersignature" : ""))
+      .filter(Boolean)
+      .join(" · ");
     await logStudioMessage(contract.userId, {
       kind: "CONTRACT",
       name,
       email: contract.contact?.email ?? "",
-      subject: complete ? `Contract signed: ${contract.title}` : `Contract signed (1 of 2): ${contract.title}`,
+      subject: complete ? `Contract signed: ${contract.title}` : waitingOnYou ? `Ready for your signature: ${contract.title}` : `Contract signed (1 of 2): ${contract.title}`,
       body: `${name} signed “${contract.title}”, ${now.toLocaleString("en-US")} · IP ${ip}`,
-      meta: [complete ? "" : `Awaiting second signer ${contract.secondSignerEmail}`, deliveryNote(notice)]
-        .filter(Boolean)
-        .join(" · "),
+      meta: [waitingNote, deliveryNote(notice)].filter(Boolean).join(" · "),
     });
-    await notify(contract.userId, "CONTRACT_SIGNED", `${name} signed ${contract.title}`, complete ? "Fully signed" : "Awaiting the second signer", `/studio/contracts/${contract.id}`);
+    await notify(
+      contract.userId,
+      "CONTRACT_SIGNED",
+      `${name} signed ${contract.title}`,
+      complete ? "Fully signed" : waitingOnYou ? "Needs your countersignature" : "Awaiting the second signer",
+      `/studio/contracts/${contract.id}`
+    );
     if (complete) await sendSignedCopy(contract, contract.contact?.email ?? "", name);
     return NextResponse.json({ ok: true, complete });
   }
 
   // Second signature
   if (contract.secondSignerEmail && !contract.secondSignedAt) {
+    const after = signingState({ ...contract, secondSignedAt: now });
+    const complete = after.complete;
     await db.contract.update({
       where: { id: contract.id },
       data: {
@@ -99,22 +121,30 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
         secondSignerIp: ip,
         secondSignerUserAgent: userAgent,
         secondSignatureImage: signatureImage,
-        status: "SIGNED",
+        ...(complete ? { status: "SIGNED" } : {}),
       },
     });
-    const notice = await notifyOwnerSigned(contract.userId, contract.title, name, true);
+    const notice = await notifyOwnerSigned(contract.userId, contract.title, name, complete, !complete);
     await logStudioMessage(contract.userId, {
       kind: "CONTRACT",
       name,
       email: contract.secondSignerEmail,
-      subject: `Contract fully signed: ${contract.title}`,
+      subject: complete ? `Contract fully signed: ${contract.title}` : `Ready for your signature: ${contract.title}`,
       body: `${name} added the second signature on “${contract.title}”, ${now.toLocaleString("en-US")} · IP ${ip}`,
-      meta: deliveryNote(notice),
+      meta: [complete ? "" : "Awaiting your countersignature", deliveryNote(notice)].filter(Boolean).join(" · "),
     });
-    await notify(contract.userId, "CONTRACT_SIGNED", `${contract.title} is fully signed`, `Second signature by ${name}`, `/studio/contracts/${contract.id}`);
-    await sendSignedCopy(contract, contract.contact?.email ?? "", contract.signerName);
-    await sendSignedCopy(contract, contract.secondSignerEmail, name);
-    return NextResponse.json({ ok: true, complete: true });
+    await notify(
+      contract.userId,
+      "CONTRACT_SIGNED",
+      complete ? `${contract.title} is fully signed` : `${name} signed ${contract.title}`,
+      complete ? `Second signature by ${name}` : "Needs your countersignature",
+      `/studio/contracts/${contract.id}`
+    );
+    if (complete) {
+      await sendSignedCopy(contract, contract.contact?.email ?? "", contract.signerName);
+      await sendSignedCopy(contract, contract.secondSignerEmail, name);
+    }
+    return NextResponse.json({ ok: true, complete });
   }
 
   return NextResponse.json({ error: "This contract is already signed." }, { status: 400 });

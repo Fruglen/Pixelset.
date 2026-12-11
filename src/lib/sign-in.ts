@@ -6,7 +6,14 @@ import { maybeAlertNewLogin } from "./login-alert";
 
 // Plans build 2026-12-11 (P13, P15): the one path every way of signing in
 // ends on (password, Apple), so the IP allow list and two-step sign-in can
-// never be skipped by choosing a different door.
+// never be skipped by choosing a different door. It is also where the
+// new-login alert (P14) is raised, so every door gets it.
+
+/** Open the session and, without holding up the sign-in, alert on a new browser or device. */
+async function openSession(user: { id: string; teamOwnerId: string | null }) {
+  const session = await createSession(user.id, await roleFor(user));
+  void maybeAlertNewLogin(user.id, session.id, session.device, session.ip);
+}
 
 export const IP_BLOCKED = "This account only allows sign-in from approved IP addresses. Ask the account owner to add this address in Settings > Security.";
 
@@ -16,13 +23,6 @@ async function roleFor(user: { id: string; teamOwnerId: string | null }): Promis
   // account stays the owner's (getCurrentUser resolves teamOwnerId).
   const member = await db.teamMember.findFirst({ where: { loginUserId: user.id } });
   return member?.role ?? "ASSISTANT";
-}
-
-// Account batch (P14): every new session records its device; a device the
-// account has not used before gets an email and a bell note.
-async function openSession(userId: string, role: string) {
-  const session = await createSession(userId, role);
-  if (session) void maybeAlertNewLogin(userId, session.id, session.device, session.ip).catch(() => {});
 }
 
 /** The first step (password or Apple) is done. Either sign in, or ask for the code. */
@@ -35,7 +35,7 @@ export async function finishFirstStep(
     setPendingSignIn(user.id);
     return { twoFactor: true };
   }
-  await openSession(user.id, await roleFor(user));
+  await openSession(user);
   return { ok: true };
 }
 
@@ -43,6 +43,6 @@ export async function finishFirstStep(
 export async function finishSecondStep(userId: string): Promise<boolean> {
   const user = await db.user.findUnique({ where: { id: userId }, select: { id: true, teamOwnerId: true } });
   if (!user) return false;
-  await openSession(user.id, await roleFor(user));
+  await openSession(user);
   return true;
 }

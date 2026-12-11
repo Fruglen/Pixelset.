@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { getCurrentSession, verifyPassword } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { clearFailures, rateLimitKey, recordFailure, retryAfterSeconds, tooManyAttempts } from "@/lib/rate-limit";
+import { absoluteUrl, sendMail } from "@/lib/mailer";
 import { checkSecondStep, disableTotp, enableTotp, recoveryCodesLeft, regenerateRecovery, startTotpSetup } from "@/lib/totp";
 
 // Plans build (P13): turn two-step sign-in on and off for the signed-in
@@ -48,6 +49,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: out.error }, { status: 400 });
     }
     clearFailures(key);
+    // Tell the owner of the login, so a change they did not make is noticed.
+    await sendMail({
+      to: user.email,
+      subject: "Two-step sign-in is on for your Pixora account",
+      text: `Two-step sign-in is now on. From now on Pixora asks for a code from your authenticator app after your password.\n\nIf you didn't turn this on, change your password and check Settings > Security: ${absoluteUrl("/settings/security")}`,
+    }).catch(() => undefined);
     return NextResponse.json({ ok: true, recovery: out.recovery });
   }
   if (action === "recovery" || action === "disable") {
@@ -60,6 +67,11 @@ export async function POST(req: NextRequest) {
     clearFailures(key);
     if (action === "recovery") return NextResponse.json({ ok: true, recovery: await regenerateRecovery(user.id) });
     await disableTotp(user.id);
+    await sendMail({
+      to: user.email,
+      subject: "Two-step sign-in was turned off for your Pixora account",
+      text: `Two-step sign-in is now off, so your password alone signs in.\n\nIf you didn't do this, change your password now in Settings > Security: ${absoluteUrl("/settings/security")}`,
+    }).catch(() => undefined);
     return NextResponse.json({ ok: true });
   }
   return NextResponse.json({ error: "Unknown action" }, { status: 400 });

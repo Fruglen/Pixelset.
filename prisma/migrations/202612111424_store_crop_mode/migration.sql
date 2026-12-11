@@ -1,3 +1,3 @@
 -- AlterTable
-ALTER TABLE "OrderItem" ADD COLUMN     "cropMode" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "OrderItem" ADD COLUMN IF NOT EXISTS     "cropMode" TEXT NOT NULL DEFAULT '';
 

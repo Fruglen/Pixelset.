@@ -1,73 +1,73 @@
 -- AlterTable
-ALTER TABLE "Coupon" ADD COLUMN     "buyProductId" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "buyQty" INTEGER NOT NULL DEFAULT 1,
-ADD COLUMN     "categories" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "getProductId" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "perCollectionLimit" INTEGER,
-ADD COLUMN     "priceSheetIds" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "productIds" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "scope" TEXT NOT NULL DEFAULT 'ORDER',
-ADD COLUMN     "startsAt" TIMESTAMP(3);
+ALTER TABLE "Coupon" ADD COLUMN IF NOT EXISTS     "buyProductId" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "buyQty" INTEGER NOT NULL DEFAULT 1,
+ADD COLUMN IF NOT EXISTS     "categories" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "getProductId" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "perCollectionLimit" INTEGER,
+ADD COLUMN IF NOT EXISTS     "priceSheetIds" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "productIds" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "scope" TEXT NOT NULL DEFAULT 'ORDER',
+ADD COLUMN IF NOT EXISTS     "startsAt" TIMESTAMP(3);
 
 -- AlterTable
-ALTER TABLE "LabOrder" ADD COLUMN     "checkedAt" TIMESTAMP(3),
-ADD COLUMN     "costCents" INTEGER NOT NULL DEFAULT 0,
-ADD COLUMN     "provider" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "trackingUrl" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "LabOrder" ADD COLUMN IF NOT EXISTS     "checkedAt" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS     "costCents" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN IF NOT EXISTS     "provider" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "trackingUrl" TEXT NOT NULL DEFAULT '';
 
 -- AlterTable
-ALTER TABLE "Order" ADD COLUMN     "atCost" BOOLEAN NOT NULL DEFAULT false,
-ADD COLUMN     "labColorCorrection" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "labHoldUntil" TIMESTAMP(3),
-ADD COLUMN     "labPackaging" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "pickup" BOOLEAN NOT NULL DEFAULT false,
-ADD COLUMN     "pickupReadyAt" TIMESTAMP(3),
-ADD COLUMN     "platformFeeCents" INTEGER NOT NULL DEFAULT 0,
-ADD COLUMN     "shipTo" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "taxCalcId" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "taxSource" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "taxTxnId" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS     "atCost" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS     "labColorCorrection" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "labHoldUntil" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS     "labPackaging" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "pickup" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS     "pickupReadyAt" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS     "platformFeeCents" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN IF NOT EXISTS     "shipTo" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "taxCalcId" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "taxSource" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "taxTxnId" TEXT NOT NULL DEFAULT '';
 
 -- AlterTable
-ALTER TABLE "OrderItem" ADD COLUMN     "designId" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "photoIds" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "printFileUrl" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "OrderItem" ADD COLUMN IF NOT EXISTS     "designId" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "photoIds" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "printFileUrl" TEXT NOT NULL DEFAULT '';
 
 -- AlterTable
-ALTER TABLE "Product" ADD COLUMN     "labSku" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "layoutIds" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "mockupScene" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "photoSlots" INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE "Product" ADD COLUMN IF NOT EXISTS     "labSku" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "layoutIds" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "mockupScene" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "photoSlots" INTEGER NOT NULL DEFAULT 1;
 
 -- AlterTable
-ALTER TABLE "ProductVariant" ADD COLUMN     "labOptions" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "labSku" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "ProductVariant" ADD COLUMN IF NOT EXISTS     "labOptions" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "labSku" TEXT NOT NULL DEFAULT '';
 
 -- AlterTable
-ALTER TABLE "ShippingMethod" ADD COLUMN     "countries" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "kind" TEXT NOT NULL DEFAULT 'SHIP',
-ADD COLUMN     "pickupAddress" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "pickupNote" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "ShippingMethod" ADD COLUMN IF NOT EXISTS     "countries" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "kind" TEXT NOT NULL DEFAULT 'SHIP',
+ADD COLUMN IF NOT EXISTS     "pickupAddress" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "pickupNote" TEXT NOT NULL DEFAULT '';
 
 -- AlterTable
-ALTER TABLE "StoreProfile" ADD COLUMN     "labColorCorrection" BOOLEAN NOT NULL DEFAULT false,
-ADD COLUMN     "labPackaging" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "labProvider" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "labShipSpeed" TEXT NOT NULL DEFAULT 'economy',
-ADD COLUMN     "shipCountries" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "studioAddress" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "StoreProfile" ADD COLUMN IF NOT EXISTS     "labColorCorrection" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS     "labPackaging" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "labProvider" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "labShipSpeed" TEXT NOT NULL DEFAULT 'economy',
+ADD COLUMN IF NOT EXISTS     "shipCountries" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "studioAddress" TEXT NOT NULL DEFAULT '';
 
 -- AlterTable
-ALTER TABLE "User" ADD COLUMN     "appleSub" TEXT,
-ADD COLUMN     "galleryPolicies" JSONB,
-ADD COLUMN     "referralCode" TEXT,
-ADD COLUMN     "referredById" TEXT,
-ADD COLUMN     "totpEnabledAt" TIMESTAMP(3),
-ADD COLUMN     "totpRecovery" TEXT NOT NULL DEFAULT '[]',
-ADD COLUMN     "totpSecret" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "User" ADD COLUMN IF NOT EXISTS     "appleSub" TEXT,
+ADD COLUMN IF NOT EXISTS     "galleryPolicies" JSONB,
+ADD COLUMN IF NOT EXISTS     "referralCode" TEXT,
+ADD COLUMN IF NOT EXISTS     "referredById" TEXT,
+ADD COLUMN IF NOT EXISTS     "totpEnabledAt" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS     "totpRecovery" TEXT NOT NULL DEFAULT '[]',
+ADD COLUMN IF NOT EXISTS     "totpSecret" TEXT NOT NULL DEFAULT '';
 
 -- CreateTable
-CREATE TABLE "StoreDesign" (
+CREATE TABLE IF NOT EXISTS "StoreDesign" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "collectionId" TEXT NOT NULL,
@@ -84,7 +84,7 @@ CREATE TABLE "StoreDesign" (
 );
 
 -- CreateTable
-CREATE TABLE "StoreShowcase" (
+CREATE TABLE IF NOT EXISTS "StoreShowcase" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "collectionId" TEXT NOT NULL,
@@ -95,7 +95,7 @@ CREATE TABLE "StoreShowcase" (
 );
 
 -- CreateTable
-CREATE TABLE "Referral" (
+CREATE TABLE IF NOT EXISTS "Referral" (
     "id" TEXT NOT NULL,
     "referrerId" TEXT NOT NULL,
     "referredUserId" TEXT NOT NULL,
@@ -109,7 +109,7 @@ CREATE TABLE "Referral" (
 );
 
 -- CreateTable
-CREATE TABLE "DomainOrder" (
+CREATE TABLE IF NOT EXISTS "DomainOrder" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "domain" TEXT NOT NULL,
@@ -125,32 +125,36 @@ CREATE TABLE "DomainOrder" (
 );
 
 -- CreateIndex
-CREATE INDEX "StoreDesign_userId_idx" ON "StoreDesign"("userId");
+CREATE INDEX IF NOT EXISTS "StoreDesign_userId_idx" ON "StoreDesign"("userId");
 
 -- CreateIndex
-CREATE INDEX "StoreDesign_collectionId_idx" ON "StoreDesign"("collectionId");
+CREATE INDEX IF NOT EXISTS "StoreDesign_collectionId_idx" ON "StoreDesign"("collectionId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "StoreShowcase_collectionId_key" ON "StoreShowcase"("collectionId");
+CREATE UNIQUE INDEX IF NOT EXISTS "StoreShowcase_collectionId_key" ON "StoreShowcase"("collectionId");
 
 -- CreateIndex
-CREATE INDEX "StoreShowcase_userId_idx" ON "StoreShowcase"("userId");
+CREATE INDEX IF NOT EXISTS "StoreShowcase_userId_idx" ON "StoreShowcase"("userId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Referral_referredUserId_key" ON "Referral"("referredUserId");
+CREATE UNIQUE INDEX IF NOT EXISTS "Referral_referredUserId_key" ON "Referral"("referredUserId");
 
 -- CreateIndex
-CREATE INDEX "Referral_referrerId_idx" ON "Referral"("referrerId");
+CREATE INDEX IF NOT EXISTS "Referral_referrerId_idx" ON "Referral"("referrerId");
 
 -- CreateIndex
-CREATE INDEX "DomainOrder_userId_idx" ON "DomainOrder"("userId");
+CREATE INDEX IF NOT EXISTS "DomainOrder_userId_idx" ON "DomainOrder"("userId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "User_appleSub_key" ON "User"("appleSub");
+CREATE UNIQUE INDEX IF NOT EXISTS "User_appleSub_key" ON "User"("appleSub");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "User_referralCode_key" ON "User"("referralCode");
+CREATE UNIQUE INDEX IF NOT EXISTS "User_referralCode_key" ON "User"("referralCode");
 
 -- AddForeignKey
-ALTER TABLE "StoreDesign" ADD CONSTRAINT "StoreDesign_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StoreDesign_userId_fkey') THEN
+    ALTER TABLE "StoreDesign" ADD CONSTRAINT "StoreDesign_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { FormFieldDef } from "@/lib/contact-fields";
 
 // Interactive pieces of the public site (forms post to the site's inbox).
 
@@ -57,7 +58,7 @@ export function Slideshow({
 function useSubmit(siteSlug: string) {
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [error, setError] = useState("");
-  async function submit(payload: Record<string, string>) {
+  async function submit(payload: Record<string, unknown>): Promise<boolean> {
     setState("sending");
     setError("");
     const res = await fetch(`/api/site/${siteSlug}/contact`, {
@@ -65,12 +66,14 @@ function useSubmit(siteSlug: string) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (res.ok) setState("done");
-    else {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error ?? "Something went wrong");
-      setState("error");
+    if (res.ok) {
+      setState("done");
+      return true;
     }
+    const data = await res.json().catch(() => ({}));
+    setError(data.error ?? "Something went wrong");
+    setState("error");
+    return false;
   }
   return { state, error, submit };
 }
@@ -81,25 +84,40 @@ export function ContactForm({
   askSubject,
   buttonLabel,
   success,
+  blockId = "",
+  fields = [],
+  redirectHref = "",
+  optIn = false,
+  optInLabel = "",
 }: {
   siteSlug: string;
   askPhone: boolean;
   askSubject: boolean;
   buttonLabel: string;
   success: string;
+  blockId?: string;
+  fields?: FormFieldDef[];
+  redirectHref?: string;
+  optIn?: boolean;
+  optInLabel?: string;
 }) {
   const { state, error, submit } = useSubmit(siteSlug);
   const [form, setForm] = useState({ name: "", email: "", phone: "", subject: "", body: "" });
+  const [answers, setAnswers] = useState<Record<string, string | boolean>>({});
+  const [joined, setJoined] = useState(false);
 
   if (state === "done") {
     return <p className="text-center py-10 site-accent text-lg">{success}</p>;
   }
+  const setA = (k: string, v: string | boolean) => setAnswers((a) => ({ ...a, [k]: v }));
   return (
     <form
       className="max-w-xl mx-auto space-y-4"
-      onSubmit={(e) => {
+      data-contact-form={blockId || undefined}
+      onSubmit={async (e) => {
         e.preventDefault();
-        submit({ kind: "CONTACT", ...form });
+        const ok = await submit({ kind: "CONTACT", ...form, blockId, answers, optIn: optIn && joined });
+        if (ok && redirectHref) window.location.assign(redirectHref);
       }}
     >
       <div className="grid md:grid-cols-2 gap-4">
@@ -112,13 +130,74 @@ export function ContactForm({
       {askSubject ? (
         <input className="site-input" placeholder="Subject" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} />
       ) : null}
+      {fields.map((f) => {
+        const label = `${f.label}${f.required ? " *" : ""}`;
+        if (f.type === "checkbox") {
+          return (
+            <label key={f.key} className="flex items-start gap-3 min-h-[44px] cursor-pointer text-sm">
+              <input type="checkbox" className="mt-1 w-5 h-5" required={f.required} checked={answers[f.key] === true} onChange={(e) => setA(f.key, e.target.checked)} />
+              <span>{label}</span>
+            </label>
+          );
+        }
+        return (
+          <label key={f.key} className="block text-sm">
+            <span className="site-subtle text-xs block mb-1">{label}</span>
+            {f.type === "textarea" ? (
+              <textarea className="site-input" rows={3} required={f.required} value={String(answers[f.key] ?? "")} onChange={(e) => setA(f.key, e.target.value)} />
+            ) : f.type === "select" ? (
+              <select className="site-input" required={f.required} value={String(answers[f.key] ?? "")} onChange={(e) => setA(f.key, e.target.value)}>
+                <option value="">Choose…</option>
+                {f.options.map((o) => <option key={o} value={o}>{o}</option>)}
+              </select>
+            ) : (
+              <input className="site-input" type={f.type === "date" ? "date" : "text"} required={f.required} value={String(answers[f.key] ?? "")} onChange={(e) => setA(f.key, e.target.value)} />
+            )}
+          </label>
+        );
+      })}
       <textarea className="site-input" rows={6} placeholder="Tell me about your day *" required value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} />
+      {optIn ? (
+        <label className="flex items-start gap-3 min-h-[44px] cursor-pointer text-sm" data-optin>
+          <input type="checkbox" className="mt-1 w-5 h-5" checked={joined} onChange={(e) => setJoined(e.target.checked)} />
+          <span>{optInLabel || "Send me occasional news and offers"}</span>
+        </label>
+      ) : null}
       {state === "error" ? <p className="text-sm text-red-500">{error}</p> : null}
       <div className="text-center">
         <button type="submit" disabled={state === "sending"} className="site-btn">
           {state === "sending" ? "Sending…" : buttonLabel}
         </button>
       </div>
+    </form>
+  );
+}
+
+// Website batch 2 (W37): a compact sign up form for the Flex canvas. The
+// visitor ticks the box to join the mailing list (never pre ticked).
+export function FlexSignupForm({ siteSlug, buttonLabel, optInLabel, askName }: { siteSlug: string; buttonLabel: string; optInLabel: string; askName: boolean }) {
+  const { state, error, submit } = useSubmit(siteSlug);
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [joined, setJoined] = useState(false);
+  if (state === "done") return <p className="site-accent text-sm py-2">Thank you, you are on the list.</p>;
+  return (
+    <form
+      className="w-full h-full flex flex-col gap-2 justify-center"
+      data-flex-form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit({ kind: "NEWSLETTER", email, name, subject: "Sign up from the website", optIn: joined });
+      }}
+    >
+      {askName ? <input className="site-input" placeholder="Your name" value={name} onChange={(e) => setName(e.target.value)} /> : null}
+      <input className="site-input" type="email" required placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} />
+      <label className="flex items-start gap-2 text-xs cursor-pointer min-h-[44px]">
+        <input type="checkbox" className="mt-0.5 w-5 h-5" required checked={joined} onChange={(e) => setJoined(e.target.checked)} />
+        <span>{optInLabel || "Yes, send me news and offers"}</span>
+      </label>
+      <button type="submit" disabled={state === "sending"} className="site-btn">{state === "sending" ? "…" : buttonLabel || "Sign up"}</button>
+      {state === "error" ? <span className="text-xs text-red-500">{error}</span> : null}
     </form>
   );
 }
@@ -190,7 +269,7 @@ export function NewsletterForm({ siteSlug, buttonLabel }: { siteSlug: string; bu
       className="flex gap-2 max-w-md mx-auto"
       onSubmit={(e) => {
         e.preventDefault();
-        submit({ kind: "NEWSLETTER", email, subject: "Newsletter signup" });
+        submit({ kind: "NEWSLETTER", email, subject: "Newsletter signup", optIn: true });
       }}
     >
       <input className="site-input" type="email" required placeholder="Email address" value={email} onChange={(e) => setEmail(e.target.value)} />

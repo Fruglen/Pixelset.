@@ -33,6 +33,8 @@ export async function PATCH(req: NextRequest) {
     "paypalEmail",
     "manualInstructions",
   ];
+  // Studio builder: opt-in wording on the booking form (M18)
+  if (typeof body.marketingOptInText === "string") data.marketingOptInText = body.marketingOptInText.trim().slice(0, 300);
   for (const k of strings) if (typeof body[k] === "string") data[k] = body[k].trim();
   const bools = [
     "pixoraPaymentsConnected",
@@ -44,6 +46,8 @@ export async function PATCH(req: NextRequest) {
     "showManual",
     "tipsEnabled",
     "googleCalendarSync",
+    "acceptAvailabilityRequests", // M09
+    "googleMeetLinks", // M30
   ];
   for (const k of bools) if (typeof body[k] === "boolean") data[k] = body[k];
   if (body.defaultTaxRate !== undefined) {

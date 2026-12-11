@@ -4,11 +4,13 @@ import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
   applyScheduledSends,
-  contractDerivedStatus,
   fmtMoney,
   invoiceEffectiveStatus,
 } from "@/lib/studio";
+import { contractDisplayStatus } from "@/lib/contract-docs";
 import { formatDateTime } from "@/lib/utils";
+import { colorClasses, stageLabel } from "@/lib/project-stages";
+import { getStages } from "@/lib/project-stages-server";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,7 @@ export default async function StudioHomePage() {
     questionnaires,
     projects,
     upcomingSessions,
+    stages,
   ] = await Promise.all([
     db.invoice.findMany({
       where: { userId: user.id },
@@ -49,7 +52,8 @@ export default async function StudioHomePage() {
       take: 5,
     }),
     db.project.findMany({
-      where: { userId: user.id },
+      // M78: archived projects stay out of the overview
+      where: { userId: user.id, archivedAt: null },
       include: { contact: true },
       orderBy: { createdAt: "desc" },
       take: 6,
@@ -60,6 +64,7 @@ export default async function StudioHomePage() {
       orderBy: { startsAt: "asc" },
       take: 5,
     }),
+    getStages(user.id),
   ]);
 
   // Calculate payments summary
@@ -86,7 +91,7 @@ export default async function StudioHomePage() {
       type: "Contract" as const,
       name: c.title,
       contact: c.contact?.name ?? "No contact",
-      status: contractDerivedStatus(c),
+      status: contractDisplayStatus(c),
       href: `/studio/contracts/${c.id}`,
       date: c.createdAt,
     })),
@@ -166,13 +171,8 @@ export default async function StudioHomePage() {
                     </Link>
                     <p className="text-sm text-neutral-500">{p.contact?.name ?? "No contact"}</p>
                   </div>
-                  <span className={`text-xs px-2 py-1 rounded-full ${
-                    p.stage === "COMPLETE" ? "bg-emerald-100 text-emerald-700" :
-                    p.stage === "BOOKED" ? "bg-blue-100 text-blue-700" :
-                    p.stage === "IN_PROGRESS" ? "bg-amber-100 text-amber-700" :
-                    "bg-neutral-100 text-neutral-600"
-                  }`}>
-                    {p.stage.replace("_", " ")}
+                  <span className={`text-xs px-2 py-1 rounded-full ${colorClasses(stages.find((x) => x.key === p.stage)?.color).chip}`}>
+                    {stageLabel(stages, p.stage)}
                   </span>
                 </li>
               ))}
@@ -275,10 +275,11 @@ export default async function StudioHomePage() {
                   </div>
                   <span className={`text-xs px-2 py-1 rounded-full ${
                     doc.status === "SIGNED" || doc.status === "COMPLETED" || doc.status === "HAS_RESPONSES" ? "bg-emerald-100 text-emerald-700" :
+                    doc.status === "AWAITING_BUSINESS" ? "bg-amber-100 text-amber-800" :
                     doc.status === "SENT" || doc.status === "AWAITING_SECOND" ? "bg-blue-100 text-blue-700" :
                     "bg-neutral-100 text-neutral-600"
                   }`}>
-                    {doc.status === "HAS_RESPONSES" ? "Active" : doc.status}
+                    {doc.status === "HAS_RESPONSES" ? "Active" : doc.status === "AWAITING_BUSINESS" ? "Needs your signature" : doc.status}
                   </span>
                 </li>
               ))}

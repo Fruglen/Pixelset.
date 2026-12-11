@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { parseQuoteItems } from "@/lib/studio";
+import { parseQuantities, parseQuoteItemsWithQty, parseSelection } from "@/lib/quote-qty";
 import { QuoteEditor } from "./quote-editor";
 
 export const dynamic = "force-dynamic";
@@ -28,8 +28,12 @@ export default async function QuoteEditPage({ params }: { params: { id: string }
         token: quote.token,
         contactId: quote.contactId ?? "",
         validUntil: quote.validUntil ? quote.validUntil.toISOString().slice(0, 10) : "",
-        items: parseQuoteItems(quote.items),
-        selection: quote.selection ? (JSON.parse(quote.selection) as number[]) : null,
+        items: parseQuoteItemsWithQty(quote.items),
+        selection: parseSelection(quote.selection),
+        quantities: parseQuantities(quote.quantities),
+        cancelledAt: quote.cancelledAt?.toISOString() ?? "",
+        cancelReason: quote.cancelReason,
+        contactEmail: quote.contact?.email ?? "",
         taxRate: quote.taxRate,
         discountType: quote.discountType,
         discountValue: quote.discountValue,

@@ -20,6 +20,7 @@ const STATUS_BADGE: Record<string, string> = {
   OVERDUE: "bg-red-100 text-red-700",
   DECLINED: "bg-red-100 text-red-700",
   CANCELLED: "bg-neutral-100 text-neutral-400",
+  AWAITING_BUSINESS: "bg-amber-100 text-amber-800",
   PARTIAL: "bg-amber-100 text-amber-700",
   PENDING: "bg-amber-100 text-amber-700",
   WAITLIST: "bg-purple-100 text-purple-700",
@@ -112,6 +113,14 @@ export function ContactDetail({
         <div className="flex items-center gap-2">
           {msg ? <span className="text-sm text-emerald-600">{msg}</span> : null}
           {error ? <span className="text-sm text-red-600">{error}</span> : null}
+          {contact.email ? (
+            <Link
+              href={`/studio/inbox?compose=${encodeURIComponent(contact.email)}&name=${encodeURIComponent(contact.name)}`}
+              className="btn-secondary min-h-[44px] inline-flex items-center"
+            >
+              Email
+            </Link>
+          ) : null}
           <button className="btn-danger" onClick={remove}>
             Delete
           </button>

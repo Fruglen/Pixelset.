@@ -1,7 +1,10 @@
-// Account build checks (P14 new-login alert, P12 one-click domains). No database needed.
+// Account build checks: P14 new-login alert, P12 one-click domains. (P13 two-step sign-in and P21
+// account deletion are covered in tests/unit-plans.test.ts and
+// tests/e2e-plans.test.ts.) No database needed.
 // Run: node --import tsx --test tests/unit-account.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { deviceLabel, isNewDevice, alertText } from "../src/lib/login-alert";
 
 test("P14 device labels and when a sign-in is new", () => {
@@ -60,4 +63,10 @@ test("P12 one-click domain records, purchase address, close event and token", as
   await assert.rejects(entriToken(bad), /401/);
   delete process.env.ENTRI_APPLICATION_ID;
   delete process.env.ENTRI_SECRET;
+});
+
+test("P14 the alert is raised on the one path every sign-in ends on", () => {
+  const src = readFileSync("src/lib/sign-in.ts", "utf8");
+  assert.equal((src.match(/await openSession\(user\)/g) || []).length, 2, "password-only and two-step sign-ins both open the session through openSession");
+  assert.match(src, /maybeAlertNewLogin\(user\.id, session\.id, session\.device, session\.ip\)/);
 });

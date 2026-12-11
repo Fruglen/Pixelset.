@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { logStudioMessage } from "@/lib/studio";
 import { upsertContact } from "@/lib/contact-sync";
 import { notify } from "@/lib/notify";
+import { formatAnswer, parseQuestionFields, validateAnswers } from "@/lib/form-fields";
 
 // Phase 5B: public lead form submission. Creates or updates the contact (as a
 // lead), logs the message to the Studio inbox, opens an Inquiry project card
@@ -17,13 +18,13 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
   const phone = typeof body.phone === "string" ? body.phone.trim().slice(0, 50) : "";
   if (!name) return NextResponse.json({ error: "Enter your name" }, { status: 400 });
   if (!/.+@.+\..+/.test(email)) return NextResponse.json({ error: "Enter a valid email" }, { status: 400 });
-  const fields = JSON.parse(form.fields || "[]") as { id: string; label: string; required: boolean }[];
-  const answers: { label: string; value: string }[] = [];
-  for (const f of fields) {
-    const v = body.answers?.[f.id];
-    if (typeof v === "string" && v.trim()) answers.push({ label: f.label, value: v.trim().slice(0, 4000) });
-    else if (f.required) return NextResponse.json({ error: `Please answer: ${f.label}` }, { status: 400 });
-  }
+  // M52: shared validator (required questions and every answer type checked on the server).
+  const fields = parseQuestionFields(form.fields);
+  const check = validateAnswers(fields, body.answers);
+  if (!check.ok) return NextResponse.json({ error: check.error, fieldId: check.fieldId }, { status: 400 });
+  const answers = fields
+    .filter((f) => check.answers[f.id])
+    .map((f) => ({ label: f.label, value: formatAnswer(f, check.answers[f.id]) }));
 
   const contact = await upsertContact(form.userId, email, name, "LEAD_FORM", { phone, tag: "lead form" });
   await logStudioMessage(form.userId, {

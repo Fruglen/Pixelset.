@@ -5,7 +5,7 @@ import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { makeVideoPosterAt } from "@/lib/media";
-import { b2Enabled, deleteStored, keyFromStoredUrl, presignGet, putFile, storedUrlFor } from "@/lib/storage";
+import { b2Enabled, deleteStored, keyFromStoredUrl, presignGet, putFile, saveStoredBuffer, storedUrlFor } from "@/lib/storage";
 
 export const runtime = "nodejs";
 
@@ -17,6 +17,32 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   const photo = await db.photo.findFirst({ where: { id: params.id, collection: { userId: user.id } } });
   if (!photo) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (photo.mediaType !== "VIDEO") return NextResponse.json({ error: "Only films have a thumbnail frame" }, { status: 400 });
+  // G13 (more): the photographer uploads any still (a hero photo, a title card) as the thumbnail.
+  if ((req.headers.get("content-type") || "").startsWith("multipart/form-data")) {
+    const form = await req.formData().catch(() => null);
+    const file = form?.get("image");
+    if (!file || typeof file === "string") return NextResponse.json({ error: "Choose an image first" }, { status: 400 });
+    if (file.size > 15 * 1024 * 1024) return NextResponse.json({ error: "That image is over 15 MB" }, { status: 400 });
+    let jpeg: Buffer;
+    try {
+      const sharp = (await import("sharp")).default;
+      jpeg = await sharp(Buffer.from(await file.arrayBuffer()))
+        .rotate()
+        .resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true })
+        .jpeg({ quality: 86 })
+        .toBuffer();
+    } catch {
+      return NextResponse.json({ error: "That file is not an image we can read. Try a JPEG or PNG." }, { status: 400 });
+    }
+    const posterUrl = await saveStoredBuffer(`uploads/${photo.collectionId}/${photo.id}-poster-${randomBytes(4).toString("hex")}.jpg`, jpeg, "image/jpeg");
+    const old = photo.posterUrl;
+    await db.photo.update({ where: { id: photo.id }, data: { posterUrl, posterTime: null } });
+    if (old && old !== posterUrl) {
+      if (old.startsWith("/uploads/")) await rm(path.join(process.cwd(), "public", old), { force: true }).catch(() => {});
+      else await deleteStored(old).catch(() => {});
+    }
+    return NextResponse.json({ ok: true, posterUrl, posterTime: null });
+  }
   const body = await req.json().catch(() => ({}));
   const time = Number(body.time);
   if (!Number.isFinite(time) || time < 0) return NextResponse.json({ error: "Pick a moment in the film first" }, { status: 400 });

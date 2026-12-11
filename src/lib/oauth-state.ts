@@ -12,6 +12,7 @@ import { SECURE_COOKIES } from "@/lib/cookie-flags";
 const FLOWS = {
   stripe: { cookie: "oauth_state_stripe", path: "/api/studio/payments/connect" },
   google: { cookie: "oauth_state_google", path: "/api/studio/google" },
+  zoom: { cookie: "oauth_state_zoom", path: "/api/studio/zoom" }, // M29
 } as const;
 
 export type OAuthProvider = keyof typeof FLOWS;

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { normalizeContractFields } from "@/lib/contract-docs";
 
 async function own(id: string) {
   const user = await getCurrentUser();
@@ -20,6 +21,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     if (typeof body[k] === "string") data[k] = body[k].trim().slice(0, 1000);
   }
   if (typeof body.brandColor === "string") data.brandColor = /^#[0-9a-fA-F]{6}$/.test(body.brandColor) ? body.brandColor : "";
+  // M58 / M59: countersignature default and fill-in fields copied onto new contracts
+  if (typeof body.requireBusinessSignature === "boolean") data.requireBusinessSignature = body.requireBusinessSignature;
+  if (Array.isArray(body.fields)) data.fieldsJson = JSON.stringify(normalizeContractFields(body.fields));
   await db.contractTemplate.update({ where: { id: template.id }, data });
   return NextResponse.json({ ok: true });
 }
