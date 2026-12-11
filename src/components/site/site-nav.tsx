@@ -4,15 +4,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import type { NavItem } from "@/lib/site-options";
+import { navHref } from "@/lib/site-options";
 
 // Website batch 2 (W17, W18, W06): the public site menu. Pages with sub-pages
 // open a dropdown (hover or tap on the caret on desktop); phones get a Menu
 // button with large tap targets and the sub-pages listed under their parent.
 
-export function navHref(basePath: string, href: string): string {
-  if (href.startsWith("#")) return `${basePath}/${href}`;
-  return href ? `${basePath}/${href}` : basePath || "/";
-}
 
 function isActive(item: NavItem, activeSlug: string): boolean {
   return item.slug === activeSlug || item.children.some((c) => c.slug === activeSlug);

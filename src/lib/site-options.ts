@@ -173,3 +173,9 @@ export function canBeParent(p: { slug: string; type: string; parentId?: string }
 export function canRemoveBadge(websiteTier: string): boolean {
   return websiteTier !== "free";
 }
+
+/** Link target for a nav item under a site's base path. Plain helper so server and client code can share it. */
+export function navHref(basePath: string, href: string): string {
+  if (href.startsWith("#")) return `${basePath}/${href}`;
+  return href ? `${basePath}/${href}` : basePath || "/";
+}

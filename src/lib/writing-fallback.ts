@@ -75,7 +75,11 @@ export function formalText(text: string): string {
 /** A starter outline for a post or page about a topic. Square brackets mark
  *  what the photographer fills in; nothing factual is made up. */
 export function starterDraft(topic: string, kind: "blog" | "page" = "blog"): string {
-  const t = topic.replace(/\s+/g, " ").trim().slice(0, 120) || "this session";
+  // Keep the brief short and cut on a word, so the outline reads cleanly.
+  const flat = topic.replace(/\s+/g, " ").trim();
+  const firstSentence = flat.split(/(?<=[.!?])\s/)[0] ?? flat;
+  const short = firstSentence.length > 80 ? firstSentence.slice(0, 80).replace(/\s+\S*$/, "") : firstSentence;
+  const t = short.replace(/[.!?,;:]+$/, "").trim() || "this session";
   if (kind === "page") {
     return [
       `${t}`,

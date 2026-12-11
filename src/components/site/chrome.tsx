@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { NavItem, SiteOptions } from "@/lib/site-options";
-import { MENU_HEIGHTS, MENU_SPACINGS } from "@/lib/site-options";
-import { DesktopNav, MobileNav, VerticalNav, navHref } from "./site-nav";
+import { MENU_HEIGHTS, MENU_SPACINGS, navHref } from "@/lib/site-options";
+import { DesktopNav, MobileNav, VerticalNav } from "./site-nav";
 
 interface ChromeSite {
   slug: string;

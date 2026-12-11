@@ -337,3 +337,20 @@ test("W55: analytics stays private and adds up", () => {
   assert.deepEqual(r.topPages[0], { path: "/", views: 2, visitors: 2 });
   assert.deepEqual(r.referrers, [{ host: "instagram.com", visitors: 1 }]);
 });
+
+test("W17: nav links are built by a plain helper that server pages can call", async () => {
+  const { navHref } = await import("../src/lib/site-options");
+  assert.equal(navHref("/site/demo", ""), "/site/demo");
+  assert.equal(navHref("", ""), "/");
+  assert.equal(navHref("/site/demo", "portfolio/weddings"), "/site/demo/portfolio/weddings");
+  assert.equal(navHref("/site/demo", "#contact"), "/site/demo/#contact");
+});
+
+test("W43: the starter outline uses a short brief cut on a whole word", () => {
+  const long = "We believe that every photograph deserves to be printed and kept on a shelf for many many years to come. Prints last.";
+  const out = starterDraft(long);
+  const first = out.split("\n")[0];
+  assert.ok(!first.includes("Prints last"), first);
+  assert.match(first, /\b(years|many|come|shelf|for|a|on|kept|and)\.\]$/);
+  assert.equal(starterDraft("Smith wedding.").split("\n")[0], "[Open with the moment that sums up Smith wedding.]");
+});
