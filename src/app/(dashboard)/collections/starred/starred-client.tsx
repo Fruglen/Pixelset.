@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { formatDate } from "@/lib/utils";
+import { formatDate, ownerThumb } from "@/lib/utils";
 
 // GLE-203: Starred collections page
 
@@ -87,7 +87,7 @@ export default function StarredClient({
             <div key={p.id} className="group relative aspect-square bg-neutral-100 overflow-hidden">
               <Link href={`/collections/${p.collectionId}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt={p.filename} className="w-full h-full object-cover" loading="lazy" />
+                <img src={ownerThumb(p)} alt={p.filename} className="w-full h-full object-cover" loading="lazy" decoding="async" />
               </Link>
               <button
                 onClick={() => unstarPhoto(p.id)}

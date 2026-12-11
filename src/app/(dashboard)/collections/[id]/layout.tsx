@@ -33,33 +33,37 @@ export default async function CollectionLayout({
     collection.status === "PRERELEASE" ? "Pre-release" : collection.status.toLowerCase();
   const expired = collection.expiresAt && collection.expiresAt < new Date();
   // GLE-221: Pixieset header carries the cover thumbnail next to the title.
+  // Mobile fix 2026-12-10: a photo cover uses the 640px preview rendition, not
+  // the full original, for a 56px thumbnail.
   let coverThumb: string | null = collection.coverImageUrl || null;
   if (!coverThumb && collection.coverPhotoId) {
     const coverPhoto = await db.photo.findUnique({
       where: { id: collection.coverPhotoId },
-      select: { url: true },
+      select: { id: true, url: true, mediaType: true },
     });
-    coverThumb = coverPhoto?.url ?? null;
+    coverThumb = coverPhoto ? (coverPhoto.mediaType === "IMAGE" && !/\.gif$/i.test(coverPhoto.url) ? `/api/preview/${coverPhoto.id}?w=640` : coverPhoto.url) : null;
   }
 
   return (
     <div>
-      <div className="flex items-start justify-between mb-1">
-        <div>
+      {/* Mobile fix 2026-12-10: the header stacks on phones; the action
+          buttons wrap instead of squeezing the title into a sliver. */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-1">
+        <div className="min-w-0">
           <Link href="/collections" className="text-xs text-neutral-500 hover:underline">
             ‹ Collections
           </Link>
-          <div className="flex items-center gap-3 mt-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
             {coverThumb ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={coverThumb} alt="" className="h-10 w-14 object-cover rounded" />
             ) : null}
-            <h1 className="font-display text-2xl">{collection.name}</h1>
+            <h1 className="font-display text-2xl break-words">{collection.name}</h1>
             <span className="text-[11px] font-medium uppercase tracking-wide bg-neutral-100 text-neutral-600 rounded-full px-2 py-0.5 capitalize">
               {expired ? "Expired" : statusLabel}
             </span>
           </div>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-neutral-500 break-words">
             {collection._count.photos} photos · /g/{collection.slug}
             {expired ? " · expired (hidden)" : ""}
             {collection.contact && (
@@ -72,7 +76,7 @@ export default async function CollectionLayout({
             )}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2 shrink-0">
           <PublishButton
             collectionId={collection.id}
             status={collection.status}

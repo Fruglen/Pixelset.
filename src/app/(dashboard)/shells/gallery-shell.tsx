@@ -13,6 +13,7 @@ import {
   StoreIcon,
   StudioIcon,
   EditorIcon,
+  MenuIcon,
   MobileIcon,
   HelpIcon,
   SettingsIcon,
@@ -186,11 +187,33 @@ export function GalleryShell({
   const router = useRouter();
   const initial = (businessName || name || "P").charAt(0).toUpperCase();
   const storagePercent = Math.min(100, Math.round((storageUsed / storageLimit) * 100));
+  // Mobile fix 2026-12-10: below lg the sidebar is an off-canvas drawer opened
+  // from a slim top bar; before this it stayed 288px wide on phones and
+  // squeezed every page into a sliver.
+  const [navOpen, setNavOpen] = useState(false);
+  useEffect(() => setNavOpen(false), [pathname]);
 
   return (
-    <div className="min-h-screen bg-white flex">
+    <div className="min-h-screen bg-white lg:flex">
+      {/* Mobile top bar (hidden on desktop) */}
+      <div className="lg:hidden sticky top-0 z-40 h-14 border-b border-neutral-200 bg-white flex items-center gap-3 px-4">
+        <button onClick={() => setNavOpen(true)} aria-label="Open navigation" className="p-1 -ml-1 text-neutral-600">
+          <MenuIcon className="h-6 w-6" />
+        </button>
+        <ProductSwitcherGallery />
+        <div className="flex-1" />
+        <NotificationBell />
+        <div className="h-7 w-7 rounded-full bg-neutral-200 text-neutral-600 text-xs font-medium flex items-center justify-center">
+          {initial}
+        </div>
+      </div>
+      {navOpen && <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setNavOpen(false)} />}
       {/* Sidebar */}
-      <aside className="w-72 border-r border-neutral-200 bg-white flex flex-col shrink-0 sticky top-0 h-screen">
+      <aside
+        className={`${
+          navOpen ? "flex fixed" : "hidden lg:flex lg:sticky"
+        } inset-y-0 left-0 z-50 lg:z-auto w-72 max-w-[85vw] border-r border-neutral-200 bg-white flex-col shrink-0 top-0 h-screen overflow-y-auto`}
+      >
         {/* Sidebar header */}
         <div className="px-5 py-4 flex items-center gap-3">
           <ProductSwitcherGallery />
@@ -292,7 +315,7 @@ export function GalleryShell({
 
       {/* Main content */}
       <main className="flex-1 min-w-0">
-        <div className="p-8 max-w-6xl">
+        <div className="p-4 sm:p-6 lg:p-8 max-w-6xl">
           {children}
         </div>
       </main>

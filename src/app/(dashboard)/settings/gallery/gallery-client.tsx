@@ -12,11 +12,12 @@ type Initial = {
   watermarkSizes: string;
 };
 
+// Download fix 2026-12-10: names match the client-facing download tiers.
 const SIZE_NAMES: Record<string, string> = {
   high3600: "High Resolution 3600px",
-  web2048: "Web 2048px",
+  web2048: "Medium 2048px",
   web1024: "Web 1024px",
-  web640: "Web 640px",
+  web640: "Small 640px",
 };
 
 export default function GallerySettingsClient({

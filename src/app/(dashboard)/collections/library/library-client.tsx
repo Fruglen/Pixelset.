@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { formatDate } from "@/lib/utils";
+import { formatDate, ownerThumb } from "@/lib/utils";
 import { GalleryToolbar } from "../gallery-toolbar";
 import { PHOTO_SORTS, type PhotoSort } from "@/lib/gallery-prefs";
 
@@ -105,7 +105,7 @@ export default function LibraryClient({ photos, uploadHref, initialSort = "modif
           {filtered.map((p) => (
             <Link key={p.id} href={`/collections/${p.collectionId}`} className="group block aspect-square bg-neutral-100 overflow-hidden relative">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.url} alt={p.filename} className="w-full h-full object-cover" loading="lazy" />
+              <img src={ownerThumb(p)} alt={p.filename} className="w-full h-full object-cover" loading="lazy" decoding="async" />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/60 to-transparent p-2 opacity-0 group-hover:opacity-100 transition-opacity">
                 <p className="text-xs text-white truncate">{p.collectionName}</p>
               </div>
@@ -117,7 +117,7 @@ export default function LibraryClient({ photos, uploadHref, initialSort = "modif
           {filtered.map((p) => (
             <Link key={p.id} href={`/collections/${p.collectionId}`} className="flex items-center gap-4 px-3 py-2 hover:bg-neutral-50">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.url} alt="" className="h-12 w-12 object-cover bg-neutral-100" loading="lazy" />
+              <img src={ownerThumb(p)} alt="" className="h-12 w-12 object-cover bg-neutral-100" loading="lazy" decoding="async" />
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-neutral-900 truncate">{p.filename}</p>
                 <p className="text-xs text-neutral-500 truncate">{p.collectionName}</p>

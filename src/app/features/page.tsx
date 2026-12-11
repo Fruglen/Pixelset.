@@ -30,7 +30,7 @@ const BLOCKS: Block[] = [
   {
     eyebrow: "Delivery",
     title: "Downloads with the controls you actually need.",
-    body: "Offer originals, high-res 3600px, web 2048px or smaller. Protect downloads with a 4-digit PIN and a use limit, cap free downloads per client, and allow download-all as a single ZIP.",
+    body: "Offer originals, high-res 3600px, medium 2048px, web 1024px or smaller. Protect downloads with a 4-digit PIN and a use limit, cap free downloads per client, and allow download-all as a single ZIP.",
     points: ["Single photo or download-all", "PIN with use limits", "Separate switch for video downloads"],
     img: "ev-white-party",
     alt: "Guests at an all-white celebration",

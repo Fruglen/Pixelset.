@@ -329,6 +329,7 @@ export default function CampaignsClient({
                   </p>
                 ) : null}
                 {openLog === c.id ? (
+                  <div className="overflow-x-auto">
                   <table className="w-full text-sm mt-3" data-testid="campaign-send-log">
                     <thead>
                       <tr className="text-left text-xs text-neutral-500">
@@ -349,6 +350,7 @@ export default function CampaignsClient({
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 ) : null}
               </div>
             );

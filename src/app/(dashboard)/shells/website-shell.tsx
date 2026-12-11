@@ -12,6 +12,7 @@ import {
   StoreIcon,
   StudioIcon,
   EditorIcon,
+  MenuIcon,
   MobileIcon,
   HelpIcon,
   SettingsIcon,
@@ -135,6 +136,10 @@ export function WebsiteShell({
 }) {
   const pathname = usePathname();
   const initial = (businessName || name || "P").charAt(0).toUpperCase();
+  // Mobile fix 2026-12-10: the builder sidebar becomes an off-canvas drawer
+  // below lg (same pattern as the Client Gallery shell).
+  const [navOpen, setNavOpen] = useState(false);
+  useEffect(() => setNavOpen(false), [pathname]);
 
   // If no website, show entry/template gallery (no builder sidebar)
   if (!hasWebsite) {
@@ -162,9 +167,14 @@ export function WebsiteShell({
 
   // Builder chrome: sidebar + canvas
   return (
-    <div className="min-h-screen bg-neutral-50 flex">
+    <div className="min-h-screen bg-neutral-50 lg:flex">
+      {navOpen && <div className="fixed inset-0 z-40 bg-black/30 lg:hidden" onClick={() => setNavOpen(false)} />}
       {/* Builder sidebar */}
-      <aside className="w-64 border-r border-neutral-200 bg-white flex flex-col shrink-0 sticky top-0 h-screen">
+      <aside
+        className={`${
+          navOpen ? "flex fixed" : "hidden lg:flex lg:sticky"
+        } inset-y-0 left-0 z-50 lg:z-auto w-64 max-w-[85vw] border-r border-neutral-200 bg-white flex-col shrink-0 top-0 h-screen overflow-y-auto`}
+      >
         {/* Sidebar header */}
         <div className="px-4 py-4 flex items-center gap-3 border-b border-neutral-100">
           <ProductSwitcherWebsite />
@@ -229,7 +239,10 @@ export function WebsiteShell({
       {/* Main area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top bar with Publish button */}
-        <header className="h-14 border-b border-neutral-200 bg-white flex items-center px-6 gap-4 sticky top-0 z-10">
+        <header className="h-14 border-b border-neutral-200 bg-white flex items-center px-4 lg:px-6 gap-3 lg:gap-4 sticky top-0 z-10">
+          <button onClick={() => setNavOpen(true)} aria-label="Open navigation" className="lg:hidden p-1 -ml-1 text-neutral-600">
+            <MenuIcon className="h-6 w-6" />
+          </button>
           <div className="flex-1">
             <span className={`text-sm ${published ? "text-emerald-600" : "text-amber-600"}`}>
               {published ? "Published" : "Offline"}
@@ -251,7 +264,7 @@ export function WebsiteShell({
         </header>
 
         {/* Content */}
-        <main className="flex-1 p-6">
+        <main className="flex-1 p-4 sm:p-6">
           {children}
         </main>
       </div>

@@ -424,7 +424,9 @@ function CollectionRow({ collection: c, now }: { collection: CollectionItem; now
         <p className="font-medium text-neutral-900 truncate">{c.name}</p>
         <p className="text-xs text-neutral-500">{dateLine(c)}</p>
       </Link>
-      <span className={`text-sm w-36 shrink-0 ${STATUS_STYLES[c.status] ?? ""}`}>{statusLabel(c, now)}</span>
+      {/* Mobile fix 2026-12-10: the fixed 144px status column left ~60px for
+          the collection name on a 390px phone (name truncated to a sliver). */}
+      <span className={`text-xs sm:text-sm shrink-0 sm:w-36 ${STATUS_STYLES[c.status] ?? ""}`}>{statusLabel(c, now)}</span>
       <div className="w-72 shrink-0 hidden md:block">
         <CountsRow c={c} />
       </div>

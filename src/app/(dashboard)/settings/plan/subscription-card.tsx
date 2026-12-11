@@ -196,7 +196,7 @@ export function SubscriptionCard({
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             {rows.map((r) => (
               <div key={r.key}>
                 <label className="label">{r.name}</label>

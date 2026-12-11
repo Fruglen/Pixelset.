@@ -165,7 +165,9 @@ model Collection {
   pinUseCount     Int     @default(0)
   freeDownloadCap Int?
   // csv subset of: original,high3600,web2048,web1024,web640
-  downloadSizes   String  @default("original,high3600,web2048")
+  // Download fix 2026-12-10: new collections offer four tiers by default —
+  // Original / High (3600) / Medium (2048) / Web (1024).
+  downloadSizes   String  @default("original,high3600,web2048,web1024")
   allowSingle     Boolean @default(true)
   allowZip        Boolean @default(true)
   // Phase 5A — separate master switch for video downloads
