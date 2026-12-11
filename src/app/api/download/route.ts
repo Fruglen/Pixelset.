@@ -38,6 +38,9 @@ export async function GET(req: NextRequest) {
   const emailDelivery = sp.get("email") === "1";
   // GLE-175: film download variant — "" (original) or "mobile" (720p MP4)
   const variant = sp.get("variant") === "mobile" ? "mobile" : "";
+  // Download fix 2026-12-10: output format for resized image downloads.
+  const fmtParam = sp.get("fmt") || "jpg";
+  const fmt: "jpg" | "png" | "webp" = fmtParam === "png" ? "png" : fmtParam === "webp" ? "webp" : "jpg";
 
   const collection = await db.collection.findUnique({
     where: { slug },
@@ -155,6 +158,7 @@ export async function GET(req: NextRequest) {
     px,
     watermark: !isOwner && !pinUnlocked && wmSizes.includes(sizeId) ? watermarkFromUser(collection.user) : null,
     collectionWatermark: collection.watermark,
+    format: fmt,
   };
 
   async function chargePin() {

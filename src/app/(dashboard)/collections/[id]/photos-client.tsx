@@ -108,9 +108,13 @@ function Thumb({ p }: { p: PhotoItem }) {
       </div>
     );
   }
+  // Mobile fix 2026-12-10: grid thumbnails load the 640px preview rendition,
+  // never the full original (originals are 10-50 MB and made the page crawl,
+  // worst on phones). External references and GIFs keep their direct URL.
+  const thumbSrc = p.isExternal || /\.gif$/i.test(p.url) ? p.url : `/api/preview/${p.id}?w=640`;
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={p.url} alt={p.filename} className="w-full h-full object-cover" loading="lazy" />
+    <img src={thumbSrc} alt={p.filename} className="w-full h-full object-cover" loading="lazy" decoding="async" />
   );
 }
 
@@ -973,7 +977,9 @@ export default function PhotosClient({
           {...dragProps(set.id)}
           className={`mb-8 rounded-lg ${dragSet === set.id && set.id !== targetSet ? "ring-2 ring-neutral-900 ring-offset-4" : ""}`}
         >
-          <div className="flex items-center gap-3 mb-3">
+          {/* Mobile fix 2026-12-10: the set header wraps; the action links sit
+              on their own line on phones instead of scattering off-screen. */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mb-3">
             {editingSet === set.id ? (
               <input
                 className="input !w-64"
@@ -1024,7 +1030,7 @@ export default function PhotosClient({
                 </button>
               </>
             )}
-            <div className="ml-auto flex gap-2">
+            <div className="sm:ml-auto flex flex-wrap gap-2">
               <button
                 className="text-xs text-neutral-500 hover:text-neutral-900 underline"
                 onClick={() => {
@@ -1052,7 +1058,9 @@ export default function PhotosClient({
               No photos in this set yet. Drop files here to upload them into {set.name}.
             </div>
           ) : (
-            <div className="grid grid-cols-5 gap-3">
+            // Mobile fix 2026-12-10: 2 columns on phones up to 5 on desktop —
+            // the fixed 5-column grid rendered photos as tiny slivers.
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
               {set.photos.filter((p) => !starredOnly || p.starred).map((p) => (
                 <div key={p.id} className="group relative card overflow-hidden">
                   <div className="aspect-square bg-neutral-100">
@@ -1105,7 +1113,7 @@ export default function PhotosClient({
                       </span>
                     )}
                   </div>
-                  <div className="absolute inset-x-0 bottom-7 hidden group-hover:flex justify-center gap-1 bg-black/60 py-1">
+                  <div className="photo-actions absolute inset-x-0 bottom-7 hidden group-hover:flex flex-wrap justify-center gap-1 bg-black/60 py-1">
                     <button
                       className="text-[10px] text-white hover:underline"
                       onClick={() => setCover(p.id)}

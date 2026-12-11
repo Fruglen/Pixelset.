@@ -1,5 +1,6 @@
 "use client";
 
+import { ownerThumb } from "@/lib/utils";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -270,7 +271,7 @@ function PhotosTab({ app, photos }: { app: AppInfo; photos: Photo[] }) {
           {sorted.map((p) => (
             <div key={p.id} className="aspect-square bg-neutral-100 rounded overflow-hidden" title={p.filename}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.url} alt={p.filename} loading="lazy" className="w-full h-full object-cover" />
+              <img src={ownerThumb(p)} alt={p.filename} loading="lazy" decoding="async" className="w-full h-full object-cover" />
             </div>
           ))}
         </div>
@@ -492,14 +493,14 @@ function PhonePreview({ app, photos, brandName, design, accent }: { app: AppInfo
             <div className="columns-2 gap-1 px-1 pb-14">
               {grid.map((p, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={p.id} src={p.url} alt="" className={`w-full mb-1 object-cover ${i % 3 === 0 ? "aspect-[3/4]" : "aspect-square"}`} />
+                <img key={p.id} src={ownerThumb(p)} alt="" className={`w-full mb-1 object-cover ${i % 3 === 0 ? "aspect-[3/4]" : "aspect-square"}`} />
               ))}
             </div>
           ) : (
             <div className="space-y-1 px-1 pb-14">
               {grid.map((p) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={p.id} src={p.url} alt="" className="w-full aspect-[3/2] object-cover" />
+                <img key={p.id} src={ownerThumb(p)} alt="" className="w-full aspect-[3/2] object-cover" />
               ))}
             </div>
           )}

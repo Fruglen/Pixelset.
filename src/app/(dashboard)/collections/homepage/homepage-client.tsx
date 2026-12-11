@@ -88,10 +88,14 @@ export default function HomepageClient({ initial, logoUrl, collections }: { init
   const liveUrl = initial.enabled && initial.slug ? `/gh/${initial.slug}` : "";
 
   return (
-    <div className="-m-8 flex flex-col h-screen min-h-[640px]">
-      <div className="flex items-center justify-between gap-4 px-6 py-3 border-b border-neutral-200 bg-white">
+    // Mobile fix 2026-12-10: the negative margin matches the shell padding at
+    // each breakpoint (p-4 / p-6 / p-8); a fixed -m-8 overflowed the viewport
+    // on phones. The panel + preview stack below lg and the page scrolls
+    // normally there instead of being pinned to one screen height.
+    <div className="-m-4 sm:-m-6 lg:-m-8 flex flex-col lg:h-screen min-h-[640px]">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-neutral-200 bg-white">
         <h1 className="text-lg font-semibold text-neutral-900">Homepage</h1>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {msg && <span className={`text-sm ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</span>}
           {liveUrl ? (
             <a href={liveUrl} target="_blank" rel="noreferrer" className="btn-secondary">
@@ -114,8 +118,8 @@ export default function HomepageClient({ initial, logoUrl, collections }: { init
         </div>
       </div>
 
-      <div className="flex flex-1 min-h-0">
-        <aside className="w-80 shrink-0 border-r border-neutral-200 bg-white overflow-y-auto">
+      <div className="flex flex-col lg:flex-row flex-1 min-h-0">
+        <aside className="w-full lg:w-80 shrink-0 border-b lg:border-b-0 lg:border-r border-neutral-200 bg-white lg:overflow-y-auto">
           <Panel id="cover" title="Cover" open={open === "cover"} onToggle={toggle}>
             <div className="flex items-center justify-between">
               <span className="text-sm text-neutral-900">Homepage enabled</span>
@@ -185,7 +189,7 @@ export default function HomepageClient({ initial, logoUrl, collections }: { init
           </Panel>
         </aside>
 
-        <div className="flex-1 min-w-0 bg-neutral-100 overflow-y-auto p-6">
+        <div className="flex-1 min-w-0 bg-neutral-100 lg:overflow-y-auto p-3 sm:p-6">
           <div className="max-w-5xl mx-auto shadow-sm border border-neutral-200">
             <GalleryHomeView
               interactive={false}

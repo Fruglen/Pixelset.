@@ -1,8 +1,9 @@
-import { readFile, mkdir, writeFile, stat } from "fs/promises";
+import { readFile, mkdir, rename, writeFile, stat } from "fs/promises";
 import path from "path";
 import { createHash } from "crypto";
 import { safeFetchBytes } from "./safe-fetch";
 import { isStoredUrl, readStoredBytes } from "./storage";
+import { withRenderSlot } from "./render-slots";
 
 // Phase 5B: server-side watermarking.
 //
@@ -157,17 +158,39 @@ export async function watermarkedPreview(
     await stat(file);
     return await readFile(file);
   } catch {}
-  const src = await loadPhotoBytes(photo.url, photo.isExternal);
-  if (!src) return null;
+  // Mobile fix 2026-12-10: identical in-flight requests share one job, the
+  // sharp work runs in a limited render slot (see render-slots.ts), and the
+  // cache file is written atomically so a concurrent reader never gets a
+  // half-written JPEG.
+  const running = wmInflight.get(file);
+  if (running) return running;
+  const job = withRenderSlot(async (): Promise<Buffer | null> => {
+    try {
+      await stat(file);
+      return await readFile(file);
+    } catch {}
+    const src = await loadPhotoBytes(photo.url, photo.isExternal);
+    if (!src) return null;
+    try {
+      const out = await applyWatermark(src, s, width, quality);
+      await mkdir(dir, { recursive: true });
+      const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+      await writeFile(tmp, out);
+      await rename(tmp, file);
+      return out;
+    } catch {
+      return null;
+    }
+  });
+  wmInflight.set(file, job);
   try {
-    const out = await applyWatermark(src, s, width, quality);
-    await mkdir(dir, { recursive: true });
-    await writeFile(file, out);
-    return out;
-  } catch {
-    return null;
+    return await job;
+  } finally {
+    wmInflight.delete(file);
   }
 }
+
+const wmInflight = new Map<string, Promise<Buffer | null>>();
 
 /** Effective watermark state for a photo in a collection. */
 export function photoWatermarked(collectionWatermark: boolean, photoMode: string): boolean {

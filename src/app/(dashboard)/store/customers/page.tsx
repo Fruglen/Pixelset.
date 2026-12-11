@@ -126,7 +126,7 @@ export default async function StoreCustomersPage({ searchParams }: { searchParam
           </p>
         </div>
       ) : (
-        <div className="bg-white border border-neutral-200 rounded-xl overflow-hidden">
+        <div className="bg-white border border-neutral-200 rounded-xl overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="border-b border-neutral-100 bg-neutral-50">

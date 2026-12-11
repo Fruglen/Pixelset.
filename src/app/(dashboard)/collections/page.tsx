@@ -53,7 +53,15 @@ export default async function CollectionsPage() {
     commentCount: c._count.comments,
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),
-    cover: c.photos[0]?.url ?? "",
+    // Mobile fix 2026-12-10: card covers load the 1024px preview rendition,
+    // not the full original (originals made this page crawl on phones).
+    cover: c.photos[0]
+      ? c.photos[0].mediaType === "IMAGE" && !c.photos[0].isExternal && !/\.gif$/i.test(c.photos[0].url)
+        ? `/api/preview/${c.photos[0].id}?w=1024`
+        : c.photos[0].mediaType !== "IMAGE" && c.photos[0].posterUrl
+          ? c.photos[0].posterUrl
+          : c.photos[0].url
+      : "",
   }));
 
   return (

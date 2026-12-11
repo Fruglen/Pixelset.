@@ -285,7 +285,7 @@ export function PagesList({ pages, siteSlug, landings }: { pages: PageRow[]; sit
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <p className="text-sm text-neutral-500">
           Your site&apos;s pages. Hidden pages stay reachable by link but leave the navigation.
         </p>
@@ -303,7 +303,7 @@ export function PagesList({ pages, siteSlug, landings }: { pages: PageRow[]; sit
             <button className="btn-secondary" onClick={() => setAdding(false)}>Cancel</button>
           </div>
         ) : (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button className="btn-secondary" onClick={() => setImportOpen((o) => !o)}>Import shared page</button>
             <button className="btn-secondary" onClick={() => setLandingOpen((o) => !o)}>+ Landing page</button>
             <button className="btn-primary" onClick={() => setAdding(true)}>+ Custom page</button>

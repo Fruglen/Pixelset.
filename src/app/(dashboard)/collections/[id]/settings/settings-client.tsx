@@ -1,5 +1,6 @@
 "use client";
 
+import { ownerThumb } from "@/lib/utils";
 import { GALLERY_LANGUAGES } from "@/lib/gallery-i18n";
 
 import { useEffect, useState } from "react";
@@ -311,9 +312,9 @@ export default function SettingsClient({
   ];
 
   return (
-    <div className="flex gap-8 pb-24">
-      <nav className="w-48 shrink-0">
-        <ul className="space-y-0.5 sticky top-4">
+    <div className="flex flex-col md:flex-row gap-6 md:gap-8 pb-28">
+      <nav className="md:w-48 shrink-0">
+        <ul className="flex flex-wrap gap-1 md:block md:space-y-0.5 md:sticky md:top-4">
           {views.map((v) => (
             <li key={v.id}>
               <button
@@ -334,7 +335,7 @@ export default function SettingsClient({
       {/* General */}
       {view === "general" && (
       <Section title="General">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <label className="label">Collection name</label>
             <input className="input" value={c.name} onChange={(e) => set("name", e.target.value)} />
@@ -362,7 +363,7 @@ export default function SettingsClient({
       {/* Status */}
       {view === "general" && (
       <Section title="Status">
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {COLLECTION_STATUSES.map((s) => (
             <button
               key={s.id}
@@ -383,7 +384,7 @@ export default function SettingsClient({
       {view === "design" && (
       <Section title="Design">
         <p className="label">Cover style</p>
-        <div className="grid grid-cols-4 gap-2 mb-5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5">
           {COVER_STYLES.map((s) => (
             <button
               key={s.id}
@@ -414,7 +415,7 @@ export default function SettingsClient({
               >
                 {p.mediaType === "IMAGE" ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.url} alt="" className="h-16 w-16 object-cover" />
+                  <img src={ownerThumb(p)} alt="" className="h-16 w-16 object-cover" loading="lazy" decoding="async" />
                 ) : p.posterUrl ? (
                   <span className="relative block h-16 w-16">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -470,7 +471,7 @@ export default function SettingsClient({
           {c.coverImageUrl && <p className="text-xs text-neutral-400 mt-1">The uploaded image overrides the cover photo chosen above.</p>}
         </div>
 
-        <div className="grid grid-cols-2 gap-4 mb-5">
+        <div className="grid sm:grid-cols-2 gap-4 mb-5">
           <div>
             <label className="label">Video cover (YouTube/Vimeo URL, overrides photo)</label>
             <input
@@ -508,7 +509,7 @@ export default function SettingsClient({
         </div>
 
         <p className="label">Typography</p>
-        <div className="grid grid-cols-3 gap-2 mb-5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-5">
           {FONT_PAIRINGS.map((f) => (
             <button
               key={f.id}
@@ -526,7 +527,7 @@ export default function SettingsClient({
         </div>
 
         <p className="label">Color palette</p>
-        <div className="grid grid-cols-3 gap-2 mb-5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-5">
           {PALETTES.map((p) => (
             <button
               key={p.id}
@@ -542,7 +543,7 @@ export default function SettingsClient({
           ))}
         </div>
 
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className="label">Grid style</label>
             <select className="input" value={c.gridStyle} onChange={(e) => set("gridStyle", e.target.value)}>
@@ -839,7 +840,7 @@ export default function SettingsClient({
 
       {view === "general" && (
       <Section title="Auto Expiry">
-        <div className="grid grid-cols-2 gap-4 items-end">
+        <div className="grid sm:grid-cols-2 gap-4 items-end">
           <div>
             <label className="label">Expiry date (hides at 11:59 pm, {timezone.replace(/_/g, " ")})</label>
             <input
@@ -897,7 +898,7 @@ export default function SettingsClient({
       {/* Store + Slideshow (Phase 4) */}
       {view === "store" && (
       <Section title="Store & Slideshow">
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <label className="label">Price sheet (enables the gallery storefront)</label>
             <select
@@ -976,8 +977,11 @@ export default function SettingsClient({
       </Section>
       )}
 
-      {/* Sticky save bar */}
-      <div className="fixed bottom-0 left-60 right-0 bg-white border-t border-neutral-200 px-8 py-3 flex items-center gap-3 z-30">
+      {/* Sticky save bar. Mobile fix 2026-12-10: starts at the viewport edge
+          below lg (the sidebar is a drawer there) and matches the w-72
+          sidebar on desktop; the old left-60 was wrong on every screen and
+          pushed Delete Collection off-screen on tablets. */}
+      <div className="fixed bottom-0 left-0 lg:left-72 right-0 bg-white border-t border-neutral-200 px-4 sm:px-8 py-3 flex flex-wrap items-center gap-3 z-30">
         <button className="btn-primary" onClick={save} disabled={saving}>
           {saving ? "Saving…" : "Save Settings"}
         </button>

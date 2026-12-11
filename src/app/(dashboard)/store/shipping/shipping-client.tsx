@@ -162,7 +162,7 @@ export default function ShippingClient({ methods, currency, hasLab }: { methods:
                 ))}
               </select>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="label">Rate</label>
                 <input className="input" inputMode="decimal" value={draft.base} onChange={(e) => setDraft({ ...draft, base: e.target.value })} placeholder="9.00" required />

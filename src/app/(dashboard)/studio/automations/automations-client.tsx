@@ -318,6 +318,7 @@ export default function AutomationsClient({
                   {a.runs.length === 0 ? (
                     <p className="text-xs text-neutral-400">No runs yet, the conditions haven&rsquo;t matched anything.</p>
                   ) : (
+                    <div className="overflow-x-auto">
                     <table className="w-full text-xs">
                       <thead>
                         <tr className="text-left text-neutral-400 uppercase tracking-wide">
@@ -340,6 +341,7 @@ export default function AutomationsClient({
                         ))}
                       </tbody>
                     </table>
+                    </div>
                   )}
                 </div>
               )}

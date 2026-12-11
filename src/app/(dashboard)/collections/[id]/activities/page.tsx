@@ -117,9 +117,10 @@ export default async function ActivitiesTab({
   const empty = isOrders ? orders.length === 0 : activities.length === 0 && lists.length === 0 && registrations.length === 0;
 
   return (
-    <div className="flex gap-8">
-      <nav className="w-48 shrink-0">
-        <ul className="space-y-0.5">
+    // Mobile fix 2026-12-10: the view nav stacks above the list on phones.
+    <div className="flex flex-col md:flex-row gap-6 md:gap-8">
+      <nav className="md:w-48 shrink-0">
+        <ul className="flex flex-wrap gap-1 md:block md:space-y-0.5">
           {VIEWS.map((v) => (
             <li key={v.id}>
               <Link
@@ -134,7 +135,7 @@ export default async function ActivitiesTab({
       </nav>
 
       <div className="flex-1 min-w-0 max-w-3xl">
-        <div className="flex items-center justify-between mb-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
           <h2 className="text-lg font-semibold text-neutral-900">{active.label}</h2>
           {active.id === "download" ? (
             <div className="flex gap-2">

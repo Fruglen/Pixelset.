@@ -643,6 +643,11 @@ One album, three frames. That's it. The gallery stays online for a year — but 
   }
   const weddingTemplateId = contractTemplates.wedding;
   const portraitTemplateId = contractTemplates.portrait;
+  // The signed demo contracts below need the template's id AND body.
+  const weddingTemplate = {
+    id: weddingTemplateId,
+    body: STARTER_CONTRACT_TEMPLATES.find((s) => s.id === "wedding")!.body,
+  };
 
   // GLE-193: Seed gallery email templates (invite starters)
   await db.galleryEmailTemplate.createMany({
