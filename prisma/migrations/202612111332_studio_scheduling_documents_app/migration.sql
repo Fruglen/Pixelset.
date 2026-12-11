@@ -1,58 +1,58 @@
 -- AlterTable
-ALTER TABLE "Booking" ADD COLUMN     "offerExpiresAt" TIMESTAMP(3),
-ADD COLUMN     "offeredAt" TIMESTAMP(3),
-ADD COLUMN     "zoomMeetingId" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "Booking" ADD COLUMN IF NOT EXISTS     "offerExpiresAt" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS     "offeredAt" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS     "zoomMeetingId" TEXT NOT NULL DEFAULT '';
 
 -- AlterTable
-ALTER TABLE "Contact" ADD COLUMN     "marketingOptIn" BOOLEAN NOT NULL DEFAULT false,
-ADD COLUMN     "marketingOptInAt" TIMESTAMP(3);
+ALTER TABLE "Contact" ADD COLUMN IF NOT EXISTS     "marketingOptIn" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS     "marketingOptInAt" TIMESTAMP(3);
 
 -- AlterTable
-ALTER TABLE "Contract" ADD COLUMN     "businessSignatureImage" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "businessSignedAt" TIMESTAMP(3),
-ADD COLUMN     "businessSignerName" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "fieldValues" TEXT NOT NULL DEFAULT '{}',
-ADD COLUMN     "fieldsJson" TEXT NOT NULL DEFAULT '[]',
-ADD COLUMN     "requireBusinessSignature" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "Contract" ADD COLUMN IF NOT EXISTS     "businessSignatureImage" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "businessSignedAt" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS     "businessSignerName" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "fieldValues" TEXT NOT NULL DEFAULT '{}',
+ADD COLUMN IF NOT EXISTS     "fieldsJson" TEXT NOT NULL DEFAULT '[]',
+ADD COLUMN IF NOT EXISTS     "requireBusinessSignature" BOOLEAN NOT NULL DEFAULT false;
 
 -- AlterTable
-ALTER TABLE "ContractTemplate" ADD COLUMN     "fieldsJson" TEXT NOT NULL DEFAULT '[]',
-ADD COLUMN     "requireBusinessSignature" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "ContractTemplate" ADD COLUMN IF NOT EXISTS     "fieldsJson" TEXT NOT NULL DEFAULT '[]',
+ADD COLUMN IF NOT EXISTS     "requireBusinessSignature" BOOLEAN NOT NULL DEFAULT false;
 
 -- AlterTable
-ALTER TABLE "MobileApp" ADD COLUMN     "customDomain" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "fontStyle" TEXT NOT NULL DEFAULT 'CLASSIC',
-ADD COLUMN     "layout" TEXT NOT NULL DEFAULT 'GRID',
-ADD COLUMN     "photoIdsJson" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "showBranding" BOOLEAN NOT NULL DEFAULT true,
-ADD COLUMN     "socialJson" TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE "MobileApp" ADD COLUMN IF NOT EXISTS     "customDomain" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "fontStyle" TEXT NOT NULL DEFAULT 'CLASSIC',
+ADD COLUMN IF NOT EXISTS     "layout" TEXT NOT NULL DEFAULT 'GRID',
+ADD COLUMN IF NOT EXISTS     "photoIdsJson" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "showBranding" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN IF NOT EXISTS     "socialJson" TEXT NOT NULL DEFAULT '{}';
 
 -- AlterTable
-ALTER TABLE "Project" ADD COLUMN     "archivedAt" TIMESTAMP(3),
-ADD COLUMN     "typeId" TEXT;
+ALTER TABLE "Project" ADD COLUMN IF NOT EXISTS     "archivedAt" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS     "typeId" TEXT;
 
 -- AlterTable
-ALTER TABLE "Quote" ADD COLUMN     "cancelReason" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "cancelledAt" TIMESTAMP(3),
-ADD COLUMN     "quantities" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "Quote" ADD COLUMN IF NOT EXISTS     "cancelReason" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "cancelledAt" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS     "quantities" TEXT NOT NULL DEFAULT '';
 
 -- AlterTable
-ALTER TABLE "SessionType" ADD COLUMN     "scheduleId" TEXT,
-ADD COLUMN     "waitlistAutoOffer" BOOLEAN NOT NULL DEFAULT true,
-ADD COLUMN     "waitlistCap" INTEGER NOT NULL DEFAULT 0,
-ADD COLUMN     "waitlistHoldHours" INTEGER NOT NULL DEFAULT 24;
+ALTER TABLE "SessionType" ADD COLUMN IF NOT EXISTS     "scheduleId" TEXT,
+ADD COLUMN IF NOT EXISTS     "waitlistAutoOffer" BOOLEAN NOT NULL DEFAULT true,
+ADD COLUMN IF NOT EXISTS     "waitlistCap" INTEGER NOT NULL DEFAULT 0,
+ADD COLUMN IF NOT EXISTS     "waitlistHoldHours" INTEGER NOT NULL DEFAULT 24;
 
 -- AlterTable
-ALTER TABLE "StudioProfile" ADD COLUMN     "acceptAvailabilityRequests" BOOLEAN NOT NULL DEFAULT false,
-ADD COLUMN     "calendarFeedToken" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "customVariablesJson" TEXT NOT NULL DEFAULT '[]',
-ADD COLUMN     "googleMeetLinks" BOOLEAN NOT NULL DEFAULT false,
-ADD COLUMN     "marketingOptInText" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "zoomEmail" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "zoomRefreshToken" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "StudioProfile" ADD COLUMN IF NOT EXISTS     "acceptAvailabilityRequests" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS     "calendarFeedToken" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "customVariablesJson" TEXT NOT NULL DEFAULT '[]',
+ADD COLUMN IF NOT EXISTS     "googleMeetLinks" BOOLEAN NOT NULL DEFAULT false,
+ADD COLUMN IF NOT EXISTS     "marketingOptInText" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "zoomEmail" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "zoomRefreshToken" TEXT NOT NULL DEFAULT '';
 
 -- CreateTable
-CREATE TABLE "AvailabilitySchedule" (
+CREATE TABLE IF NOT EXISTS "AvailabilitySchedule" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -65,7 +65,7 @@ CREATE TABLE "AvailabilitySchedule" (
 );
 
 -- CreateTable
-CREATE TABLE "StudioBlockOff" (
+CREATE TABLE IF NOT EXISTS "StudioBlockOff" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "label" TEXT NOT NULL DEFAULT '',
@@ -77,7 +77,7 @@ CREATE TABLE "StudioBlockOff" (
 );
 
 -- CreateTable
-CREATE TABLE "AvailabilityRequest" (
+CREATE TABLE IF NOT EXISTS "AvailabilityRequest" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "sessionTypeId" TEXT,
@@ -96,7 +96,7 @@ CREATE TABLE "AvailabilityRequest" (
 );
 
 -- CreateTable
-CREATE TABLE "StudioEmailTemplate" (
+CREATE TABLE IF NOT EXISTS "StudioEmailTemplate" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -110,7 +110,7 @@ CREATE TABLE "StudioEmailTemplate" (
 );
 
 -- CreateTable
-CREATE TABLE "ProjectStage" (
+CREATE TABLE IF NOT EXISTS "ProjectStage" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "key" TEXT NOT NULL,
@@ -123,7 +123,7 @@ CREATE TABLE "ProjectStage" (
 );
 
 -- CreateTable
-CREATE TABLE "ProjectType" (
+CREATE TABLE IF NOT EXISTS "ProjectType" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -135,7 +135,7 @@ CREATE TABLE "ProjectType" (
 );
 
 -- CreateTable
-CREATE TABLE "QuestionnaireLink" (
+CREATE TABLE IF NOT EXISTS "QuestionnaireLink" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "questionnaireId" TEXT NOT NULL,
@@ -149,35 +149,43 @@ CREATE TABLE "QuestionnaireLink" (
 );
 
 -- CreateIndex
-CREATE INDEX "AvailabilitySchedule_userId_idx" ON "AvailabilitySchedule"("userId");
+CREATE INDEX IF NOT EXISTS "AvailabilitySchedule_userId_idx" ON "AvailabilitySchedule"("userId");
 
 -- CreateIndex
-CREATE INDEX "StudioBlockOff_userId_idx" ON "StudioBlockOff"("userId");
+CREATE INDEX IF NOT EXISTS "StudioBlockOff_userId_idx" ON "StudioBlockOff"("userId");
 
 -- CreateIndex
-CREATE INDEX "AvailabilityRequest_userId_idx" ON "AvailabilityRequest"("userId");
+CREATE INDEX IF NOT EXISTS "AvailabilityRequest_userId_idx" ON "AvailabilityRequest"("userId");
 
 -- CreateIndex
-CREATE INDEX "StudioEmailTemplate_userId_idx" ON "StudioEmailTemplate"("userId");
+CREATE INDEX IF NOT EXISTS "StudioEmailTemplate_userId_idx" ON "StudioEmailTemplate"("userId");
 
 -- CreateIndex
-CREATE INDEX "ProjectStage_userId_idx" ON "ProjectStage"("userId");
+CREATE INDEX IF NOT EXISTS "ProjectStage_userId_idx" ON "ProjectStage"("userId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "ProjectStage_userId_key_key" ON "ProjectStage"("userId", "key");
+CREATE UNIQUE INDEX IF NOT EXISTS "ProjectStage_userId_key_key" ON "ProjectStage"("userId", "key");
 
 -- CreateIndex
-CREATE INDEX "ProjectType_userId_idx" ON "ProjectType"("userId");
+CREATE INDEX IF NOT EXISTS "ProjectType_userId_idx" ON "ProjectType"("userId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "QuestionnaireLink_token_key" ON "QuestionnaireLink"("token");
+CREATE UNIQUE INDEX IF NOT EXISTS "QuestionnaireLink_token_key" ON "QuestionnaireLink"("token");
 
 -- CreateIndex
-CREATE INDEX "QuestionnaireLink_userId_idx" ON "QuestionnaireLink"("userId");
+CREATE INDEX IF NOT EXISTS "QuestionnaireLink_userId_idx" ON "QuestionnaireLink"("userId");
 
 -- AddForeignKey
-ALTER TABLE "SessionType" ADD CONSTRAINT "SessionType_scheduleId_fkey" FOREIGN KEY ("scheduleId") REFERENCES "AvailabilitySchedule"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'SessionType_scheduleId_fkey') THEN
+    ALTER TABLE "SessionType" ADD CONSTRAINT "SessionType_scheduleId_fkey" FOREIGN KEY ("scheduleId") REFERENCES "AvailabilitySchedule"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "Project" ADD CONSTRAINT "Project_typeId_fkey" FOREIGN KEY ("typeId") REFERENCES "ProjectType"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'Project_typeId_fkey') THEN
+    ALTER TABLE "Project" ADD CONSTRAINT "Project_typeId_fkey" FOREIGN KEY ("typeId") REFERENCES "ProjectType"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+  END IF;
+END $$;
 

@@ -1,3 +1,3 @@
 -- AlterTable
-ALTER TABLE "Photo" ADD COLUMN     "renditions" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "Photo" ADD COLUMN IF NOT EXISTS     "renditions" TEXT NOT NULL DEFAULT '';
 

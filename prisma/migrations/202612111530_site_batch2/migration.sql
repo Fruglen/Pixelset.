@@ -1,22 +1,22 @@
 -- AlterTable
-ALTER TABLE "BlogPost" ADD COLUMN     "category" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "tags" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "BlogPost" ADD COLUMN IF NOT EXISTS     "category" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "tags" TEXT NOT NULL DEFAULT '';
 
 -- AlterTable
-ALTER TABLE "SiteMessage" ADD COLUMN     "fields" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "optIn" BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE "SiteMessage" ADD COLUMN IF NOT EXISTS     "fields" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "optIn" BOOLEAN NOT NULL DEFAULT false;
 
 -- AlterTable
-ALTER TABLE "SitePage" ADD COLUMN     "deletedAt" TIMESTAMP(3),
-ADD COLUMN     "options" TEXT NOT NULL DEFAULT '{}',
-ADD COLUMN     "parentId" TEXT NOT NULL DEFAULT '';
+ALTER TABLE "SitePage" ADD COLUMN IF NOT EXISTS     "deletedAt" TIMESTAMP(3),
+ADD COLUMN IF NOT EXISTS     "options" TEXT NOT NULL DEFAULT '{}',
+ADD COLUMN IF NOT EXISTS     "parentId" TEXT NOT NULL DEFAULT '';
 
 -- AlterTable
-ALTER TABLE "Website" ADD COLUMN     "activeDraftId" TEXT NOT NULL DEFAULT '',
-ADD COLUMN     "siteOptions" TEXT NOT NULL DEFAULT '{}';
+ALTER TABLE "Website" ADD COLUMN IF NOT EXISTS     "activeDraftId" TEXT NOT NULL DEFAULT '',
+ADD COLUMN IF NOT EXISTS     "siteOptions" TEXT NOT NULL DEFAULT '{}';
 
 -- CreateTable
-CREATE TABLE "SiteTrashItem" (
+CREATE TABLE IF NOT EXISTS "SiteTrashItem" (
     "id" TEXT NOT NULL,
     "websiteId" TEXT NOT NULL,
     "kind" TEXT NOT NULL DEFAULT 'BLOCK',
@@ -29,7 +29,7 @@ CREATE TABLE "SiteTrashItem" (
 );
 
 -- CreateTable
-CREATE TABLE "SiteDraft" (
+CREATE TABLE IF NOT EXISTS "SiteDraft" (
     "id" TEXT NOT NULL,
     "websiteId" TEXT NOT NULL,
     "name" TEXT NOT NULL,
@@ -41,7 +41,7 @@ CREATE TABLE "SiteDraft" (
 );
 
 -- CreateTable
-CREATE TABLE "SitePageView" (
+CREATE TABLE IF NOT EXISTS "SitePageView" (
     "id" TEXT NOT NULL,
     "websiteId" TEXT NOT NULL,
     "day" TEXT NOT NULL,
@@ -55,7 +55,7 @@ CREATE TABLE "SitePageView" (
 );
 
 -- CreateTable
-CREATE TABLE "BioLinkPage" (
+CREATE TABLE IF NOT EXISTS "BioLinkPage" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "slug" TEXT NOT NULL,
@@ -75,26 +75,38 @@ CREATE TABLE "BioLinkPage" (
 );
 
 -- CreateIndex
-CREATE INDEX "SiteTrashItem_websiteId_createdAt_idx" ON "SiteTrashItem"("websiteId", "createdAt");
+CREATE INDEX IF NOT EXISTS "SiteTrashItem_websiteId_createdAt_idx" ON "SiteTrashItem"("websiteId", "createdAt");
 
 -- CreateIndex
-CREATE INDEX "SiteDraft_websiteId_idx" ON "SiteDraft"("websiteId");
+CREATE INDEX IF NOT EXISTS "SiteDraft_websiteId_idx" ON "SiteDraft"("websiteId");
 
 -- CreateIndex
-CREATE INDEX "SitePageView_websiteId_createdAt_idx" ON "SitePageView"("websiteId", "createdAt");
+CREATE INDEX IF NOT EXISTS "SitePageView_websiteId_createdAt_idx" ON "SitePageView"("websiteId", "createdAt");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "BioLinkPage_userId_key" ON "BioLinkPage"("userId");
+CREATE UNIQUE INDEX IF NOT EXISTS "BioLinkPage_userId_key" ON "BioLinkPage"("userId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "BioLinkPage_slug_key" ON "BioLinkPage"("slug");
+CREATE UNIQUE INDEX IF NOT EXISTS "BioLinkPage_slug_key" ON "BioLinkPage"("slug");
 
 -- AddForeignKey
-ALTER TABLE "SiteTrashItem" ADD CONSTRAINT "SiteTrashItem_websiteId_fkey" FOREIGN KEY ("websiteId") REFERENCES "Website"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'SiteTrashItem_websiteId_fkey') THEN
+    ALTER TABLE "SiteTrashItem" ADD CONSTRAINT "SiteTrashItem_websiteId_fkey" FOREIGN KEY ("websiteId") REFERENCES "Website"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "SiteDraft" ADD CONSTRAINT "SiteDraft_websiteId_fkey" FOREIGN KEY ("websiteId") REFERENCES "Website"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'SiteDraft_websiteId_fkey') THEN
+    ALTER TABLE "SiteDraft" ADD CONSTRAINT "SiteDraft_websiteId_fkey" FOREIGN KEY ("websiteId") REFERENCES "Website"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
 
 -- AddForeignKey
-ALTER TABLE "SitePageView" ADD CONSTRAINT "SitePageView_websiteId_fkey" FOREIGN KEY ("websiteId") REFERENCES "Website"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'SitePageView_websiteId_fkey') THEN
+    ALTER TABLE "SitePageView" ADD CONSTRAINT "SitePageView_websiteId_fkey" FOREIGN KEY ("websiteId") REFERENCES "Website"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
 

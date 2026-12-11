@@ -1,5 +1,5 @@
 -- CreateTable
-CREATE TABLE "PushDevice" (
+CREATE TABLE IF NOT EXISTS "PushDevice" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "platform" TEXT NOT NULL DEFAULT 'WEB',
@@ -17,7 +17,7 @@ CREATE TABLE "PushDevice" (
 );
 
 -- CreateTable
-CREATE TABLE "ServerKey" (
+CREATE TABLE IF NOT EXISTS "ServerKey" (
     "name" TEXT NOT NULL,
     "value" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -26,11 +26,15 @@ CREATE TABLE "ServerKey" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "PushDevice_endpoint_key" ON "PushDevice"("endpoint");
+CREATE UNIQUE INDEX IF NOT EXISTS "PushDevice_endpoint_key" ON "PushDevice"("endpoint");
 
 -- CreateIndex
-CREATE INDEX "PushDevice_userId_idx" ON "PushDevice"("userId");
+CREATE INDEX IF NOT EXISTS "PushDevice_userId_idx" ON "PushDevice"("userId");
 
 -- AddForeignKey
-ALTER TABLE "PushDevice" ADD CONSTRAINT "PushDevice_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'PushDevice_userId_fkey') THEN
+    ALTER TABLE "PushDevice" ADD CONSTRAINT "PushDevice_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
 
