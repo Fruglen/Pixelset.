@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Wordmark } from "./wordmark";
+import { Arrow } from "./ui";
 
 const NAV = [
   { href: "/features", label: "Client Gallery" },
@@ -39,8 +40,8 @@ export function SiteHeader() {
 
   return (
     <header
-      className={`sticky top-0 z-40 transition-colors duration-300 ${
-        scrolled || open ? "bg-white/95 backdrop-blur border-b border-[var(--mk-line)]" : "bg-transparent border-b border-transparent"
+      className={`mk-header sticky top-0 z-40 border-b ${
+        scrolled || open ? "mk-glass border-black/[.06]" : "bg-transparent border-transparent"
       }`}
     >
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 mk-btn mk-btn-dark">
@@ -50,12 +51,12 @@ export function SiteHeader() {
         <Link href="/" aria-label="Pixora home" className="mk-focus rounded">
           <Wordmark />
         </Link>
-        <nav aria-label="Main" className="hidden lg:flex items-center gap-8 text-[0.92rem] font-semibold text-[var(--mk-ink-2)]">
+        <nav aria-label="Main" className="hidden lg:flex items-center gap-9">
           {NAV.map((n) => (
             <Link
               key={n.href}
               href={n.href}
-              className="mk-focus rounded hover:text-[var(--mk-ink)] transition-colors"
+              className="mk-navlink mk-focus rounded"
               aria-current={pathname === n.href ? "page" : undefined}
             >
               {n.label}
@@ -63,11 +64,11 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="hidden lg:flex items-center gap-3">
-          <Link href="/login" className="mk-btn mk-btn-ghost !min-h-[40px] !px-5 text-[0.9rem]">
+          <Link href="/login" className="mk-navlink mk-focus rounded mr-3">
             Log in
           </Link>
-          <Link href="/signup" className="mk-btn mk-btn-dark !min-h-[40px] !px-5 text-[0.9rem]">
-            Start free
+          <Link href="/signup" className="mk-btn mk-btn-dark !min-h-[38px] !px-[1.1rem] text-[0.84rem]">
+            Start free <Arrow />
           </Link>
         </div>
         <button
@@ -84,10 +85,10 @@ export function SiteHeader() {
         </button>
       </div>
       {open && (
-        <div id="mk-mobile-nav" className="lg:hidden border-t border-[var(--mk-line)] bg-[var(--mk-paper)] h-[calc(100dvh-68px)] overflow-y-auto">
-          <nav aria-label="Mobile" className="mk-container py-6 flex flex-col">
+        <div id="mk-mobile-nav" className="lg:hidden border-t border-black/[.06] bg-white/95 backdrop-blur-xl h-[calc(100dvh-68px)] overflow-y-auto">
+          <nav aria-label="Mobile" className="mk-container py-6 flex flex-col mk-rise">
             {NAV.map((n) => (
-              <Link key={n.href} href={n.href} className="mk-serif text-3xl py-3 border-b border-[var(--mk-line)]">
+              <Link key={n.href} href={n.href} className="text-[2rem] font-semibold tracking-[-0.04em] py-3.5 border-b border-[var(--mk-line)] flex items-center justify-between">
                 {n.label}
               </Link>
             ))}

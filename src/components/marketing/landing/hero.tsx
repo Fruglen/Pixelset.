@@ -6,6 +6,7 @@ import type * as THREE_NS from "three";
 import { HERO_PHOTOS } from "./photos";
 import { canvasTexture, drawPrint, loadFonts, loadImage, pad3, printAspect, shadowTexture } from "./prints";
 import { bindDrag, clamp, damp, useStage, type StageContext } from "./stage";
+import { Arrow } from "../ui";
 
 /**
  * Hero: a corridor of floating proof prints. Scrolling walks you down it,
@@ -205,27 +206,32 @@ export function Hero3D() {
 
   return (
     <section aria-labelledby="hero-title" className="relative -mt-[68px] overflow-hidden bg-white">
+      <div className="mk-mesh opacity-60" aria-hidden="true" />
       <div
         ref={hostRef}
         className={`relative w-full select-none ${mode === "static" ? "min-h-[640px] py-28" : "h-[100svh] min-h-[640px] max-h-[1000px]"}`}
         style={{ touchAction: "pan-y" }}
       >
         <div className={`pointer-events-none flex flex-col items-center justify-center px-5 pt-[68px] text-center ${mode === "static" ? "relative" : "absolute inset-0"}`}>
-          <div className="relative max-w-[860px]">
+          <div className="relative max-w-[1120px]" data-hero-fade>
             <div aria-hidden="true" className="absolute -inset-x-10 -inset-y-16 -z-10 bg-[radial-gradient(closest-side,rgba(255,255,255,.98),rgba(255,255,255,.95)_65%,rgba(255,255,255,0))] sm:-inset-x-24 sm:-inset-y-20 sm:bg-[radial-gradient(closest-side,rgba(255,255,255,.97),rgba(255,255,255,.9)_60%,rgba(255,255,255,0))]" />
-            <p className="mk-eyebrow mk-rise">Pixora · client galleries</p>
-            <h1 id="hero-title" className="mk-display mt-4 mk-rise-2">
-              Galleries that feel like holding the prints.
-            </h1>
-            <p className="mk-lead mx-auto mt-5 max-w-[560px] mk-rise-3">
-              Deliver photos and films, let clients pick favorites, sell prints and book the next session. $10 a month with 200 GB included.
+            <p className="mk-rise inline-flex items-center gap-2 rounded-full border border-black/[.08] bg-white/80 px-3.5 py-1.5 text-[.8rem] font-medium text-[var(--mk-ink-2)] shadow-[var(--mk-shadow-1)] backdrop-blur">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--mk-accent)]" aria-hidden="true" />
+              Client galleries for photographers
             </p>
-            <div className="pointer-events-auto mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row mk-rise-4">
+            <h1 id="hero-title" className="mk-mega mk-lines mt-6">
+              <span><span>Galleries that feel</span></span>
+              <span><span>like <span className="mk-grad-text">holding the prints.</span></span></span>
+            </h1>
+            <p className="mk-lead mx-auto mt-7 max-w-[600px] mk-rise-3">
+              Deliver photos and films, let clients pick favorites, sell prints and book the next session. <strong>$10 a month with 200 GB included.</strong>
+            </p>
+            <div className="pointer-events-auto mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row mk-rise-4">
               <Link href="/signup" className="mk-btn mk-btn-dark w-full sm:w-auto">
-                Start free
+                Start free <Arrow />
               </Link>
               <a href="#gallery" className="mk-btn mk-btn-ghost w-full sm:w-auto">
-                Try the gallery
+                Try the gallery <Arrow />
               </a>
             </div>
             {mode === "static" && (
