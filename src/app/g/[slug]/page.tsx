@@ -327,6 +327,8 @@ export default async function GalleryPage({
           priceCents: effectiveVariantPriceCents(p, v, storeProfile.rounding),
         })),
         frames: parseFrames(p.frameOptions),
+        allPhotos: p.allPhotos,
+        pickCount: p.pickCount,
         includes:
           p.category === "PACKAGE"
             ? parsePackageItems(p.packageItems).map((c) => {

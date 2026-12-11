@@ -99,7 +99,7 @@ export async function completeOrderPayment(
     userId: order.userId,
     to: order.customerEmail,
     subject: `Receipt for order ${order.number}`,
-    text: `Hi ${order.customerName || "there"},\n\nThank you, your payment of ${formatStoreMoney(order.totalCents, currency)}${paidWith} for order ${order.number} has been received.\n\nYour receipt: ${absoluteUrl(`/order/${order.id}`)}${
+    text: `Hi ${order.customerName || "there"},\n\nThank you, your payment of ${formatStoreMoney(order.totalCents, currency)}${paidWith} for order ${order.number} has been received.\n\nYour receipt: ${absoluteUrl(`/pay/order/${order.id}`)}${
       links.length
         ? `\n\nYour digital downloads (links expire in 7 days):\n${links.map((l) => `- ${l.photoName || l.productName}: ${absoluteUrl(`/api/store/download/${l.token}`)}`).join("\n")}`
         : ""
