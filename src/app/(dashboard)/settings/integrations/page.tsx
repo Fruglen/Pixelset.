@@ -9,6 +9,7 @@ import { hubspotConnected, quickbooksConnected } from "@/lib/accounting";
 import { resendConnected } from "@/lib/mailer";
 import { b2Enabled } from "@/lib/storage";
 import { DomainHelper } from "./domain-helper";
+import { entriReady } from "@/lib/entri";
 
 export const dynamic = "force-dynamic";
 
@@ -87,6 +88,7 @@ export default async function IntegrationsPage() {
       items: [
         { name: "Sign in with Apple", what: "Sign in to Pixora with your Apple ID.", state: user.appleSub ? "on" : appleReady() ? "ready" : "needs-key", note: appleReady() ? "" : "Needs the four APPLE_ keys on the server.", href: "/settings/security", action: "Security" },
         { name: "Email delivery (Resend)", what: "Invites, receipts and campaigns sent from your own address.", state: resendConnected() ? "on" : "needs-key", note: resendConnected() ? "" : "Needs RESEND_API_KEY.", href: "/settings/emails", action: "Email settings" },
+        { name: "One-click domains (Entri)", what: "Connect a domain you own without copying records, or buy a new one inside Pixora.", state: entriReady() ? "on" : "needs-key", note: entriReady() ? "" : "Needs ENTRI_APPLICATION_ID and ENTRI_SECRET. Until then the copy-and-paste steps below work.", href: "/website/settings", action: "Website domain" },
         { name: "Cloud storage (Backblaze B2)", what: "Where your photo and video files are kept.", state: b2Enabled() ? "on" : "needs-key", note: b2Enabled() ? "" : "Files are kept on the server disk until B2 keys are added." },
       ],
     },
