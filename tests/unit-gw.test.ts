@@ -80,3 +80,22 @@ test("films start in the saved quality, or the data saver on a metered phone", (
   assert.equal(startingQuality(sources, "1080", false), "orig"); // saved choice this film lacks
   assert.equal(startingQuality([], null, true), "");
 });
+
+// ---------- TV mode slideshow ----------
+import { DEFAULT_SLIDE_SPEED, SLIDE_SPEEDS, slidesToPreload, stepSlideSpeed, wrapSlide } from "../src/lib/tv-slides";
+
+test("TV slideshow wraps both ways and preloads the next photos", () => {
+  assert.equal(wrapSlide(4, 1, 5), 0);
+  assert.equal(wrapSlide(0, -1, 5), 4);
+  assert.equal(wrapSlide(2, 1, 0), 0);
+  assert.deepEqual(slidesToPreload(4, 5), [0, 1]);
+  assert.deepEqual(slidesToPreload(0, 2), [1]);
+  assert.deepEqual(slidesToPreload(0, 1), []);
+});
+
+test("TV slideshow speed steps stay inside the list", () => {
+  assert.equal(stepSlideSpeed(DEFAULT_SLIDE_SPEED, -1), 3);
+  assert.equal(stepSlideSpeed(3, -1), 3);
+  assert.equal(stepSlideSpeed(SLIDE_SPEEDS[SLIDE_SPEEDS.length - 1], 1), 12);
+  assert.equal(stepSlideSpeed(7, 1), 8);
+});

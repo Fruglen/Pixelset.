@@ -953,7 +953,7 @@ export default function SettingsClient({
       <Section title="Watch on TV">
         <div className="space-y-4">
           <p className="text-sm text-neutral-600">
-            Clients can play this collection’s films on a TV browser: they open <span className="font-mono">{tvHost || "your-site"}/tv</span> on the TV and
+            Clients can show this collection on a TV: a full-screen photo slideshow and every film, driven by the TV remote. They open <span className="font-mono">{tvHost || "your-site"}/tv</span> on the TV and
             enter a 6-character code. The code is shown inside the published gallery, after any password or email gate. Collections with a password ask
             for it on the TV as well.
           </p>
@@ -965,7 +965,7 @@ export default function SettingsClient({
               <button type="button" className="btn-secondary" onClick={() => updateTvCode("regenerateTvCode")} disabled={tvBusy}>
                 {tvBusy ? "Saving…" : "Regenerate"}
               </button>
-              <button type="button" className="text-xs underline text-neutral-500" onClick={() => updateTvCode("clearTvCode")} disabled={tvBusy}>
+              <button type="button" className="text-xs underline text-neutral-500 min-h-[44px]" onClick={() => updateTvCode("clearTvCode")} disabled={tvBusy}>
                 Turn off
               </button>
             </div>

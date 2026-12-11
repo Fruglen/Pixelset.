@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { filmTypeLabel } from "@/lib/film-types";
 import { TV_CODE_LENGTH, isTvCode, normalizeTvCode } from "@/lib/tv-code";
+import { DEFAULT_SLIDE_SPEED, slidesToPreload, stepSlideSpeed, wrapSlide } from "@/lib/tv-slides";
 
 // GLE-145: 10-foot UI. Everything is driven by the keys a TV remote sends to
 // its browser: arrows, Enter/OK, Escape/Backspace (Back) and the media keys.
@@ -17,8 +18,9 @@ type TvVideo = {
   durationSec: number | null;
   setName: string;
 };
-type Paired = { name: string; brand: string; coverUrl: string; eventDate: string | null; videos: TvVideo[] };
-type Stage = "code" | "password" | "browse" | "play";
+type TvPhoto = { id: string; url: string; width: number | null; height: number | null; setName: string };
+type Paired = { name: string; brand: string; coverUrl: string; eventDate: string | null; videos: TvVideo[]; photos: TvPhoto[] };
+type Stage = "code" | "password" | "browse" | "play" | "slides";
 
 // Same length as the gallery lightbox's Play All title card (GLE-144).
 const TITLE_CARD_MS = 1600;
@@ -54,8 +56,16 @@ export default function TvClient() {
   const codeRef = useRef<HTMLInputElement | null>(null);
   const passwordRef = useRef<HTMLInputElement | null>(null);
 
-  // Browse: focus index, -1 is the Play All button, 0.. are film cards.
+  // Browse: focus index, -2 is the Slideshow button, -1 is the Play All button, 0.. are film cards.
   const [focusIdx, setFocusIdx] = useState(0);
+  const slideshowRef = useRef<HTMLButtonElement | null>(null);
+
+  // TV mode slideshow
+  const [slideIdx, setSlideIdx] = useState(0);
+  const [prevSlideIdx, setPrevSlideIdx] = useState<number | null>(null);
+  const [slideSpeed, setSlideSpeed] = useState(DEFAULT_SLIDE_SPEED);
+  const [slidePaused, setSlidePaused] = useState(false);
+  const slidesRef = useRef<HTMLDivElement | null>(null);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const playAllRef = useRef<HTMLButtonElement | null>(null);
   const returnFocus = useRef(0);
@@ -72,6 +82,9 @@ export default function TvClient() {
   const overlayTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const videos = paired?.videos ?? [];
+  const photos = paired?.photos ?? [];
+  const hasFilms = videos.length > 0;
+  const hasSlides = photos.length > 0;
   const current = playIdx !== null ? videos[playIdx] ?? null : null;
   const titleCard = stage === "play" && playIdx !== null && cardDoneIdx !== playIdx;
 
@@ -98,10 +111,11 @@ export default function TvClient() {
           setError(data.error || "Something went wrong. Try again.");
           return;
         }
-        setPaired({ name: data.name, brand: data.brand, coverUrl: data.coverUrl ?? "", eventDate: data.eventDate ?? null, videos: data.videos ?? [] });
+        setPaired({ name: data.name, brand: data.brand, coverUrl: data.coverUrl ?? "", eventDate: data.eventDate ?? null, videos: data.videos ?? [], photos: data.photos ?? [] });
         setPassword("");
-        returnFocus.current = 0;
-        setFocusIdx(0);
+        const first = (data.videos?.length ?? 0) > 0 ? 0 : -2;
+        returnFocus.current = first;
+        setFocusIdx(first);
         setStage("browse");
       } catch {
         setError("Could not reach the gallery. Check the TV's internet connection.");
@@ -131,11 +145,17 @@ export default function TvClient() {
   useEffect(() => {
     if (stage !== "browse") return;
     const idx = returnFocus.current;
-    const el = idx < 0 || videos.length === 0 ? playAllRef.current : cardRefs.current[Math.min(idx, videos.length - 1)];
+    const el =
+      (idx === -2 || !hasFilms) && hasSlides
+        ? slideshowRef.current
+        : idx < 0 || !hasFilms
+          ? playAllRef.current
+          : cardRefs.current[Math.min(idx, videos.length - 1)];
     // Next frame, so the list has rendered.
     const raf = requestAnimationFrame(() => el?.focus());
     return () => cancelAnimationFrame(raf);
-  }, [stage, videos.length]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, videos.length, photos.length]);
 
   // ---------- browse: remote navigation ----------
 
@@ -152,9 +172,12 @@ export default function TvClient() {
   }
 
   function focusCard(idx: number) {
-    const clamped = Math.max(-1, Math.min(videos.length - 1, idx));
+    let clamped = Math.max(-2, Math.min(videos.length - 1, idx));
+    // Only buttons that exist can take focus.
+    if (clamped === -2 && !hasSlides) clamped = -1;
+    if (clamped === -1 && !hasFilms) clamped = hasSlides ? -2 : 0;
     setFocusIdx(clamped);
-    const el = clamped < 0 ? playAllRef.current : cardRefs.current[clamped];
+    const el = clamped === -2 ? slideshowRef.current : clamped === -1 ? playAllRef.current : cardRefs.current[clamped];
     el?.focus();
     el?.scrollIntoView({ block: "center", behavior: "smooth" });
   }
@@ -188,25 +211,28 @@ export default function TvClient() {
       switch (e.key) {
         case "ArrowRight":
           e.preventDefault();
-          focusCard(focusIdx < 0 ? 0 : focusIdx + 1);
+          if (focusIdx === -2) focusCard(hasFilms ? -1 : -2);
+          else focusCard(focusIdx < 0 ? 0 : focusIdx + 1);
           break;
         case "ArrowLeft":
           e.preventDefault();
-          focusCard(focusIdx <= 0 ? focusIdx : focusIdx - 1);
+          if (focusIdx === -1) focusCard(-2);
+          else focusCard(focusIdx <= 0 ? focusIdx : focusIdx - 1);
           break;
         case "ArrowDown":
           e.preventDefault();
-          focusCard(focusIdx < 0 ? 0 : Math.min(videos.length - 1, focusIdx + cols));
+          if (hasFilms) focusCard(focusIdx < 0 ? 0 : Math.min(videos.length - 1, focusIdx + cols));
           break;
         case "ArrowUp":
           e.preventDefault();
-          focusCard(focusIdx - cols < 0 ? -1 : focusIdx - cols);
+          focusCard(focusIdx - cols < 0 ? (focusIdx < 0 ? focusIdx : -1) : focusIdx - cols);
           break;
         case "Enter":
         case " ":
         case "MediaPlayPause":
           e.preventDefault();
-          if (videos.length > 0) startPlay(focusIdx < 0 ? 0 : focusIdx);
+          if (focusIdx === -2 && hasSlides) startSlides(0);
+          else if (hasFilms) startPlay(focusIdx < 0 ? 0 : focusIdx);
           break;
         case "Escape":
         case "Backspace":
@@ -220,7 +246,8 @@ export default function TvClient() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, focusIdx, videos.length, startPlay]);
+  }, [stage, focusIdx, videos.length, photos.length, startPlay]);
+
 
   // ---------- player ----------
 
@@ -343,6 +370,93 @@ export default function TvClient() {
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, playIdx, titleCard, videos.length, showOverlay, stopPlay]);
+
+  // ---------- TV mode slideshow ----------
+
+  function startSlides(idx: number) {
+    returnFocus.current = -2;
+    setPrevSlideIdx(null);
+    setSlideIdx(idx);
+    setSlidePaused(false);
+    setStage("slides");
+  }
+
+  function goSlide(delta: number) {
+    setPrevSlideIdx(slideIdx);
+    setSlideIdx(wrapSlide(slideIdx, delta, photos.length));
+  }
+
+  // Auto-advance; any manual move restarts the timer because slideIdx changes.
+  useEffect(() => {
+    if (stage !== "slides" || slidePaused || photos.length < 2) return;
+    const timer = setTimeout(() => {
+      setPrevSlideIdx(slideIdx);
+      setSlideIdx(wrapSlide(slideIdx, 1, photos.length));
+    }, slideSpeed * 1000);
+    return () => clearTimeout(timer);
+  }, [stage, slidePaused, slideIdx, slideSpeed, photos.length]);
+
+  useEffect(() => {
+    if (stage === "slides") slidesRef.current?.focus();
+  }, [stage]);
+
+  // Drop the outgoing photo once it has faded, so it never shows around a photo of another shape.
+  useEffect(() => {
+    if (prevSlideIdx === null) return;
+    const timer = setTimeout(() => setPrevSlideIdx(null), 950);
+    return () => clearTimeout(timer);
+  }, [prevSlideIdx, slideIdx]);
+
+  useEffect(() => {
+    if (stage !== "slides") return;
+    showOverlay();
+    function onKey(e: KeyboardEvent) {
+      if (isTypingTarget(e)) return;
+      showOverlay();
+      switch (e.key) {
+        case "ArrowRight":
+        case "MediaTrackNext":
+        case "PageDown":
+          e.preventDefault();
+          goSlide(1);
+          break;
+        case "ArrowLeft":
+        case "MediaTrackPrevious":
+        case "PageUp":
+          e.preventDefault();
+          goSlide(-1);
+          break;
+        case "ArrowUp":
+          e.preventDefault();
+          setSlideSpeed((sp) => stepSlideSpeed(sp, -1));
+          break;
+        case "ArrowDown":
+          e.preventDefault();
+          setSlideSpeed((sp) => stepSlideSpeed(sp, 1));
+          break;
+        case " ":
+        case "Enter":
+        case "MediaPlayPause":
+        case "MediaPlay":
+        case "MediaPause":
+          e.preventDefault();
+          setSlidePaused((p) => !p);
+          break;
+        case "Escape":
+        case "Backspace":
+        case "GoBack":
+        case "BrowserBack":
+        case "MediaStop":
+          e.preventDefault();
+          returnFocus.current = -2;
+          setStage("browse");
+          break;
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, slideIdx, photos.length, showOverlay]);
 
   const progress = duration > 0 ? Math.min(100, (time / duration) * 100) : 0;
   const codeChars = useMemo(() => Array.from({ length: TV_CODE_LENGTH }, (_, i) => code[i] ?? ""), [code]);
@@ -475,11 +589,27 @@ export default function TvClient() {
             <p className="uppercase tracking-[0.4em] text-white/50 text-[clamp(0.9rem,1.4vw,1.4rem)]">{paired.brand}</p>
             <h1 className="font-semibold leading-none text-[clamp(2.4rem,6vw,6rem)]">{paired.name}</h1>
             <p className="text-white/60 text-[clamp(1rem,1.8vw,1.7rem)]">
-              {videos.length === 0 ? "No films in this gallery yet." : `${videos.length} film${videos.length === 1 ? "" : "s"}`}
+              {!hasFilms && !hasSlides
+                ? "Nothing to show in this gallery yet."
+                : [hasSlides ? `${photos.length} photo${photos.length === 1 ? "" : "s"}` : "", hasFilms ? `${videos.length} film${videos.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ")}
               {paired.eventDate ? ` · ${new Date(paired.eventDate).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" })}` : ""}
             </p>
           </header>
 
+          <div className="mb-[4vh] flex flex-wrap gap-[2vw]">
+          {hasSlides && (
+            <button
+              ref={slideshowRef}
+              type="button"
+              tabIndex={0}
+              onFocus={() => setFocusIdx(-2)}
+              onClick={() => startSlides(0)}
+              className="inline-flex items-center gap-4 rounded-full bg-white text-black px-[clamp(1.6rem,3vw,3rem)] py-[clamp(0.8rem,1.4vw,1.4rem)] text-[clamp(1.1rem,2vw,2rem)] font-semibold focus:outline-none focus:ring-[6px] focus:ring-white/80 focus:scale-105 transition-transform"
+              data-testid="tv-slideshow"
+            >
+              <span aria-hidden="true">▶</span> Photo slideshow
+            </button>
+          )}
           {videos.length > 0 && (
             <button
               ref={playAllRef}
@@ -487,12 +617,13 @@ export default function TvClient() {
               tabIndex={0}
               onFocus={() => setFocusIdx(-1)}
               onClick={() => startPlay(0)}
-              className="mb-[4vh] inline-flex items-center gap-4 rounded-full bg-white text-black px-[clamp(1.6rem,3vw,3rem)] py-[clamp(0.8rem,1.4vw,1.4rem)] text-[clamp(1.1rem,2vw,2rem)] font-semibold focus:outline-none focus:ring-[6px] focus:ring-white/80 focus:scale-105 transition-transform"
+              className="inline-flex items-center gap-4 rounded-full bg-white/15 text-white focus:bg-white focus:text-black px-[clamp(1.6rem,3vw,3rem)] py-[clamp(0.8rem,1.4vw,1.4rem)] text-[clamp(1.1rem,2vw,2rem)] font-semibold focus:outline-none focus:ring-[6px] focus:ring-white/80 focus:scale-105 transition-transform"
               data-testid="tv-play-all"
             >
-              <span aria-hidden="true">▶</span> Play All
+              <span aria-hidden="true">▶</span> Play all films
             </button>
           )}
+          </div>
 
           <div className="grid gap-[2.2vw] grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4" role="list">
             {videos.map((v, i) => {
@@ -534,6 +665,7 @@ export default function TvClient() {
           <footer className="mt-[6vh] flex flex-wrap gap-x-10 gap-y-2 text-white/40 text-[clamp(0.85rem,1.3vw,1.3rem)]">
             <span>◂ ▸ ▴ ▾ Move</span>
             <span>OK / Enter Play</span>
+            {hasSlides && <span>Photo slideshow runs full screen</span>}
             <span>Back / Esc Different code</span>
           </footer>
         </section>
@@ -606,6 +738,54 @@ export default function TvClient() {
               </div>
             </div>
           )}
+        </div>
+      )}
+      {stage === "slides" && photos.length > 0 && (
+        <div ref={slidesRef} tabIndex={-1} className="fixed inset-0 bg-black outline-none overflow-hidden" onMouseMove={showOverlay} data-testid="tv-slides">
+          <style>{`
+            @keyframes tvFadeIn { from { opacity: 0 } to { opacity: 1 } }
+            @keyframes tvFadeOut { from { opacity: 1 } to { opacity: 0 } }
+            @keyframes tvDrift { from { transform: scale(1) } to { transform: scale(1.06) } }
+            @media (prefers-reduced-motion: reduce) { .tv-slide { animation: none !important } }
+          `}</style>
+          {prevSlideIdx !== null && photos[prevSlideIdx] && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={`prev-${photos[prevSlideIdx].id}`} src={photos[prevSlideIdx].url} alt="" className="tv-slide absolute inset-0 w-full h-full object-contain" style={{ animation: "tvFadeOut 900ms ease both" }} />
+          )}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            key={photos[slideIdx].id}
+            src={photos[slideIdx].url}
+            alt=""
+            className="tv-slide absolute inset-0 w-full h-full object-contain"
+            style={{ animation: `tvFadeIn 900ms ease both, tvDrift ${slideSpeed + 1}s linear both`, animationPlayState: slidePaused ? "running, paused" : "running, running" }}
+            data-testid="tv-slide"
+          />
+          {slidesToPreload(slideIdx, photos.length).map((i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={`pre-${photos[i].id}`} src={photos[i].url} alt="" className="hidden" aria-hidden="true" />
+          ))}
+          <div className={`absolute inset-0 pointer-events-none transition-opacity duration-500 ${overlay || slidePaused ? "opacity-100" : "opacity-0"}`}>
+            <div className="absolute inset-x-0 top-0 p-[4vw] bg-gradient-to-b from-black/75 to-transparent">
+              <p className="uppercase tracking-[0.4em] text-white/60 text-[clamp(0.9rem,1.5vw,1.5rem)] mb-2">{photos[slideIdx].setName}</p>
+              <p className="font-semibold leading-tight text-[clamp(1.6rem,3.4vw,3.8rem)]">{paired?.name}</p>
+            </div>
+            <div className="absolute inset-x-0 bottom-0 p-[4vw] bg-gradient-to-t from-black/80 to-transparent">
+              <div className="flex items-center gap-6 text-[clamp(1rem,1.8vw,1.8rem)]">
+                <span className="text-[clamp(1.6rem,3vw,3rem)] leading-none" aria-hidden="true">{slidePaused ? "▶" : "❚❚"}</span>
+                <span className="font-medium" data-testid="tv-slide-state">{slidePaused ? "Paused" : `Every ${slideSpeed} seconds`}</span>
+                <span className="ml-auto tabular-nums text-white/70">
+                  {slideIdx + 1} of {photos.length}
+                </span>
+              </div>
+              <div className="mt-6 flex flex-wrap gap-x-10 gap-y-2 text-white/50 text-[clamp(0.85rem,1.4vw,1.4rem)]">
+                <span>OK / Space {slidePaused ? "Play" : "Pause"}</span>
+                <span>◂ ▸ Photos</span>
+                <span>▴ Faster ▾ Slower</span>
+                <span>Back / Esc Menu</span>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </main>

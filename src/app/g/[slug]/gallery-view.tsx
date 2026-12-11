@@ -1107,7 +1107,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
       </div>
 
       {/* GLE-145: Watch on TV hint, only when the collection has films to play */}
-      {data.tvCode && playlist.length > 0 && (
+      {data.tvCode && (playlist.length > 0 || photos.length > 0) && (
         <p className="text-center text-xs opacity-60 px-4 pb-4" data-testid="tv-hint">
           <span className="uppercase tracking-widest text-[10px] mr-2">{t("watchOnTv")}</span>
           {t("watchOnTvHint", { url: `${tvHost || ""}/tv`, code: data.tvCode })}
