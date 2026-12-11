@@ -1,5 +1,6 @@
 "use client";
 
+import { PayQr } from "@/components/pay-qr";
 import { useMemo, useState } from "react";
 import { INVOICE_TEMPLATES } from "@/lib/invoice-templates";
 import Link from "next/link";
@@ -24,6 +25,7 @@ interface InstRow {
 
 const BADGE: Record<string, string> = {
   PAID: "bg-emerald-100 text-emerald-700",
+  CANCELLED: "bg-neutral-200 text-neutral-600",
   SENT: "bg-blue-100 text-blue-700",
   PARTIAL: "bg-amber-100 text-amber-700",
   OVERDUE: "bg-red-100 text-red-700",
@@ -57,12 +59,15 @@ export function InvoiceEditor({
     reminderSchedule: number[];
     remindersSent: number[];
     featuredPhotoUrl: string;
+    paymentMethods?: string[];
   };
   contacts: { id: string; name: string }[];
   photos?: { id: string; url: string; filename: string; thumbUrl: string; pickUrl: string }[];
 }) {
   const router = useRouter();
-  const locked = invoice.status === "PAID";
+  const locked = invoice.status === "PAID" || invoice.status === "CANCELLED";
+  const [showQr, setShowQr] = useState(false);
+  const [methods, setMethods] = useState<string[]>(invoice.paymentMethods ?? []);
   const [title, setTitle] = useState(invoice.title);
   const [contactId, setContactId] = useState(invoice.contactId);
   const [dueDate, setDueDate] = useState(invoice.dueDate);
@@ -217,16 +222,81 @@ export function InvoiceEditor({
               <button className="btn-secondary" disabled={busy} onClick={() => patch({ action: "revertToDraft" })}>
                 Revert to draft
               </button>
-              <button className="btn-secondary" disabled={busy} onClick={() => patch({ action: "tapToPay" })}>
-                Tap to Pay
+              <button className="btn-secondary" disabled={busy} onClick={() => setShowQr(true)}>
+                Take payment in person
+              </button>
+              <button
+                className="btn-secondary"
+                disabled={busy}
+                onClick={() => {
+                  if (confirm("Cancel this invoice? Your client will see that nothing is due. Payments already made stay recorded.")) patch({ action: "cancel" });
+                }}
+              >
+                Cancel invoice
               </button>
               <button className="btn-primary" disabled={busy} onClick={() => patch({ action: "markPaid" })}>
                 Mark paid
               </button>
             </>
+          ) : invoice.status === "CANCELLED" ? (
+            <button className="btn-secondary" disabled={busy} onClick={() => patch({ action: "reopen" })}>
+              Reopen invoice
+            </button>
           ) : null}
         </div>
       </div>
+      {showQr ? (
+        <PayQr
+          path={payLink}
+          title={`Invoice ${invoice.number}`}
+          note="The invoice turns paid by itself as soon as the payment goes through."
+          onClose={() => {
+            setShowQr(false);
+            router.refresh();
+          }}
+        />
+      ) : null}
+      {invoice.status === "CANCELLED" ? (
+        <p className="text-sm text-neutral-700 bg-neutral-100 border border-neutral-200 rounded-md px-3 py-2">
+          This invoice is cancelled. Your client sees that nothing is due. Payments made before it was cancelled stay in your records.
+        </p>
+      ) : null}
+      {invoice.status !== "DRAFT" && invoice.status !== "CANCELLED" ? (
+        <div className="card p-4 space-y-2">
+          <p className="text-sm font-medium">Ways to pay this invoice</p>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            {[
+              { id: "card", label: "Card, Apple Pay, Google Pay" },
+              { id: "paypal", label: "PayPal" },
+              { id: "manual", label: "Directly to you (cash, transfer)" },
+            ].map((m) => {
+              const on = methods.length === 0 || methods.includes(m.id);
+              return (
+                <label key={m.id} className="flex items-center gap-2 min-h-[44px]">
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    onChange={(e) => {
+                      const all = ["card", "paypal", "manual"];
+                      const cur = methods.length === 0 ? all : methods;
+                      const next = e.target.checked ? Array.from(new Set([...cur, m.id])) : cur.filter((x) => x !== m.id);
+                      if (next.length === 0) return;
+                      const saved = next.length === all.length ? [] : next;
+                      setMethods(saved);
+                      patch({ paymentMethods: next.length === all.length ? [] : next });
+                    }}
+                  />
+                  {m.label}
+                </label>
+              );
+            })}
+          </div>
+          <p className="text-xs text-neutral-500">
+            Only the ways you have switched on in Studio settings are offered. To refund a payment on this invoice, open{" "}
+            <Link href="/studio/reports/transactions" className="underline">Transactions</Link>.
+          </p>
+        </div>
+      ) : null}
 
       {invoice.status !== "DRAFT" ? (
         <div className="card p-4 flex items-center gap-2">

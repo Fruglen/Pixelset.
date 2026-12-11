@@ -30,9 +30,31 @@ type Meta = Record<string, string>;
 const num = (v: unknown) => Math.max(0, Math.round(Number(v) || 0));
 
 /** Settle whatever a paid Checkout session or payment intent was for. `ref` is the payment intent id when known. */
-export async function settleFromMetadata(md: Meta, ref: string, info: { sessionId?: string; method?: string; email?: string; amountCents?: number; account?: string }): Promise<string> {
+export async function settleFromMetadata(md: Meta, ref: string, info: { sessionId?: string; method?: string; email?: string; amountCents?: number; account?: string; processor?: string }): Promise<string> {
+  // Stripe sends both checkout.session.completed and payment_intent.succeeded
+  // for one payment, sometimes at the same moment. Only one of them settles.
+  const lockId = `settle_${ref}`;
+  if (ref) {
+    try {
+      await db.stripeEvent.create({ data: { id: lockId, type: "settle", status: "DONE" } });
+    } catch {
+      return "already settled";
+    }
+  }
+  try {
+    const out = await settleOnce(md, ref, info);
+    // Nothing was settled: let a later event for the same payment try again.
+    if (ref && (out === "nothing to settle" || out.includes(": "))) await db.stripeEvent.delete({ where: { id: lockId } }).catch(() => undefined);
+    return out;
+  } catch (e) {
+    if (ref) await db.stripeEvent.delete({ where: { id: lockId } }).catch(() => undefined);
+    throw e;
+  }
+}
+
+async function settleOnce(md: Meta, ref: string, info: { sessionId?: string; method?: string; email?: string; amountCents?: number; account?: string; processor?: string }): Promise<string> {
   const method = info.method || "card";
-  const processor = processorTag(info.account);
+  const processor = info.processor || processorTag(info.account);
   const kind = md.kind || (md.invoiceToken ? "invoice" : "");
   if (kind === "order" && md.orderId) {
     const out = await completeOrderPayment(md.orderId, { method, processor, ref, sessionId: info.sessionId });

@@ -138,6 +138,7 @@ export interface InstallmentLike {
 /** DRAFT | SENT | PARTIAL | OVERDUE | PAID */
 export function invoiceEffectiveStatus(status: string, installments: InstallmentLike[]): string {
   if (status === "DRAFT") return "DRAFT";
+  if (status === "CANCELLED") return "CANCELLED";
   if (status === "PAID") return "PAID";
   const all = installments.length;
   const paid = installments.filter((i) => i.paidAt).length;

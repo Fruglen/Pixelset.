@@ -6,9 +6,8 @@ import { TransactionsClient } from "./transactions-client";
 
 export const dynamic = "force-dynamic";
 
-// GLE-216: Payments > Transactions (inventory §6e). Reads the existing studio
-// payment ledger (photographer-confirmed invoice instalments, retainers,
-// payment links, refunds). Read-only: nothing here changes payment status.
+// Payments > Transactions: every payment, refund and dispute. Refunds are
+// started here; card refunds go back through Stripe.
 export default async function StudioTransactionsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");

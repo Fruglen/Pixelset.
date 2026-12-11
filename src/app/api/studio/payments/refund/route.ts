@@ -2,111 +2,58 @@ import { NextRequest, NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
 import { db } from "@/lib/db";
-import { fmtMoney, logStudioMessage } from "@/lib/studio";
-import { notify } from "@/lib/notify";
+import { calcTotals, parseItems } from "@/lib/studio";
+import { ledger, refundLedgerPayment } from "@/lib/pay-settle";
 
-// Night build: refunds for Studio payments. Ledger payments (booking
-// retainers, payment links) are refunded as a negative ledger row; invoice
-// payments reopen the instalment they settled. When a live processor handled
-// the original charge, the refund must also be issued in that processor (the
-// Stripe refund API path lives in src/lib/processors.ts); this records the
-// refund against the books either way and says so in the inbox.
+export const runtime = "nodejs";
+
+// Refund a Studio payment, in full or in part. POST { kind: "ledger" |
+// "invoice", id, amountCents?, reason? }.
+// - ledger: a booking, payment link or invoice payment row
+// - invoice: a paid instalment (its id) or a fully paid invoice (its id)
+// Payments Stripe took are sent back through the Stripe refund API first, and
+// nothing is recorded unless Stripe accepts. Payments taken another way are
+// recorded so the books are right, and the photographer returns the money.
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const denied = await permissionError("payments");
   if (denied) return NextResponse.json({ error: denied }, { status: 403 });
-  const body = await req.json();
-  const kind = body.kind === "invoice" ? "invoice" : "ledger";
+  const body = await req.json().catch(() => ({}));
   const id = String(body.id ?? body.paymentId ?? "");
-  const reason = typeof body.reason === "string" ? body.reason.slice(0, 500) : "";
+  const reason = typeof body.reason === "string" ? body.reason.slice(0, 300) : "";
+  const amount = body.amountCents == null || body.amountCents === "" ? null : Math.round(Number(body.amountCents));
+  if (amount != null && (!Number.isFinite(amount) || amount <= 0)) return NextResponse.json({ error: "Enter the amount to refund." }, { status: 400 });
 
-  if (kind === "ledger") {
-    const p = await db.studioPayment.findFirst({ where: { id, userId: user.id } });
-    if (!p) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
-    if (p.amountCents <= 0) return NextResponse.json({ error: "That entry cannot be refunded" }, { status: 400 });
-    const amount = Math.min(p.amountCents, Math.max(1, Math.round(Number(body.amountCents) || p.amountCents)));
-    await db.studioPayment.create({
-      data: {
-        userId: user.id,
-        source: "REFUND",
-        sourceId: p.sourceId,
-        label: `Refund: ${p.label}`,
-        payerName: p.payerName,
-        payerEmail: p.payerEmail,
-        amountCents: -amount,
-        tipCents: 0,
-        method: p.method,
-      },
-    });
-    await logStudioMessage(user.id, {
-      kind: "PAYMENT",
-      name: p.payerName,
-      email: p.payerEmail,
-      subject: `Refund issued: ${fmtMoney(amount)}`,
-      body: `You refunded ${fmtMoney(amount)} for ${p.label}.${reason ? ` Reason: ${reason}` : ""} If the original charge ran through a live processor, the money moves there; this entry settles your books.`,
-    });
-    await notify(user.id, "INVOICE_PAID", `Refund issued: ${fmtMoney(amount)}`, p.label, "/studio/reports");
-    return NextResponse.json({ ok: true, amountCents: amount });
+  let paymentId = id;
+  if (body.kind === "invoice") {
+    const found = await invoiceLedgerRow(user.id, id);
+    if (!found) return NextResponse.json({ error: "Payment not found" }, { status: 404 });
+    paymentId = found;
   }
+  const out = await refundLedgerPayment(user.id, paymentId, amount, reason);
+  if ("error" in out) return NextResponse.json({ error: out.error }, { status: out.error === "Payment not found" ? 404 : 400 });
+  return NextResponse.json(out);
+}
 
-  // Invoice instalment refund: reopen it and settle the invoice status.
-  const inst = await db.invoiceInstallment.findFirst({
-    where: { id, invoice: { userId: user.id } },
-    include: { invoice: { include: { contact: true } } },
-  });
-  if (!inst) {
-    // No-instalment invoice paid in full: reopen the whole invoice.
-    const inv = await db.invoice.findFirst({ where: { id, userId: user.id }, include: { contact: true } });
-    if (!inv || inv.status !== "PAID") return NextResponse.json({ error: "Payment not found" }, { status: 404 });
-    const { calcTotals, parseItems } = await import("@/lib/studio");
-    const total = calcTotals(parseItems(inv.items), inv.taxRate, inv.discountType, inv.discountValue, inv.tipCents).total;
-    await db.invoice.update({ where: { id: inv.id }, data: { status: "SENT", paidAt: null } });
-    await db.studioPayment.create({
-      data: {
-        userId: user.id,
-        source: "REFUND",
-        sourceId: inv.id,
-        label: `Refund: ${inv.number}, full balance`,
-        payerName: inv.contact?.name ?? "",
-        payerEmail: inv.contact?.email ?? "",
-        amountCents: -total,
-        tipCents: 0,
-        method: "card",
-      },
-    });
-    await logStudioMessage(user.id, {
-      kind: "PAYMENT",
-      name: inv.contact?.name ?? "",
-      email: inv.contact?.email ?? "",
-      subject: `Refund issued: ${fmtMoney(total)} on ${inv.number}`,
-      body: `You refunded the full balance of invoice ${inv.number}; it is open again.${reason ? ` Reason: ${reason}` : ""}`,
-    });
-    return NextResponse.json({ ok: true, amountCents: total });
+/** The ledger row behind an invoice payment; one is written for older payments that have none. */
+async function invoiceLedgerRow(userId: string, id: string): Promise<string | null> {
+  const inst = await db.invoiceInstallment.findFirst({ where: { id, invoice: { userId } }, include: { invoice: { include: { contact: true } } } });
+  if (inst) {
+    if (!inst.paidAt) return null;
+    const inv = inst.invoice;
+    const label = `${inv.number}, ${inst.label || `Payment ${inst.order + 1}`}`;
+    const rows = await db.studioPayment.findMany({ where: { userId, source: "INVOICE", sourceId: inv.id, amountCents: { gt: 0 }, status: { not: "REFUNDED" } }, orderBy: { createdAt: "desc" } });
+    const row = rows.find((r) => inst.processorRef && r.processorRef === inst.processorRef) ?? rows.find((r) => r.label === label);
+    if (row) return row.id;
+    const made = await ledger({ userId, source: "INVOICE", sourceId: inv.id, label, payerName: inv.contact?.name, payerEmail: inv.contact?.email, amountCents: inst.amountCents, method: inst.paymentMethod || "manual" });
+    return made.id;
   }
-  if (!inst.paidAt) return NextResponse.json({ error: "That instalment is not paid" }, { status: 400 });
-  await db.invoiceInstallment.update({ where: { id: inst.id }, data: { paidAt: null, paymentMethod: "" } });
-  await db.invoice.update({ where: { id: inst.invoiceId }, data: { status: "SENT", paidAt: null } });
-  await db.studioPayment.create({
-    data: {
-      userId: user.id,
-      source: "REFUND",
-      sourceId: inst.invoiceId,
-      label: `Refund: ${inst.invoice.number}, ${inst.label || "Payment"}`,
-      payerName: inst.invoice.contact?.name ?? "",
-      payerEmail: inst.invoice.contact?.email ?? "",
-      amountCents: -inst.amountCents,
-      tipCents: 0,
-      method: inst.paymentMethod || "card",
-    },
-  });
-  await logStudioMessage(user.id, {
-    kind: "PAYMENT",
-    name: inst.invoice.contact?.name ?? "",
-    email: inst.invoice.contact?.email ?? "",
-    subject: `Refund issued: ${fmtMoney(inst.amountCents)} on ${inst.invoice.number}`,
-    body: `You refunded ${fmtMoney(inst.amountCents)} (${inst.label || "instalment"}) on invoice ${inst.invoice.number}; the instalment is open again.${reason ? ` Reason: ${reason}` : ""}`,
-  });
-  await notify(user.id, "INVOICE_PAID", `Refund issued: ${fmtMoney(inst.amountCents)}`, inst.invoice.number, "/studio/reports");
-  return NextResponse.json({ ok: true, amountCents: inst.amountCents });
+  const inv = await db.invoice.findFirst({ where: { id, userId }, include: { contact: true, installments: true } });
+  if (!inv || inv.status !== "PAID" || inv.installments.length > 0) return null;
+  const rows = await db.studioPayment.findMany({ where: { userId, source: "INVOICE", sourceId: inv.id, amountCents: { gt: 0 }, status: { not: "REFUNDED" } }, orderBy: { createdAt: "desc" } });
+  if (rows[0]) return rows[0].id;
+  const total = calcTotals(parseItems(inv.items), inv.taxRate, inv.discountType, inv.discountValue, 0).total;
+  const made = await ledger({ userId, source: "INVOICE", sourceId: inv.id, label: `${inv.number}, Full balance`, payerName: inv.contact?.name, payerEmail: inv.contact?.email, amountCents: total, tipCents: inv.tipCents, method: "manual" });
+  return made.id;
 }

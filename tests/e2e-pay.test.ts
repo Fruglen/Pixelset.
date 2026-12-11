@@ -281,3 +281,202 @@ test("store: change an unpaid order, then cancel it and get the gift card back (
   const pay = await api(`/api/pay-order/${orderId}`, "POST", { method: "card" }, false);
   assert.equal(pay.status, 409);
 });
+
+// ---------------------------------------------------------------- studio
+
+test("booking: retainer paid with a tip, then the balance in full (M20, M21, M22)", async () => {
+  const starts = new Date(Date.now() + 20 * 86400e3);
+  const b = await db.booking.create({ data: { userId, title: "Pay test session", startsAt: starts, endsAt: new Date(starts.getTime() + 3600e3), totalCents: 40000, retainerCents: 10000, paymentStatus: "UNPAID", source: "ONLINE" } });
+  const page = await api(`/pay/booking/${b.id}`, "GET", undefined, false);
+  assert.equal(page.status, 200);
+  assert.doesNotMatch(page.text, /Payments not connected yet/);
+
+  const start = await api(`/api/pay-booking/${b.id}`, "POST", { tipCents: 1500, method: "card" }, false);
+  assert.equal(start.status, 200, start.text);
+  assert.match(start.json.url, /cs_test_/);
+  let row = await db.booking.findUniqueOrThrow({ where: { id: b.id } });
+  assert.equal(row.paymentStatus, "UNPAID", "nothing is marked paid before Stripe says so");
+  const s1 = fake.sessions.get(sessionIdOf(start.json.url))!;
+  assert.equal(s1.amount_total, 11500, "retainer plus tip");
+  await fake.pay(s1.id);
+  row = await until(async () => {
+    const r = await db.booking.findUniqueOrThrow({ where: { id: b.id } });
+    return r.paymentStatus === "RETAINER_PAID" ? r : null;
+  }, "the retainer to be paid");
+  assert.equal(row.paidCents, 10000);
+  assert.equal(row.tipCents, 1500);
+
+  const rest = await api(`/api/pay-booking/${b.id}`, "POST", { method: "card" }, false);
+  assert.equal(rest.status, 200, rest.text);
+  const s2 = fake.sessions.get(sessionIdOf(rest.json.url))!;
+  assert.equal(s2.amount_total, 30000, "the rest of the booking");
+  await fake.pay(s2.id);
+  row = await until(async () => {
+    const r = await db.booking.findUniqueOrThrow({ where: { id: b.id } });
+    return r.paymentStatus === "PAID" ? r : null;
+  }, "the booking to be paid in full");
+  assert.equal(row.paidCents, 40000);
+  const led = await db.studioPayment.findMany({ where: { userId, source: "BOOKING", sourceId: b.id } });
+  assert.equal(led.length, 2, "two payments in the ledger");
+  assert.equal(led.reduce((s, r) => s + r.tipCents, 0), 1500);
+  const nothing = await api(`/api/pay-booking/${b.id}`, "POST", { method: "card" }, false);
+  assert.equal(nothing.json.message, "Nothing is due right now.");
+});
+
+test("booking: a session gift card covers the whole retainer (M26)", async () => {
+  const starts = new Date(Date.now() + 21 * 86400e3);
+  const b = await db.booking.create({ data: { userId, title: "Gift test session", startsAt: starts, endsAt: new Date(starts.getTime() + 3600e3), totalCents: 20000, retainerCents: 5000, source: "ONLINE" } });
+  const code = `PAYT${Date.now().toString(36).toUpperCase()}`;
+  const gc = await db.giftCard.create({ data: { userId, code, initialCents: 7500, balanceCents: 7500 } });
+  const r = await api(`/api/pay-booking/${b.id}`, "POST", { giftCardCode: code, method: "card" }, false);
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.paid, true);
+  assert.equal((await db.booking.findUniqueOrThrow({ where: { id: b.id } })).paymentStatus, "RETAINER_PAID");
+  assert.equal((await db.giftCard.findUniqueOrThrow({ where: { id: gc.id } })).balanceCents, 2500);
+});
+
+async function makeInvoice(totalCents: number, extra: Record<string, unknown> = {}) {
+  return db.invoice.create({ data: { userId, number: `PT-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e4)}`, title: "Pay test", status: "SENT", sentAt: new Date(), items: JSON.stringify([{ description: "Session", qty: 1, unitCents: totalCents }]), ...extra } });
+}
+
+test("invoice: paid by card with a tip, then part refunded (M37, M41, M44)", async () => {
+  const inv = await makeInvoice(25000);
+  const page = await api(`/pay/${inv.token}`, "GET", undefined, false);
+  assert.equal(page.status, 200);
+  const start = await api(`/api/pay/${inv.token}`, "POST", { method: "card", tipCents: 2000 }, false);
+  assert.equal(start.status, 200, start.text);
+  const s = fake.sessions.get(sessionIdOf(start.json.url))!;
+  assert.equal(s.amount_total, 27000);
+  assert.equal((await db.invoice.findUniqueOrThrow({ where: { id: inv.id } })).status, "SENT", "not paid before Stripe confirms");
+  await fake.pay(s.id);
+  const paid = await until(async () => {
+    const i = await db.invoice.findUniqueOrThrow({ where: { id: inv.id } });
+    return i.status === "PAID" ? i : null;
+  }, "the invoice to be paid");
+  assert.equal(paid.tipCents, 2000);
+  assert.match(paid.processorRef, /^pi_/);
+  // A repeated webhook does not pay it twice.
+  await fake.send("checkout.session.completed", fake.sessions.get(s.id)!);
+  assert.equal(await db.studioPayment.count({ where: { userId, source: "INVOICE", sourceId: inv.id, amountCents: { gt: 0 } } }), 1);
+
+  const before = fake.refunds.length;
+  const part = await api("/api/studio/payments/refund", "POST", { kind: "invoice", id: inv.id, amountCents: 5000, reason: "Shorter session" });
+  assert.equal(part.status, 200, part.text);
+  assert.equal(fake.refunds.length, before + 1, "the refund went through Stripe");
+  assert.equal(Number(fake.refunds[fake.refunds.length - 1].amount), 5000);
+  const row = await db.studioPayment.findFirstOrThrow({ where: { userId, source: "INVOICE", sourceId: inv.id, amountCents: { gt: 0 } } });
+  assert.equal(row.refundedCents, 5000);
+  const tooMuch = await api("/api/studio/payments/refund", "POST", { kind: "ledger", id: row.id, amountCents: 999999 });
+  assert.equal(tooMuch.status, 400, "cannot refund more than was paid");
+});
+
+test("invoice: only the chosen ways to pay are offered, and a cancelled invoice cannot be paid (M37, M43)", async () => {
+  const inv = await makeInvoice(8000, { paymentMethods: "paypal" });
+  const card = await api(`/api/pay/${inv.token}`, "POST", { method: "card" }, false);
+  assert.ok([400, 409].includes(card.status), card.text);
+  assert.match(card.json.error, /not available/);
+  const pp = await api(`/api/pay/${inv.token}`, "POST", { method: "paypal" }, false);
+  assert.equal(pp.status, 200, pp.text);
+  assert.ok(pp.json.url, "PayPal approval link");
+
+  const cancel = await api(`/api/studio/invoices/${inv.id}`, "PATCH", { action: "cancel" });
+  assert.equal(cancel.status, 200, cancel.text);
+  const blocked = await api(`/api/pay/${inv.token}`, "POST", { method: "paypal" }, false);
+  assert.equal(blocked.status, 400);
+  const page = await api(`/pay/${inv.token}`, "GET", undefined, false);
+  assert.match(page.text, /cancelled/i);
+  const reopen = await api(`/api/studio/invoices/${inv.id}`, "PATCH", { action: "reopen" });
+  assert.equal(reopen.status, 200, reopen.text);
+  assert.equal((await db.invoice.findUniqueOrThrow({ where: { id: inv.id } })).cancelledAt, null);
+});
+
+test("invoice: 'take payment in person' never marks it paid by itself (M89)", async () => {
+  const inv = await makeInvoice(6000);
+  const r = await api(`/api/studio/invoices/${inv.id}`, "PATCH", { action: "tapToPay" });
+  assert.equal(r.status, 200, r.text);
+  assert.match(r.json.payUrl, new RegExp(`/pay/${inv.token}`));
+  assert.equal((await db.invoice.findUniqueOrThrow({ where: { id: inv.id } })).status, "SENT");
+});
+
+test("payment link: create, pay with a tip, status shows paid (M48)", async () => {
+  const made = await api("/api/studio/payment-links", "POST", { title: "Mini session deposit", amountCents: 7500 });
+  assert.ok([200, 201].includes(made.status), made.text);
+  const link = await db.paymentLink.findFirstOrThrow({ where: { userId, title: "Mini session deposit" }, orderBy: { createdAt: "desc" } });
+  const page = await api(`/pay/link/${link.token}`, "GET", undefined, false);
+  assert.equal(page.status, 200);
+  assert.match(page.text, /Mini session deposit/);
+  const start = await api(`/api/pay-link/${link.token}`, "POST", { method: "card", tipCents: 500, payerName: "Link Payer", payerEmail: "payer@example.com" }, false);
+  assert.equal(start.status, 200, start.text);
+  const s = fake.sessions.get(sessionIdOf(start.json.url))!;
+  assert.equal(s.amount_total, 8000);
+  assert.equal(await db.studioPayment.count({ where: { userId, source: "PAYMENT_LINK", sourceId: link.id } }), 0);
+  await fake.pay(s.id);
+  const row = await until(() => db.studioPayment.findFirst({ where: { userId, source: "PAYMENT_LINK", sourceId: link.id } }), "the link payment");
+  assert.equal(row.amountCents, 7500);
+  assert.equal(row.tipCents, 500, "the tip is kept apart from the amount");
+  assert.equal(row.payerEmail, "payer@example.com");
+  const full = await api("/api/studio/payments/refund", "POST", { kind: "ledger", id: row.id });
+  assert.equal(full.status, 200, full.text);
+  assert.equal((await db.studioPayment.findUniqueOrThrow({ where: { id: row.id } })).status, "REFUNDED");
+  await db.paymentLink.update({ where: { id: link.id }, data: { active: false } });
+  const off = await api(`/api/pay-link/${link.token}`, "POST", { method: "card" }, false);
+  assert.equal(off.status, 404);
+});
+
+test("disputes list, payout balance, tax forms and instant payouts answer honestly (M84, M85, M86)", async () => {
+  const d = await api("/api/studio/payments/disputes");
+  assert.equal(d.status, 200, d.text);
+  const p = await api("/api/studio/payments/payouts");
+  assert.equal(p.status, 200, p.text);
+  assert.equal(p.json.ownAccount, false, "Pixora-managed payments have no own Stripe balance");
+  const no = await api("/api/studio/payments/payouts", "POST", { amountCents: 1000 });
+  assert.equal(no.status, 409, "the shared account is never paid out");
+  assert.equal(fake.payouts.length, 0);
+  const t = await api("/api/studio/payments/tax-forms");
+  assert.equal(t.status, 200, t.text);
+
+  // With the photographer's own connected Stripe account, instant payouts work.
+  await db.studioProfile.update({ where: { userId }, data: { stripeConnected: true, stripeAccount: "acct_test_e2e" } });
+  try {
+    const bal = await api("/api/studio/payments/payouts");
+    assert.equal(bal.json.ownAccount, true, bal.text);
+    assert.equal(bal.json.instantEnabled, true);
+    const big = await api("/api/studio/payments/payouts", "POST", { amountCents: 99999999 });
+    assert.equal(big.status, 400);
+    const ok = await api("/api/studio/payments/payouts", "POST", { amountCents: 5000 });
+    assert.equal(ok.status, 200, ok.text);
+    assert.equal(fake.payouts.length, 1);
+    assert.equal(fake.payouts[0].method, "instant");
+    assert.equal(fake.payouts[0].account, "acct_test_e2e");
+  } finally {
+    await db.studioProfile.update({ where: { userId }, data: { stripeAccount: "" } });
+    await api("/api/studio/payments/switch", "POST", { to: "pixora" });
+  }
+});
+
+// ---------------------------------------------------------------- tap to pay prep
+
+test("Tap to Pay prep: connection token, location and a card-present payment settle through the webhook (M88)", async () => {
+  const anon = await api("/api/v1/terminal/connection-token", "POST", {}, false);
+  assert.equal(anon.status, 401);
+  await db.studioProfile.update({ where: { userId }, data: { terminalLocationId: "" } });
+  const tok = await api("/api/v1/terminal/connection-token", "POST", {});
+  assert.equal(tok.status, 200, tok.text);
+  assert.match(tok.json.secret, /^pst_test_/);
+  const bad = await api("/api/v1/terminal/location", "POST", { line1: "" });
+  assert.equal(bad.status, 400);
+  const loc = await api("/api/v1/terminal/location", "POST", { line1: "1 Studio Way", city: "Austin", state: "TX", postalCode: "78701" });
+  assert.equal(loc.status, 200, loc.text);
+  assert.ok(loc.json.location);
+  assert.equal((await api("/api/v1/terminal/location")).json.location, loc.json.location);
+
+  const inv = await makeInvoice(9000);
+  const pi = await api("/api/v1/terminal/payment-intent", "POST", { invoiceId: inv.id });
+  assert.equal(pi.status, 200, pi.text);
+  assert.equal(pi.json.amountCents, 9000);
+  assert.equal((await db.invoice.findUniqueOrThrow({ where: { id: inv.id } })).status, "SENT");
+  const call = fake.calls.filter((c) => c.path === "payment_intents").pop()!;
+  const ev = await fake.send("payment_intent.succeeded", { id: pi.json.paymentIntent, object: "payment_intent", amount: 9000, amount_received: 9000, status: "succeeded", payment_method_types: ["card_present"], metadata: call.params.metadata });
+  assert.equal(ev.status, 200);
+  await until(async () => (await db.invoice.findUniqueOrThrow({ where: { id: inv.id } })).status === "PAID", "the tap payment to settle");
+});

@@ -125,3 +125,11 @@ export function creditUsable(card: { active: boolean; balanceCents: number; expi
   if (card.balanceCents <= 0) return "This code has no balance left";
   return "";
 }
+
+/** Bookings marked paid before payments were tracked in cents. */
+export function legacyPaid(b: { paidCents: number; paymentStatus: string; totalCents: number; retainerCents: number }): number {
+  if (b.paidCents > 0) return 0;
+  if (b.paymentStatus === "PAID") return b.totalCents;
+  if (b.paymentStatus === "RETAINER_PAID") return b.retainerCents;
+  return 0;
+}

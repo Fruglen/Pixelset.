@@ -131,40 +131,40 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   // settle the next open instalment (or the full balance) as an in-person
   // card payment and record it like any other payment.
   if (body.action === "tapToPay") {
+    // In-person payment never marks an invoice paid by itself. The
+    // photographer shows the client a QR code for the invoice's pay page (or
+    // uses Tap to Pay in the phone app when it exists) and the invoice turns
+    // paid when the processor confirms the money.
     const denied = await permissionError("payments");
     if (denied) return NextResponse.json({ error: denied }, { status: 403 });
-    const { recordPayment } = await import("@/lib/studio-flow");
-    const { notify } = await import("@/lib/notify");
-    const next = invoice.installments.find((i) => !i.paidAt);
-    if (invoice.installments.length > 0 && next) {
-      await db.invoiceInstallment.update({ where: { id: next.id }, data: { paidAt: new Date(), paymentMethod: "Tap to Pay" } });
-      await recordPayment({
-        userId: ctx.user.id,
-        source: "INVOICE",
-        sourceId: invoice.id,
-        label: `${invoice.number}, ${next.label || "Payment"} (in person)`,
-        payerName: invoice.contact?.name,
-        payerEmail: invoice.contact?.email,
-        amountCents: next.amountCents,
-        method: "Tap to Pay",
-      });
-    } else if (invoice.installments.length === 0) {
-      const { calcTotals, parseItems } = await import("@/lib/studio");
-      const totals = calcTotals(parseItems(invoice.items), invoice.taxRate, invoice.discountType, invoice.discountValue, invoice.tipCents);
-      data.status = "PAID";
-      data.paidAt = new Date();
-      await recordPayment({
-        userId: ctx.user.id,
-        source: "INVOICE",
-        sourceId: invoice.id,
-        label: `${invoice.number}, full balance (in person)`,
-        payerName: invoice.contact?.name,
-        payerEmail: invoice.contact?.email,
-        amountCents: totals.total,
-        method: "Tap to Pay",
+    if (invoice.status === "DRAFT") return NextResponse.json({ error: "Send the invoice first, then take the payment." }, { status: 400 });
+    return NextResponse.json({ ok: true, payUrl: absoluteUrl(`/pay/${invoice.token}`), message: "Show the QR code to your client. The invoice turns paid as soon as their payment goes through." });
+  }
+  // Cancel an invoice: nothing more can be paid on it. Money already paid
+  // stays recorded (refund it from the payments list if it should go back).
+  if (body.action === "cancel") {
+    const denied = await permissionError("payments");
+    if (denied) return NextResponse.json({ error: denied }, { status: 403 });
+    if (invoice.status === "PAID") return NextResponse.json({ error: "This invoice is fully paid. Refund the payment instead of cancelling." }, { status: 400 });
+    if (invoice.status !== "CANCELLED") {
+      data.status = "CANCELLED";
+      data.cancelledAt = new Date();
+      await logStudioMessage(ctx.user.id, {
+        kind: "EMAIL",
+        email: invoice.contact?.email ?? "",
+        name: invoice.contact?.name ?? "",
+        subject: `Invoice ${invoice.number} cancelled`,
+        body: `You cancelled invoice ${invoice.number}. The payment page now says nothing is due.`,
       });
     }
-    await notify(ctx.user.id, "INVOICE_PAID", `In person payment on ${invoice.number}`, "Taken with Tap to Pay", `/studio/invoices/${invoice.id}`);
+  }
+  if (body.action === "reopen" && invoice.status === "CANCELLED") {
+    data.status = "SENT";
+    data.cancelledAt = null;
+  }
+  // Payment methods allowed on this invoice (empty = every method that is switched on).
+  if (Array.isArray(body.paymentMethods)) {
+    data.paymentMethods = Array.from(new Set((body.paymentMethods as unknown[]).map((m) => String(m)).filter((m) => ["card", "paypal", "manual"].includes(m)))).join(",");
   }
   if (body.action === "revertToDraft" && invoice.status === "SENT") {
     data.status = "DRAFT";

@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
       title,
       description: typeof body.description === "string" ? body.description.slice(0, 1000) : "",
       amountCents: Math.max(0, Math.round(Number(body.amountCents) || 0)),
+      allowTips: body.allowTips !== false,
     },
   });
   return NextResponse.json({ id: link.id, token: link.token });

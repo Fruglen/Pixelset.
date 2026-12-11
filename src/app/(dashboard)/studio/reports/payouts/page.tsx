@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { paymentRows } from "@/lib/studio-payments";
 import { PaymentsTabs } from "../../payments-tabs";
+import { PayoutPanel } from "./payout-panel";
 
 export const dynamic = "force-dynamic";
 
@@ -43,12 +44,14 @@ export default async function StudioPayoutsPage() {
       <div className="space-y-6">
         <h1 className="font-display text-2xl">Payouts</h1>
 
+        <PayoutPanel />
+
         <div className="grid md:grid-cols-2 gap-3">
           <div className="card p-4">
             <p className="text-xs text-neutral-500">Payout Schedule</p>
             <p className="text-lg font-medium mt-1">Daily</p>
             <p className="text-xs text-neutral-500 mt-1">
-              Manual payments land in your own account the day each client sends them. Pixora never holds your money.
+              Payments clients send you directly (cash, transfer) land in your own account the day they send them. Card payments are paid out by Stripe.
             </p>
           </div>
           <div className="card p-4">

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { clientPaymentMethods } from "@/lib/processors";
 import { brandFor, brandVars } from "@/lib/brand";
 import { BrandMark } from "@/components/brand-mark";
 import type { Metadata } from "next";
@@ -101,7 +102,7 @@ export default async function ManageBookingPage({ params }: { params: { token: s
             token={params.token}
             questionnaire={b.sessionType?.questionnaire && !b.response ? { name: b.sessionType.questionnaire.name, fields } : null}
             contract={b.contract && b.contract.status !== "SIGNED" ? { token: b.contract.token, title: b.contract.title, body: b.contract.body } : null}
-            payment={b.retainerCents > 0 && b.paymentStatus === "UNPAID" ? { cents: b.retainerCents } : null}
+            payment={b.retainerCents > 0 && b.paymentStatus === "UNPAID" ? { cents: b.retainerCents, bookingId: b.id, online: profile ? clientPaymentMethods(profile).stripeLive || clientPaymentMethods(profile).paypalLive : false } : null}
             payMethods={{
               stripe: profile?.showStripe ?? true,
               paypal: profile?.showPaypal ?? false,
