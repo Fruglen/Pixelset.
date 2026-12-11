@@ -4,25 +4,28 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BrandingFields } from "../../branding-fields";
-
-const SMART_FIELDS = [
-  { token: "{{client_name}}", label: "Client name" },
-  { token: "{{client_email}}", label: "Client email" },
-  { token: "{{client_phone}}", label: "Client phone" },
-  { token: "{{session_type}}", label: "Session type" },
-  { token: "{{session_date}}", label: "Session date" },
-  { token: "{{session_location}}", label: "Location" },
-  { token: "{{session_price}}", label: "Price" },
-  { token: "{{retainer}}", label: "Retainer" },
-  { token: "{{business_name}}", label: "Business name" },
-  { token: "{{photographer_name}}", label: "Photographer" },
-  { token: "{{today}}", label: "Today's date" },
-];
+import { ContractFieldsEditor } from "@/components/contract-fields-editor";
+import { DocumentVariablesPicker } from "@/components/document-variables-picker";
+import { splitContractBody, type ContractField } from "@/lib/contract-docs";
+import type { CustomVariable } from "@/lib/contract-vars";
 
 export function TemplateEditor({
   template,
+  smartFields,
+  customVariables,
 }: {
-  template: { id: string; name: string; body: string; brandLogoUrl: string; brandColor: string; headerImageUrl: string };
+  template: {
+    id: string;
+    name: string;
+    body: string;
+    brandLogoUrl: string;
+    brandColor: string;
+    headerImageUrl: string;
+    requireBusinessSignature: boolean;
+    fields: ContractField[];
+  };
+  smartFields: { token: string; label: string }[];
+  customVariables: CustomVariable[];
 }) {
   const router = useRouter();
   const [name, setName] = useState(template.name);
@@ -32,6 +35,8 @@ export function TemplateEditor({
     brandColor: template.brandColor,
     headerImageUrl: template.headerImageUrl,
   });
+  const [requireBusiness, setRequireBusiness] = useState(template.requireBusinessSignature);
+  const [fields, setFields] = useState<ContractField[]>(template.fields);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const textRef = useRef<HTMLTextAreaElement>(null);
@@ -41,7 +46,7 @@ export function TemplateEditor({
     const res = await fetch(`/api/studio/contract-templates/${template.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, body, ...brand }),
+      body: JSON.stringify({ name, body, ...brand, requireBusinessSignature: requireBusiness, fields: fields.filter((f) => f.label.trim()) }),
     });
     setBusy(false);
     if (res.ok) {
@@ -50,6 +55,12 @@ export function TemplateEditor({
       router.refresh();
     }
   }
+
+  const placedIds = new Set(
+    splitContractBody(body, fields)
+      .segments.filter((x) => x.kind === "field")
+      .map((x) => (x.kind === "field" ? x.field.id : ""))
+  );
 
   function insertToken(token: string) {
     const el = textRef.current;
@@ -75,7 +86,7 @@ export function TemplateEditor({
         </Link>
         <div className="flex items-center gap-2">
           {msg ? <span className="text-sm text-emerald-600">{msg}</span> : null}
-          <button className="btn-primary" disabled={busy} onClick={save}>
+          <button className="btn-primary min-h-[44px]" disabled={busy} onClick={save}>
             {busy ? "Saving…" : "Save template"}
           </button>
         </div>
@@ -87,22 +98,16 @@ export function TemplateEditor({
           <input className="input max-w-md" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <BrandingFields value={brand} onChange={setBrand} note="New contracts made from this template start with this branding, and each contract can override it." />
-        <div>
-          <label className="label">Smart fields, click to insert at the cursor</label>
-          <div className="flex flex-wrap gap-1.5">
-            {SMART_FIELDS.map((f) => (
-              <button
-                key={f.token}
-                type="button"
-                title={f.token}
-                className="text-xs border border-neutral-300 rounded-full px-2.5 py-1 hover:bg-neutral-100"
-                onClick={() => insertToken(f.token)}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <label className="flex items-start gap-3 text-sm cursor-pointer min-h-[44px]">
+          <input type="checkbox" className="mt-1 h-4 w-4" checked={requireBusiness} onChange={(e) => setRequireBusiness(e.target.checked)} />
+          <span>
+            Require my signature too
+            <span className="block text-xs text-neutral-500">
+              Contracts from this template count as fully signed only after you countersign from Studio Manager (you can sign before or after the client).
+            </span>
+          </span>
+        </label>
+        <DocumentVariablesPicker smartFields={smartFields} initialCustom={customVariables} onInsert={insertToken} />
         <div>
           <label className="label">Contract text</label>
           <textarea
@@ -112,10 +117,20 @@ export function TemplateEditor({
             onChange={(e) => setBody(e.target.value)}
           />
           <p className="text-xs text-neutral-400 mt-2">
-            Smart fields fill in automatically when a contract is created from this template (from the chosen
+            Variables fill in automatically when a contract is created from this template (from the chosen
             client, session type and your business details). Unresolved fields stay visible so you can fill
             them by hand.
           </p>
+        </div>
+      </div>
+
+      <div className="card p-5">
+        <ContractFieldsEditor fields={fields} onChange={setFields} onInsert={insertToken} placedIds={placedIds} />
+        <div className="flex justify-end items-center gap-2 mt-4">
+          {msg ? <span className="text-sm text-emerald-600">{msg}</span> : null}
+          <button className="btn-primary min-h-[44px]" disabled={busy} onClick={save}>
+            {busy ? "Saving…" : "Save template"}
+          </button>
         </div>
       </div>
     </div>

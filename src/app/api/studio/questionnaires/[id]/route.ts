@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-
-const FIELD_TYPES = ["text", "textarea", "choice", "date"];
+import { normalizeQuestionFields } from "@/lib/form-fields";
 
 async function own(id: string) {
   const user = await getCurrentUser();
@@ -30,16 +29,8 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     await db.questionnaireResponse.updateMany({ where: { id: String(body.testimonialResponseId), questionnaireId: q.id }, data: { testimonial: body.testimonial } });
   }
   if (Array.isArray(body.fields)) {
-    const fields = body.fields
-      .filter((f: Record<string, unknown>) => f && typeof f.label === "string" && (f.label as string).trim())
-      .map((f: Record<string, unknown>, i: number) => ({
-        id: typeof f.id === "string" && f.id ? f.id : `f${Date.now()}_${i}`,
-        type: FIELD_TYPES.includes(f.type as string) ? f.type : "text",
-        label: (f.label as string).trim(),
-        options: typeof f.options === "string" ? f.options : "",
-        required: f.required === true,
-      }));
-    data.fields = JSON.stringify(fields);
+    // M52: every question type (checkboxes, email, phone, number, date and time, explanation) is kept.
+    data.fields = JSON.stringify(normalizeQuestionFields(body.fields));
   }
   await db.questionnaire.update({ where: { id: q.id }, data });
   return NextResponse.json({ ok: true });

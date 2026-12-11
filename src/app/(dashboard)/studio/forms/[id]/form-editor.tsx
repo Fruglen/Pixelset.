@@ -3,21 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { QuestionFieldsEditor } from "@/components/question-fields-editor";
+import type { QuestionField } from "@/lib/form-fields";
 
-interface Field {
-  id: string;
-  type: string;
-  label: string;
-  options: string;
-  required: boolean;
-}
-
-const TYPES = [
-  { v: "text", label: "Short text" },
-  { v: "textarea", label: "Long text" },
-  { v: "choice", label: "Multiple choice" },
-  { v: "date", label: "Date" },
-];
+type Field = QuestionField;
 
 export function FormEditor({
   form,
@@ -58,7 +47,6 @@ export function FormEditor({
     router.refresh();
   }
 
-  const upd = (i: number, patch: Partial<Field>) => setF({ ...f, fields: f.fields.map((x, j) => (j === i ? { ...x, ...patch } : x)) });
   const signature = `<a href="${link}" style="color:#1c1c1c;text-decoration:underline">Book a session with ${business}</a>`;
   const embed = `<iframe src="${link}?embed=1" style="width:100%;min-height:640px;border:0" title="${f.name}"></iframe>`;
 
@@ -136,38 +124,7 @@ export function FormEditor({
       <section className="card p-5 space-y-3">
         <h2 className="font-display text-lg">Questions</h2>
         <p className="text-xs text-neutral-400">Name, email and phone are always asked.</p>
-        {f.fields.map((fl, i) => (
-          <div key={fl.id} className="border border-neutral-200 rounded-md p-3 space-y-2">
-            <div className="grid grid-cols-[1fr_150px] gap-2">
-              <input className="input" placeholder="Question" value={fl.label} onChange={(e) => upd(i, { label: e.target.value })} />
-              <select className="input" value={fl.type} onChange={(e) => upd(i, { type: e.target.value })}>
-                {TYPES.map((t) => (
-                  <option key={t.v} value={t.v}>
-                    {t.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {fl.type === "choice" ? (
-              <input className="input" placeholder="Options, comma-separated" value={fl.options} onChange={(e) => upd(i, { options: e.target.value })} />
-            ) : null}
-            <div className="flex items-center justify-between text-xs">
-              <label className="flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" checked={fl.required} onChange={(e) => upd(i, { required: e.target.checked })} />
-                Required
-              </label>
-              <button className="underline text-red-600" onClick={() => setF({ ...f, fields: f.fields.filter((_, j) => j !== i) })}>
-                Remove
-              </button>
-            </div>
-          </div>
-        ))}
-        <button
-          className="btn-secondary"
-          onClick={() => setF({ ...f, fields: [...f.fields, { id: `f${Date.now()}`, type: "text", label: "", options: "", required: false }] })}
-        >
-          + Question
-        </button>
+        <QuestionFieldsEditor fields={f.fields} onChange={(fields: Field[]) => setF({ ...f, fields })} />
       </section>
 
       <section className="card p-5">

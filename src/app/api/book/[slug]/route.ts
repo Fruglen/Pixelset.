@@ -16,6 +16,10 @@ import { sendBookingConfirmation } from "@/lib/studio-flow";
 import { notify } from "@/lib/notify";
 import { randomUUID } from "crypto";
 import { STUDIO_LIMITS, planFor } from "@/lib/plans";
+import { waitlistCount } from "@/lib/studio-scheduling";
+import { parseQuestionFields, validateAnswers } from "@/lib/form-fields";
+import { documentVariables } from "@/lib/document-variables";
+import { initialFieldValues, parseContractFields, renderContractText } from "@/lib/contract-docs";
 
 // Public booking endpoint for /book/[slug]. Creates the booking (or a waitlist
 // entry when a mini slot is full), the contact, the questionnaire response and -
@@ -45,6 +49,13 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     // the photographer calls the client, so a number is required
     return NextResponse.json({ error: "Enter a phone number so we can call you." }, { status: 400 });
   }
+  // M52: questionnaire answers are validated (required questions, answer formats) before anything is booked.
+  const questionCheck = sessionType.questionnaire
+    ? validateAnswers(parseQuestionFields(sessionType.questionnaire.fields), body.answers, { maxLength: 2000 })
+    : null;
+  if (questionCheck && !questionCheck.ok) {
+    return NextResponse.json({ error: questionCheck.error, fieldId: questionCheck.fieldId }, { status: 400 });
+  }
 
   // ---- Resolve the time: a mini slot, or a date + time for regular sessions.
   let startsAt: Date;
@@ -61,6 +72,10 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     if (slot.bookings.length >= slot.capacity) {
       if (!sessionType.waitlistEnabled) {
         return NextResponse.json({ error: "That slot just filled up, pick another time." }, { status: 409 });
+      }
+      // Studio builder M17: optional cap on how many people can wait per slot.
+      if (sessionType.waitlistCap > 0 && (await waitlistCount(slot.id)) >= sessionType.waitlistCap) {
+        return NextResponse.json({ error: "That slot and its waitlist are full, pick another time." }, { status: 409 });
       }
       waitlisted = true;
     }
@@ -113,6 +128,10 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   const needsApproval = !waitlisted && sessionType.requiresApproval && studioLimits.manualApproval;
 
   const contact = await upsertContact(user.id, { name, email, phone });
+  // Studio builder M18: marketing opt-in ticked by the client on the booking site.
+  if (body.marketingOptIn === true) {
+    await db.contact.update({ where: { id: contact.id }, data: { marketingOptIn: true, marketingOptInAt: new Date() } });
+  }
 
   const booking = await db.booking.create({
     data: {
@@ -156,13 +175,8 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   await syncBookingToGoogle(booking.id);
 
   // ---- Questionnaire response (answers keyed by field id).
-  if (sessionType.questionnaire && body.answers && typeof body.answers === "object") {
-    const fields = JSON.parse(sessionType.questionnaire.fields || "[]") as { id: string }[];
-    const answers: Record<string, string> = {};
-    for (const f of fields) {
-      const v = (body.answers as Record<string, unknown>)[f.id];
-      if (typeof v === "string" && v.trim()) answers[f.id] = v.slice(0, 2000);
-    }
+  if (sessionType.questionnaire && questionCheck?.ok && body.answers && typeof body.answers === "object") {
+    const answers = questionCheck.answers;
     await db.questionnaireResponse.create({
       data: {
         questionnaireId: sessionType.questionnaire.id,
@@ -192,6 +206,8 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
       business_name: user.businessName || user.name,
       photographer_name: user.name,
       today: formatDate(new Date()),
+      // M60: addresses, business contact details and custom variables
+      ...(await documentVariables(user.id, contact)),
     });
     const contract = await db.contract.create({
       data: {
@@ -205,11 +221,15 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
         brandLogoUrl: sessionType.contractTemplate.brandLogoUrl,
         brandColor: sessionType.contractTemplate.brandColor,
         headerImageUrl: sessionType.contractTemplate.headerImageUrl,
+        // M58/M59: countersignature requirement and fillable fields come from the template
+        requireBusinessSignature: sessionType.contractTemplate.requireBusinessSignature,
+        fieldsJson: sessionType.contractTemplate.fieldsJson,
         sentAt: new Date(),
       },
     });
     contractToken = contract.token;
-    contractBody = rendered;
+    const contractFields = parseContractFields(contract.fieldsJson);
+    contractBody = renderContractText(rendered, contractFields, initialFieldValues(contractFields, {}));
     contractTitle = contract.title;
   }
 

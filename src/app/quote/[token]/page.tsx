@@ -5,7 +5,8 @@ import { DocThemeHead } from "@/components/doc-theme-head";
 import { BrandMark } from "@/components/brand-mark";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
-import { calcTotals, defaultQuoteSelection, fmtMoney, parseQuoteItems, selectedQuoteItems } from "@/lib/studio";
+import { calcTotals, defaultQuoteSelection, fmtMoney, selectedQuoteItems } from "@/lib/studio";
+import { applyQuantities, parseQuantities, parseQuoteItemsWithQty, parseSelection } from "@/lib/quote-qty";
 import { formatDate } from "@/lib/utils";
 import { QuoteClient } from "./quote-client";
 
@@ -20,15 +21,19 @@ export default async function QuotePage({ params }: { params: { token: string } 
   });
   if (!quote || quote.status === "DRAFT") notFound();
 
-  const quoteItems = parseQuoteItems(quote.items);
-  const chosen: number[] = quote.selection ? (JSON.parse(quote.selection) as number[]) : defaultQuoteSelection(quoteItems);
-  const hasChoices = quoteItems.some((it) => it.kind !== "fixed");
-  const open = quote.status === "SENT";
-  // Accepted quotes show exactly what the client chose; open quotes show the included items, choices are picked below.
-  const items = open && hasChoices ? quoteItems.filter((it) => it.kind === "fixed") : selectedQuoteItems(quoteItems, chosen);
-  const totals = calcTotals(selectedQuoteItems(quoteItems, chosen), quote.taxRate, quote.discountType, quote.discountValue);
+  const quoteItems = parseQuoteItemsWithQty(quote.items);
+  const chosen: number[] = parseSelection(quote.selection) ?? defaultQuoteSelection(quoteItems);
+  const quantities = parseQuantities(quote.quantities);
+  const finalItems = applyQuantities(quoteItems, quantities);
   const business = quote.user.businessName || quote.user.name;
   const expired = !!quote.validUntil && quote.validUntil.getTime() < Date.now() && quote.status === "SENT";
+  // M50: anything the client can change (packages, extras, quantities) is handled by QuoteClient.
+  const hasChoices = quoteItems.some((it) => it.kind !== "fixed" || it.qtyAdjustable);
+  const open = quote.status === "SENT" && !expired;
+  const cancelled = quote.status === "CANCELLED";
+  // Accepted quotes show exactly what the client chose (with their quantities); open quotes show the fixed items, choices are made below.
+  const items = open && hasChoices ? finalItems.filter((it) => it.kind === "fixed" && !it.qtyAdjustable) : selectedQuoteItems(finalItems, chosen);
+  const totals = calcTotals(selectedQuoteItems(finalItems, chosen), quote.taxRate, quote.discountType, quote.discountValue);
 
   const brand = await brandFor(quote.userId);
   // Fix batch 2026-11-20: site palette + font theme for the document
@@ -41,14 +46,22 @@ export default async function QuotePage({ params }: { params: { token: string } 
         {brand.logoUrl ? <p className="text-center text-xs uppercase tracking-[0.25em] text-neutral-400 mb-2">{business}</p> : null}
         <h1 className="font-display text-2xl text-center mb-8">Quote {quote.number}</h1>
 
-        <div className="bg-white border border-neutral-200 shadow-sm rounded-sm px-8 py-10 text-sm">
-          <div className="flex justify-between gap-6 mb-8">
+        {cancelled ? (
+          <div className="mb-6 text-sm text-red-800 bg-red-50 border border-red-200 rounded-md px-4 py-3" role="status">
+            <p className="font-medium">This quote was cancelled{quote.cancelledAt ? ` on ${formatDate(quote.cancelledAt)}` : ""} and can no longer be accepted.</p>
+            {quote.cancelReason ? <p className="mt-1">Reason: {quote.cancelReason}</p> : null}
+            <p className="mt-1 text-red-700">Contact {business} if you have questions or would like a new quote.</p>
+          </div>
+        ) : null}
+
+        <div className={`bg-white border border-neutral-200 shadow-sm rounded-sm px-5 sm:px-8 py-8 sm:py-10 text-sm ${cancelled ? "opacity-60" : ""}`}>
+          <div className="flex flex-col sm:flex-row justify-between gap-4 sm:gap-6 mb-8">
             <div>
               <p className="text-xs uppercase tracking-wide text-neutral-400 mb-1">Prepared for</p>
               <p className="font-medium">{quote.contact?.name ?? "-"}</p>
               {quote.contact?.email ? <p className="text-neutral-500">{quote.contact.email}</p> : null}
             </div>
-            <div className="text-right">
+            <div className="sm:text-right">
               {quote.title ? <p className="font-medium">{quote.title}</p> : null}
               {quote.validUntil ? (
                 <p className="text-neutral-500">Valid until {formatDate(quote.validUntil)}</p>
@@ -56,6 +69,7 @@ export default async function QuotePage({ params }: { params: { token: string } 
             </div>
           </div>
 
+          {items.length ? (
           <table className="w-full">
             <thead>
               <tr className="text-xs uppercase tracking-wide text-neutral-400 border-b border-neutral-200">
@@ -76,6 +90,7 @@ export default async function QuotePage({ params }: { params: { token: string } 
               ))}
             </tbody>
           </table>
+          ) : null}
 
           <div className={`flex justify-end mt-4 ${open && hasChoices ? "hidden" : ""}`}>
             <div className="w-56 space-y-1.5">
@@ -117,7 +132,7 @@ export default async function QuotePage({ params }: { params: { token: string } 
             <p className="text-center text-sm text-neutral-600 bg-neutral-100 border border-neutral-200 rounded-md px-4 py-3">
               You declined this quote{quote.declinedAt ? ` on ${formatDate(quote.declinedAt)}` : ""}.
             </p>
-          ) : expired ? (
+          ) : cancelled ? null : expired ? (
             <p className="text-center text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-4 py-3">
               This quote has expired, contact {business} for a fresh one.
             </p>
@@ -126,6 +141,7 @@ export default async function QuotePage({ params }: { params: { token: string } 
               token={params.token}
               items={quoteItems.map((it, i) => ({ ...it, index: i }))}
               initial={chosen}
+              initialQuantities={Object.fromEntries(quoteItems.map((it, i) => [i, it.qty]))}
               taxRate={quote.taxRate}
               discountType={quote.discountType}
               discountValue={quote.discountValue}

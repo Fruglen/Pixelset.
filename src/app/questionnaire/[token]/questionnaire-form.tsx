@@ -1,16 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { QuestionFields, focusQuestion } from "@/components/question-fields";
+import { validateAnswers, type QuestionField } from "@/lib/form-fields";
 
-interface QField {
-  id: string;
-  type: string;
-  label: string;
-  options: string;
-  required: boolean;
-}
-
-export function QuestionnaireForm({ token, fields, feedback, greeting }: { token: string; fields: QField[]; feedback: boolean; greeting: string }) {
+export function QuestionnaireForm({ token, fields, feedback, greeting }: { token: string; fields: QuestionField[]; feedback: boolean; greeting: string }) {
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [testimonial, setTestimonial] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -58,8 +52,19 @@ export function QuestionnaireForm({ token, fields, feedback, greeting }: { token
     };
   }, [answers, token, done]);
 
+  const [badField, setBadField] = useState("");
+
   async function submit() {
     setError("");
+    setBadField("");
+    // M52: the same validator the server runs, so a missed question is pointed out in place.
+    const check = validateAnswers(fields, answers);
+    if (!check.ok) {
+      setError(check.error);
+      setBadField(check.fieldId);
+      focusQuestion("qf", check.fieldId);
+      return;
+    }
     setBusy(true);
     const res = await fetch(`/api/questionnaire/${token}`, {
       method: "POST",
@@ -68,7 +73,14 @@ export function QuestionnaireForm({ token, fields, feedback, greeting }: { token
     });
     const out = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) return setError(out.error ?? "Could not submit.");
+    if (!res.ok) {
+      setError(out.error ?? "Could not submit.");
+      if (out.fieldId) {
+        setBadField(out.fieldId);
+        focusQuestion("qf", out.fieldId);
+      }
+      return;
+    }
     setDone(true);
   }
 
@@ -79,37 +91,14 @@ export function QuestionnaireForm({ token, fields, feedback, greeting }: { token
       {greeting ? <p className="text-sm text-neutral-600">Hi {greeting}, thank you for taking a few minutes.</p> : null}
       {savedNote ? <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-md px-3 py-2">{savedNote}</p> : null}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
-      {fields.map((f) => (
-        <div key={f.id}>
-          <label className="label">
-            {f.label}
-            {f.required ? " *" : ""}
-          </label>
-          {f.type === "textarea" ? (
-            <textarea className="input min-h-[90px]" value={answers[f.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [f.id]: e.target.value })} />
-          ) : f.type === "choice" ? (
-            <select className="input" value={answers[f.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [f.id]: e.target.value })}>
-              <option value="">Choose…</option>
-              {f.options
-                .split(",")
-                .map((o) => o.trim())
-                .filter(Boolean)
-                .map((o) => (
-                  <option key={o}>{o}</option>
-                ))}
-            </select>
-          ) : (
-            <input className="input" type={f.type === "date" ? "date" : "text"} value={answers[f.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [f.id]: e.target.value })} />
-          )}
-        </div>
-      ))}
+      <QuestionFields fields={fields} answers={answers} onChange={setAnswers} errorFieldId={badField} errorText={error} idPrefix="qf" />
       {feedback ? (
-        <label className="flex items-start gap-2 text-sm text-neutral-600 cursor-pointer">
+        <label className="flex items-start gap-2 text-sm text-neutral-600 cursor-pointer min-h-[44px]">
           <input type="checkbox" className="mt-0.5" checked={testimonial} onChange={(e) => setTestimonial(e.target.checked)} />
           You may share my feedback, with my first name, as a testimonial.
         </label>
       ) : null}
-      <button className="btn-primary" disabled={busy} onClick={submit}>
+      <button className="btn-primary min-h-[44px] w-full sm:w-auto" disabled={busy} onClick={submit}>
         {busy ? "Sending…" : "Submit"}
       </button>
     </div>

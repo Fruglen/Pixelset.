@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { RequestTimeForm } from "./request-time-form";
 import { SignaturePad } from "@/components/signature-pad";
+import { QuestionFields, focusQuestion } from "@/components/question-fields";
+import { validateAnswers } from "@/lib/form-fields";
 
 function money(cents: number) {
   return `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -25,6 +28,9 @@ interface SessionTypeInfo {
   showBookedSpots: boolean;
   waitlistEnabled: boolean;
   hasContract: boolean;
+  // Studio builder: marketing opt-in (M18) and time requests (M09)
+  marketingOptInText?: string;
+  acceptsTimeRequests?: boolean;
 }
 
 interface AddOn {
@@ -40,6 +46,7 @@ interface QField {
   label: string;
   options: string;
   required: boolean;
+  description?: string;
 }
 
 interface MiniDate {
@@ -145,8 +152,10 @@ export function BookingFlow({
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [chosenAddOns, setChosenAddOns] = useState<string[]>([]);
   const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [badQuestion, setBadQuestion] = useState("");
 
   // after booking
   const [bookingId, setBookingId] = useState("");
@@ -223,10 +232,12 @@ export function BookingFlow({
     if (sessionType.locationType === "PHONE" && !sessionType.location && !phone.trim()) {
       return setError("Enter a phone number so we can call you.");
     }
-    for (const f of questionnaireFields) {
-      if (f.required && !(answers[f.id] ?? "").trim()) {
-        return setError(`Please answer: ${f.label}`);
-      }
+    setBadQuestion("");
+    const qCheck = validateAnswers(questionnaireFields, answers);
+    if (!qCheck.ok) {
+      setBadQuestion(qCheck.fieldId);
+      focusQuestion("bq", qCheck.fieldId);
+      return setError(qCheck.error);
     }
     setBusy(true);
     const res = await fetch(`/api/book/${slug}`, {
@@ -244,6 +255,7 @@ export function BookingFlow({
         addOnIds: chosenAddOns,
         couponCode: appliedCoupon?.code ?? "",
         answers,
+        marketingOptIn,
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -499,6 +511,9 @@ export function BookingFlow({
           <button className="btn-primary" disabled={!timeChosen()} onClick={() => setStep("details")}>
             Continue
           </button>
+          {sessionType.acceptsTimeRequests ? (
+            <RequestTimeForm slug={slug} sessionTypeId={sessionType.id} optInText={sessionType.marketingOptInText ?? ""} />
+          ) : null}
         </div>
       ) : null}
 
@@ -556,45 +571,8 @@ export function BookingFlow({
           {questionnaireFields.length > 0 ? (
             <div className="space-y-4">
               <h3 className="font-display text-lg">A few questions</h3>
-              {questionnaireFields.map((f) => (
-                <div key={f.id}>
-                  <label className="label">
-                    {f.label}
-                    {f.required ? " *" : ""}
-                  </label>
-                  {f.type === "textarea" ? (
-                    <textarea
-                      className="input min-h-[80px]"
-                      value={answers[f.id] ?? ""}
-                      onChange={(e) => setAnswers({ ...answers, [f.id]: e.target.value })}
-                    />
-                  ) : f.type === "choice" ? (
-                    <select
-                      className="input"
-                      value={answers[f.id] ?? ""}
-                      onChange={(e) => setAnswers({ ...answers, [f.id]: e.target.value })}
-                    >
-                      <option value="">Choose…</option>
-                      {f.options
-                        .split(",")
-                        .map((o) => o.trim())
-                        .filter(Boolean)
-                        .map((o) => (
-                          <option key={o} value={o}>
-                            {o}
-                          </option>
-                        ))}
-                    </select>
-                  ) : (
-                    <input
-                      className="input"
-                      type={f.type === "date" ? "date" : "text"}
-                      value={answers[f.id] ?? ""}
-                      onChange={(e) => setAnswers({ ...answers, [f.id]: e.target.value })}
-                    />
-                  )}
-                </div>
-              ))}
+              {/* M52: shared renderer, every question type works the same as on questionnaire pages */}
+              <QuestionFields fields={questionnaireFields} answers={answers} onChange={setAnswers} errorFieldId={badQuestion} errorText={error} idPrefix="bq" />
             </div>
           ) : null}
 
@@ -602,6 +580,11 @@ export function BookingFlow({
             <label className="label">Anything else?</label>
             <textarea className="input min-h-[60px]" value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
+
+          <label className="flex items-start gap-2 text-sm min-h-[44px]">
+            <input type="checkbox" className="mt-1" checked={marketingOptIn} onChange={(e) => setMarketingOptIn(e.target.checked)} />
+            <span>{sessionType.marketingOptInText || "Send me news, offers and mini session dates by email. I can unsubscribe any time."}</span>
+          </label>
 
           {!pickedWaitlist ? (
             <div className="card p-4 text-sm space-y-1">

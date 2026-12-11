@@ -4,10 +4,10 @@ import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import {
   applyScheduledSends,
-  contractDerivedStatus,
   fmtMoney,
   invoiceEffectiveStatus,
 } from "@/lib/studio";
+import { contractDisplayStatus } from "@/lib/contract-docs";
 import { formatDateTime } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -86,7 +86,7 @@ export default async function StudioHomePage() {
       type: "Contract" as const,
       name: c.title,
       contact: c.contact?.name ?? "No contact",
-      status: contractDerivedStatus(c),
+      status: contractDisplayStatus(c),
       href: `/studio/contracts/${c.id}`,
       date: c.createdAt,
     })),
@@ -275,10 +275,11 @@ export default async function StudioHomePage() {
                   </div>
                   <span className={`text-xs px-2 py-1 rounded-full ${
                     doc.status === "SIGNED" || doc.status === "COMPLETED" || doc.status === "HAS_RESPONSES" ? "bg-emerald-100 text-emerald-700" :
+                    doc.status === "AWAITING_BUSINESS" ? "bg-amber-100 text-amber-800" :
                     doc.status === "SENT" || doc.status === "AWAITING_SECOND" ? "bg-blue-100 text-blue-700" :
                     "bg-neutral-100 text-neutral-600"
                   }`}>
-                    {doc.status === "HAS_RESPONSES" ? "Active" : doc.status}
+                    {doc.status === "HAS_RESPONSES" ? "Active" : doc.status === "AWAITING_BUSINESS" ? "Needs your signature" : doc.status}
                   </span>
                 </li>
               ))}

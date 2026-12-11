@@ -5,7 +5,10 @@ import { DocThemeHead } from "@/components/doc-theme-head";
 import { BrandMark } from "@/components/brand-mark";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
-import { applyScheduledSends, contractDerivedStatus } from "@/lib/studio";
+import { applyScheduledSends } from "@/lib/studio";
+import { contractDisplayStatus, initialFieldValues, parseContractFields, parseFieldValues, signingState } from "@/lib/contract-docs";
+import { ContractFillProvider, LiveContractDocument } from "@/components/contract-document";
+import { PrintButton } from "./print-button";
 import { formatDateTime } from "@/lib/utils";
 import { SignForm } from "./sign-form";
 
@@ -20,11 +23,18 @@ export default async function SignPage({ params }: { params: { token: string } }
     include: { user: true },
   });
   if (!contract || contract.status === "DRAFT") notFound();
-  const derived = contractDerivedStatus(contract);
+  const derived = contractDisplayStatus(contract);
   const business = contract.user.businessName || contract.user.name;
+  const state = signingState(contract);
 
   const needsFirst = !contract.signedAt;
   const needsSecond = !!contract.signedAt && !!contract.secondSignerEmail && !contract.secondSignedAt;
+  // M59: fill-in fields; the first client signer fills the CLIENT ones.
+  const fields = parseContractFields(contract.fieldsJson);
+  const saved = parseFieldValues(contract.fieldValues);
+  const canSign = derived !== "EXPIRED" && derived !== "SIGNED" && (needsFirst || needsSecond);
+  const myFields = canSign && needsFirst ? fields.filter((f) => f.signer === "CLIENT") : [];
+  const startValues = canSign && needsFirst ? { ...saved, ...initialFieldValues(myFields, saved) } : saved;
 
   // Phase 5B platform: the contract's own branding wins; otherwise the account brand applies.
   const brand = await brandFor(contract.userId);
@@ -34,8 +44,9 @@ export default async function SignPage({ params }: { params: { token: string } }
   const logoUrl = contract.brandLogoUrl || brand.logoUrl;
 
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-ink py-10 px-4 branded doc-themed" style={docVars(theme)} data-doc-palette={theme.paletteId} data-doc-font={theme.fontThemeId}>
+    <div className="min-h-screen bg-[#faf9f7] text-ink py-10 px-4 branded doc-themed print-area" style={docVars(theme)} data-doc-palette={theme.paletteId} data-doc-font={theme.fontThemeId}>
       <DocThemeHead theme={theme} />
+      <ContractFillProvider initial={startValues}>
       <div className="max-w-2xl mx-auto">
         {logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -53,7 +64,13 @@ export default async function SignPage({ params }: { params: { token: string } }
             <img src={contract.headerImageUrl} alt="" className="w-full h-40 sm:h-52 object-cover" />
           ) : null}
           <div className="px-6 sm:px-10 py-12">
-          <div className="text-sm whitespace-pre-wrap leading-relaxed text-neutral-800">{contract.body}</div>
+          <LiveContractDocument
+            body={contract.body}
+            fields={fields}
+            activeSigner={myFields.length ? "CLIENT" : null}
+            businessName={business}
+            className="text-sm leading-relaxed text-neutral-800"
+          />
 
           <div className="mt-12 pt-6 border-t border-neutral-200 grid sm:grid-cols-2 gap-8 text-sm">
             <div>
@@ -106,6 +123,25 @@ export default async function SignPage({ params }: { params: { token: string } }
                 )}
               </div>
             ) : null}
+            {state.businessNeeded || state.businessSigned ? (
+              <div>
+                <p className="text-xs uppercase tracking-wide text-neutral-400 mb-2">{business}</p>
+                {contract.businessSignedAt ? (
+                  <>
+                    {contract.businessSignatureImage ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={contract.businessSignatureImage} alt={`Signature of ${contract.businessSignerName}`} className="h-16 max-w-full object-contain" />
+                    ) : (
+                      <p className="font-display italic text-2xl">{contract.businessSignerName}</p>
+                    )}
+                    {contract.businessSignatureImage ? <p className="text-sm">{contract.businessSignerName}</p> : null}
+                    <p className="text-xs text-neutral-500 mt-1">Signed for {business}, {formatDateTime(contract.businessSignedAt)}</p>
+                  </>
+                ) : (
+                  <p className="text-neutral-400 italic border-b border-neutral-300 pb-6">Awaiting {business}&apos;s signature</p>
+                )}
+              </div>
+            ) : null}
           </div>
           </div>
         </div>
@@ -117,19 +153,31 @@ export default async function SignPage({ params }: { params: { token: string } }
               longer be signed. Contact {business} for a new copy.
             </p>
           ) : derived === "SIGNED" ? (
-            <p className="text-center text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-4 py-3">
-              This agreement is fully signed. Keep this page link as your copy, a signed copy email is sent to each signer when email is connected.
-            </p>
-          ) : needsFirst || needsSecond ? (
+            <div className="text-center space-y-3 no-print">
+              <p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-4 py-3">
+                This agreement is fully signed. Keep this page link as your copy, a signed copy email is sent to each signer when email is connected.
+              </p>
+              <PrintButton />
+            </div>
+          ) : canSign ? (
             <SignForm
               accent={accent}
               token={params.token}
               secondSigner={needsSecond}
               expiresAt={contract.expiresAt ? formatDateTime(contract.expiresAt) : ""}
+              fields={myFields}
             />
+          ) : derived === "AWAITING_BUSINESS" ? (
+            <div className="text-center space-y-3 no-print">
+              <p className="text-sm text-blue-800 bg-blue-50 border border-blue-200 rounded-md px-4 py-3">
+                Thank you, your signature is recorded. {business} countersigns next, and you&apos;ll get the fully signed copy by email.
+              </p>
+              <PrintButton />
+            </div>
           ) : null}
         </div>
       </div>
+      </ContractFillProvider>
     </div>
   );
 }

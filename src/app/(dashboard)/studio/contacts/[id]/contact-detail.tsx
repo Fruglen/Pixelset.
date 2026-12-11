@@ -20,6 +20,7 @@ const STATUS_BADGE: Record<string, string> = {
   OVERDUE: "bg-red-100 text-red-700",
   DECLINED: "bg-red-100 text-red-700",
   CANCELLED: "bg-neutral-100 text-neutral-400",
+  AWAITING_BUSINESS: "bg-amber-100 text-amber-800",
   PARTIAL: "bg-amber-100 text-amber-700",
   PENDING: "bg-amber-100 text-amber-700",
   WAITLIST: "bg-purple-100 text-purple-700",

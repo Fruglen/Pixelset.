@@ -170,20 +170,26 @@ export const SMART_FIELDS = [
   { token: "{{client_name}}", label: "Client name" },
   { token: "{{client_email}}", label: "Client email" },
   { token: "{{client_phone}}", label: "Client phone" },
+  { token: "{{client_address}}", label: "Client address" },
   { token: "{{session_type}}", label: "Session type" },
   { token: "{{session_date}}", label: "Session date" },
   { token: "{{session_location}}", label: "Session location" },
   { token: "{{session_price}}", label: "Session price" },
   { token: "{{retainer}}", label: "Retainer amount" },
   { token: "{{business_name}}", label: "Business name" },
+  { token: "{{business_address}}", label: "Business address" },
+  { token: "{{business_email}}", label: "Business email" },
+  { token: "{{business_phone}}", label: "Business phone" },
   { token: "{{photographer_name}}", label: "Photographer name" },
   { token: "{{today}}", label: "Today's date" },
 ];
+// M60: custom variables from StudioProfile.customVariablesJson render as
+// {{custom.key}}; pass them in the context under "custom.key" (see contract-vars.ts).
 
 export type SmartFieldContext = Partial<Record<string, string>>;
 
 export function renderSmartFields(body: string, ctx: SmartFieldContext): string {
-  return body.replace(/\{\{\s*([a-z_]+)\s*\}\}/g, (match, key: string) => {
+  return body.replace(/\{\{\s*([a-z_]+(?:\.[a-z0-9_]+)?)\s*\}\}/g, (match, key: string) => {
     const v = ctx[key];
     return v !== undefined && v !== "" ? v : match;
   });
