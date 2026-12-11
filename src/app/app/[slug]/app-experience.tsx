@@ -18,7 +18,25 @@ type Props = {
   gallerySlug: string;
   hideBranding: boolean;
   photos: AppPhoto[];
+  // Gallery build 2026-12-11 (A05 to A11): the look the photographer saved.
+  theme?: string;
+  gridLayout?: string;
+  colorMode?: string;
+  coverStyle?: string;
+  ctaLabel?: string;
+  ctaUrl?: string;
+  social?: { kind: string; url: string }[];
+  logoUrl?: string;
 };
+
+// Each theme is a title treatment: its own typeface, case and alignment.
+const THEME_TITLE: Record<string, string> = {
+  echo: "font-serif uppercase tracking-[0.2em] text-center",
+  spring: "font-serif italic text-center normal-case tracking-normal",
+  lark: "font-sans uppercase tracking-[0.35em] text-center font-light",
+  sage: "font-serif text-left normal-case tracking-normal",
+};
+const SOCIAL_LABEL: Record<string, string> = { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", website: "Website" };
 
 // Mobile Gallery App guest experience (spec E12 / capture §S4):
 // light in-app flow — cover -> 2-column grid -> white lightbox, with a
@@ -37,8 +55,20 @@ export default function AppExperience({
   gallerySlug,
   hideBranding,
   photos,
+  theme = "echo",
+  gridLayout = "vertical",
+  colorMode = "light",
+  coverStyle = "full",
+  ctaLabel = "",
+  ctaUrl = "",
+  social = [],
+  logoUrl = "",
 }: Props) {
-  const [screen, setScreen] = useState<"cover" | "app">("cover");
+  const dark = colorMode === "dark";
+  const titleClass = THEME_TITLE[theme] ?? THEME_TITLE.echo;
+  const leftAligned = theme === "sage";
+  const fullCover = coverStyle === "full";
+  const [screen, setScreen] = useState<"cover" | "app">(fullCover ? "cover" : "app");
   const [tab, setTab] = useState<"home" | "favorites" | "account">("home");
   const [favorites, setFavorites] = useState<string[]>([]);
   const [lightbox, setLightbox] = useState<{ list: AppPhoto[]; index: number } | null>(null);
@@ -101,7 +131,8 @@ export default function AppExperience({
 
   const goTab = (next: "home" | "favorites" | "account") => {
     if (next === "home" && screen === "app" && tab === "home") {
-      setScreen("cover");
+      if (fullCover) setScreen("cover");
+      else window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
     if (next === "home" && screen === "cover") return;
@@ -118,7 +149,7 @@ export default function AppExperience({
   const gridPhotos = tab === "favorites" ? favoritePhotos : photos;
 
   return (
-    <div className="min-h-screen bg-white text-neutral-900">
+    <div className={`min-h-screen ${dark ? "bg-neutral-950 text-neutral-100" : "bg-white text-neutral-900"}`}>
       <div className="max-w-md mx-auto">
         {screen === "cover" ? (
           /* ---------- Cover screen ---------- */
@@ -130,11 +161,15 @@ export default function AppExperience({
               <div className="absolute inset-0" style={{ background: accentColor }} />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-black/30" />
-            <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 pb-20">
+            <div className={`absolute inset-0 flex flex-col justify-center px-6 pb-20 ${leftAligned ? "items-start text-left" : "items-center text-center"}`}>
+              {logoUrl && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logoUrl} alt={brand} className="max-h-12 max-w-[160px] object-contain mb-6" />
+              )}
               {dateLabel && (
                 <p className="text-[11px] tracking-[0.3em] uppercase text-white/85 mb-3">{dateLabel}</p>
               )}
-              <h1 className="text-white text-3xl font-semibold uppercase tracking-[0.12em] leading-snug">
+              <h1 className={`text-white text-3xl leading-snug w-full ${titleClass}`}>
                 {collectionName}
               </h1>
               <button
@@ -146,6 +181,17 @@ export default function AppExperience({
               >
                 View Photos
               </button>
+              {ctaUrl && (
+                <a
+                  href={ctaUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-flex items-center justify-center min-h-[44px] px-8 text-xs uppercase tracking-[0.25em] text-white rounded-sm"
+                  style={{ background: accentColor }}
+                >
+                  {ctaLabel}
+                </a>
+              )}
             </div>
             <p className="absolute bottom-20 inset-x-0 text-center text-[11px] tracking-[0.3em] uppercase text-white/80">
               {brand}
@@ -157,16 +203,31 @@ export default function AppExperience({
             {tab === "account" ? (
               <div className="px-6 pt-10 space-y-6">
                 <div className="text-center space-y-1">
+                  {logoUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={logoUrl} alt={brand} className={`mx-auto max-h-14 max-w-[180px] object-contain mb-3 ${dark ? "bg-white rounded p-1.5" : ""}`} />
+                  )}
                   <p className="text-xs tracking-[0.25em] uppercase text-neutral-400">{brand}</p>
                   <h2 className="text-xl font-semibold">{appName}</h2>
                   {greeting && <p className="text-sm text-neutral-500 pt-1">{greeting}</p>}
                 </div>
 
                 <div className="space-y-3">
+                  {ctaUrl && (
+                    <a
+                      href={ctaUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block text-center rounded-full py-3 text-sm font-medium text-white"
+                      style={{ background: accentColor }}
+                    >
+                      {ctaLabel}
+                    </a>
+                  )}
                   {contactEmail && (
                     <a
                       href={`mailto:${contactEmail}`}
-                      className="block text-center rounded-full py-3 text-sm border border-neutral-300 hover:bg-neutral-50"
+                      className={`block text-center rounded-full py-3 text-sm border ${dark ? "border-neutral-700 hover:bg-neutral-900" : "border-neutral-300 hover:bg-neutral-50"}`}
                     >
                       ✉ {contactEmail}
                     </a>
@@ -174,19 +235,39 @@ export default function AppExperience({
                   {contactPhone && (
                     <a
                       href={`tel:${contactPhone}`}
-                      className="block text-center rounded-full py-3 text-sm border border-neutral-300 hover:bg-neutral-50"
+                      className={`block text-center rounded-full py-3 text-sm border ${dark ? "border-neutral-700 hover:bg-neutral-900" : "border-neutral-300 hover:bg-neutral-50"}`}
                     >
                       ✆ {contactPhone}
                     </a>
                   )}
                   <a
                     href={`/g/${gallerySlug}`}
-                    className="block text-center rounded-full py-3 text-sm font-medium text-white"
-                    style={{ background: accentColor }}
+                    className={
+                      ctaUrl
+                        ? `block text-center rounded-full py-3 text-sm border ${dark ? "border-neutral-700" : "border-neutral-300"}`
+                        : "block text-center rounded-full py-3 text-sm font-medium text-white"
+                    }
+                    style={ctaUrl ? undefined : { background: accentColor }}
                   >
                     Open full gallery
                   </a>
                 </div>
+
+                {social.length > 0 && (
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {social.map((s) => (
+                      <a
+                        key={s.kind}
+                        href={s.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`inline-flex items-center min-h-[44px] px-4 rounded-full text-sm border ${dark ? "border-neutral-700" : "border-neutral-300"}`}
+                      >
+                        {SOCIAL_LABEL[s.kind] ?? "Link"}
+                      </a>
+                    ))}
+                  </div>
+                )}
 
                 <InstallPrompt appName={appName} />
 
@@ -196,14 +277,41 @@ export default function AppExperience({
               </div>
             ) : (
               <>
+                {coverStyle === "third" && tab === "home" && (
+                  <div className="relative h-[33dvh] min-h-[180px] overflow-hidden bg-neutral-900">
+                    {coverUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={coverUrl} alt={collectionName} className="absolute inset-0 w-full h-full object-cover" />
+                    ) : (
+                      <div className="absolute inset-0" style={{ background: accentColor }} />
+                    )}
+                  </div>
+                )}
                 <div className="px-4 pt-6 pb-3">
-                  <h2 className="text-sm font-semibold uppercase tracking-[0.15em]">{collectionName}</h2>
-                  <p className="text-xs text-neutral-400 uppercase tracking-[0.2em] mt-0.5">{brand}</p>
+                  {!fullCover && logoUrl && tab === "home" && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={logoUrl} alt={brand} className={`max-h-10 max-w-[140px] object-contain mb-3 ${leftAligned ? "" : "mx-auto"} ${dark ? "bg-white rounded p-1" : ""}`} />
+                  )}
+                  <h2 className={`text-base ${titleClass}`}>{collectionName}</h2>
+                  <p className={`text-xs text-neutral-400 uppercase tracking-[0.2em] mt-1 ${leftAligned ? "" : "text-center"}`}>{brand}</p>
+                  {ctaUrl && tab === "home" && (
+                    <div className={leftAligned ? "mt-3" : "mt-3 text-center"}>
+                      <a
+                        href={ctaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center justify-center min-h-[44px] px-6 rounded-full text-sm font-medium text-white"
+                        style={{ background: accentColor }}
+                      >
+                        {ctaLabel}
+                      </a>
+                    </div>
+                  )}
                 </div>
                 {tab === "favorites" && gridPhotos.length === 0 ? (
                   <p className="text-center text-sm text-neutral-400 py-16">No favorites yet</p>
                 ) : (
-                  <div className="grid grid-cols-2 gap-0.5 px-0.5">
+                  <div className={gridLayout === "horizontal" ? "grid grid-cols-1 gap-0.5" : "grid grid-cols-2 gap-0.5 px-0.5"}>
                     {gridPhotos.map((photo, i) => {
                       const isFav = favorites.includes(photo.id);
                       return (
@@ -214,12 +322,17 @@ export default function AppExperience({
                             aria-label={photo.filename}
                           >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={photo.url} alt={photo.filename} className="aspect-square w-full object-cover" />
+                            <img
+                              src={photo.url}
+                              alt={photo.filename}
+                              loading="lazy"
+                              className={`${gridLayout === "horizontal" ? "aspect-[3/2]" : "aspect-square"} w-full object-cover`}
+                            />
                           </button>
                           <button
                             onClick={() => toggleFavorite(photo.id)}
                             aria-label={isFav ? "Remove from favorites" : "Add to favorites"}
-                            className="absolute bottom-2 right-2 h-8 w-8 rounded-full bg-white/90 shadow flex items-center justify-center"
+                            className="absolute bottom-1 right-1 h-11 w-11 rounded-full bg-white/90 text-neutral-900 shadow flex items-center justify-center"
                           >
                             <HeartIcon filled={isFav} className="h-4 w-4" />
                           </button>
@@ -242,7 +355,7 @@ export default function AppExperience({
       )}
 
       {/* ---------- Bottom tab bar ---------- */}
-      <nav className="fixed bottom-0 inset-x-0 bg-white border-t border-neutral-200 z-40">
+      <nav className={`fixed bottom-0 inset-x-0 border-t z-40 ${dark ? "bg-neutral-950 border-neutral-800" : "bg-white border-neutral-200"}`}>
         <div className="max-w-md mx-auto grid grid-cols-4">
           <TabButton
             label="Home"
@@ -280,6 +393,7 @@ export default function AppExperience({
           list={lightbox.list}
           index={Math.min(lightbox.index, lightbox.list.length - 1)}
           favorites={favorites}
+          dark={dark}
           onToggleFavorite={toggleFavorite}
           onShare={share}
           onClose={() => setLightbox(null)}
@@ -307,7 +421,7 @@ function TabButton({
     <button
       onClick={onClick}
       aria-label={label}
-      className="flex flex-col items-center justify-center py-2.5"
+      className="flex flex-col items-center justify-center min-h-[48px] py-2.5"
       style={{ color: active ? accentColor : "#a3a3a3" }}
     >
       {children}
@@ -319,6 +433,7 @@ function Lightbox({
   list,
   index,
   favorites,
+  dark,
   onToggleFavorite,
   onShare,
   onClose,
@@ -327,6 +442,7 @@ function Lightbox({
   list: AppPhoto[];
   index: number;
   favorites: string[];
+  dark: boolean;
   onToggleFavorite: (id: string) => void;
   onShare: () => void;
   onClose: () => void;
@@ -338,7 +454,7 @@ function Lightbox({
   const next = () => onNavigate((index + 1) % list.length);
 
   return (
-    <div className="fixed inset-0 z-50 bg-white text-neutral-900 flex flex-col">
+    <div className={`fixed inset-0 z-50 flex flex-col ${dark ? "bg-neutral-950 text-neutral-100 [&_.text-neutral-700]:text-neutral-300" : "bg-white text-neutral-900"}`}>
       <div className="max-w-md mx-auto w-full flex flex-col flex-1 min-h-0">
         {/* Top bar: counter left; heart / Share / × right. No download/buy/play. */}
         <div className="flex items-center justify-between px-4 py-3">

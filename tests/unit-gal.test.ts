@@ -234,3 +234,17 @@ test("preview sharpening: off keeps the old cache file, on gets its own", () => 
   assert.equal(renditionFile("p1", 1024, 85, "standard"), renditionFile("p1", 1024, 85));
   assert.notEqual(renditionFile("p1", 1024, 85, "light"), renditionFile("p1", 1024, 85));
 });
+
+test("mobile app: photo pick is capped at 200 and keeps the picked order", async () => {
+  const { appPhotoSelection, APP_PHOTO_CAP, cleanAppLink, socialLink } = await import("../src/lib/mobile-app");
+  const all = Array.from({ length: 260 }, (_, i) => ({ id: `p${i}` }));
+  assert.equal(appPhotoSelection(all, "").length, APP_PHOTO_CAP);
+  assert.deepEqual(appPhotoSelection(all, "p5,p2,gone,p5").map((p) => p.id), ["p5", "p2"]);
+  assert.equal(appPhotoSelection(all, all.map((p) => p.id).join(",")).length, APP_PHOTO_CAP);
+  assert.equal(cleanAppLink("yourstudio.com/book"), "https://yourstudio.com/book");
+  assert.equal(cleanAppLink("javascript:alert(1)"), "");
+  assert.equal(cleanAppLink("data:text/html,hi"), "");
+  assert.equal(socialLink("instagram", "@studio.name"), "https://www.instagram.com/studio.name");
+  assert.equal(socialLink("tiktok", "studio"), "https://www.tiktok.com/@studio");
+  assert.equal(socialLink("facebook", "bad name!"), "");
+});

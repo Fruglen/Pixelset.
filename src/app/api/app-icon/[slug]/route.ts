@@ -16,7 +16,9 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
 
   const size = Math.min(1024, Math.max(48, Number(req.nextUrl.searchParams.get("size")) || 512));
   const collection = app.collection;
+  // Gallery build 2026-12-11 (A06): the app's own cover pick wins over the gallery cover.
   const cover =
+    (app.coverPhotoId ? collection.photos.find((p) => p.id === app.coverPhotoId && !p.isPrivate) : undefined) ??
     (collection.coverPhotoId
       ? collection.photos.find((p) => p.id === collection.coverPhotoId)
       : undefined) ?? collection.photos[0];
