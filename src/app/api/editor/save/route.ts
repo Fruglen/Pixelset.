@@ -15,11 +15,34 @@ export async function POST(req: NextRequest) {
   const denied = await permissionError("upload");
   if (denied) return NextResponse.json({ error: denied }, { status: 403 });
 
-  const body = await req.json();
+  const body = await req.json().catch(() => null);
+  if (!body || typeof body !== "object") return NextResponse.json({ error: "Send JSON" }, { status: 400 });
   const photo = await db.photo.findFirst({
     where: { id: String(body.photoId ?? ""), collection: { userId: user.id } },
   });
   if (!photo) return NextResponse.json({ error: "Photo not found" }, { status: 404 });
+
+  // Editor build (Dec 11): optional delivery options.
+  //   watermark: true -> watermarkMode "on", false -> "off", absent -> "inherit"
+  //   hidden: true -> isPrivate (kept out of the client gallery until a
+  //     scheduled delivery publishes it; see /api/editor/deliveries)
+  //   sourcePhotoId: the original this export was rendered from; only checked
+  //     (it must be one of this account's photos), nothing new is stored.
+  if (body.watermark !== undefined && typeof body.watermark !== "boolean") {
+    return NextResponse.json({ error: "watermark must be true or false" }, { status: 400 });
+  }
+  if (body.hidden !== undefined && typeof body.hidden !== "boolean") {
+    return NextResponse.json({ error: "hidden must be true or false" }, { status: 400 });
+  }
+  if (body.sourcePhotoId !== undefined && body.sourcePhotoId !== null && body.sourcePhotoId !== "") {
+    const source = await db.photo.findFirst({
+      where: { id: String(body.sourcePhotoId), collection: { userId: user.id } },
+      select: { id: true },
+    });
+    if (!source) return NextResponse.json({ error: "Source photo not found" }, { status: 404 });
+  }
+  const watermarkMode = body.watermark === true ? "on" : body.watermark === false ? "off" : undefined;
+  const isPrivate = body.hidden === true ? true : undefined;
 
   // Phase 5B: export destination. Default is the original's own set; any
   // collection and set the photographer owns, a new set, or a new gallery.
@@ -113,6 +136,8 @@ export async function POST(req: NextRequest) {
       width,
       height,
       order: count,
+      ...(watermarkMode ? { watermarkMode } : {}),
+      ...(isPrivate ? { isPrivate } : {}),
     },
   });
 
@@ -122,5 +147,16 @@ export async function POST(req: NextRequest) {
     filename: created.filename,
     collectionId: destCollectionId,
     destination: destinationLabel,
+    photo: {
+      id: created.id,
+      url: created.url,
+      filename: created.filename,
+      collectionId: created.collectionId,
+      setId: created.setId,
+      width: created.width,
+      height: created.height,
+      isPrivate: created.isPrivate,
+      watermarkMode: created.watermarkMode,
+    },
   });
 }

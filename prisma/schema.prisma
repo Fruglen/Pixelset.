@@ -2228,3 +2228,84 @@ model StudioTaxRate {
 
   @@index([userId])
 }
+
+// Photo editor (Dec 11): one row per photo the editor touched. Plain string
+// ids, no relations, so the editor never changes the existing models.
+model EditorPhoto {
+  id           String    @id @default(cuid())
+  userId       String
+  collectionId String
+  photoId      String    @unique
+  flag         String    @default("NONE") // NONE | PICK | REJECT
+  rating       Int       @default(0) // 0..5
+  label        String    @default("") // "" | red | yellow | green | blue | purple
+  inEdit       Boolean   @default(false)
+  recipe       Json?
+  analysis     Json? // { stats, cull, ai }
+  styleId      String?
+  reference    Boolean   @default(false)
+  editedAt     DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([collectionId])
+}
+
+// Photo editor: personal styles learned from galleries, references or edits.
+model EditorStyle {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  source      String   @default("gallery") // gallery | references | edits
+  target      Json
+  look        Json
+  samples     Int      @default(0)
+  description String   @default("")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// Photo editor: saved presets (a recipe plus the groups it applies).
+model EditorPreset {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  recipe    Json
+  groups    Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// Photo editor: scheduled publish of edited photos into a client gallery.
+model EditorDelivery {
+  id           String    @id @default(cuid())
+  userId       String
+  collectionId String
+  setId        String    @default("")
+  photoIds     Json
+  publishAt    DateTime
+  status       String    @default("scheduled") // scheduled | published | cancelled
+  notifyEmail  String    @default("")
+  message      String    @default("")
+  publishedAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([userId])
+  @@index([collectionId])
+  @@index([status, publishAt])
+}
+
+// Photo editor: generative AI credits used per user per month ("YYYY-MM").
+model EditorAiUsage {
+  id     String @id @default(cuid())
+  userId String
+  month  String
+  count  Int    @default(0)
+
+  @@unique([userId, month])
+}

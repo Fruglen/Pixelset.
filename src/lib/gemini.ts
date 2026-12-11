@@ -113,3 +113,105 @@ export async function geminiVisionJson<T>(
     throw new Error("Gemini did not return valid JSON");
   }
 }
+
+// ---------------------------------------------------------------------------
+// Photo editor (Dec 11): segmentation masks and generative image edits.
+// Same REST base and x-goog-api-key as above. Segmentation uses a Gemini 2.5
+// model with thinking off (Google's recommended setup for box_2d + mask
+// output); image edits use the Gemini image model. Both are env overridable.
+
+export function geminiSegmentModel(): string {
+  return process.env.GEMINI_SEGMENT_MODEL || "gemini-2.5-flash";
+}
+
+export function geminiImageModel(): string {
+  return process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image";
+}
+
+export interface GeminiSegment {
+  box_2d: [number, number, number, number]; // y0, x0, y1, x1 on 0..1000
+  mask: string; // data:image/png;base64,... probability map for the box
+  label: string;
+}
+
+async function callModel(model: string, parts: GeminiPart[], generationConfig: Record<string, unknown>, timeoutMs: number) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new GeminiNotConnectedError();
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${API_BASE}/models/${model}:generateContent`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig }),
+      signal: ctrl.signal,
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => "");
+      throw new Error(`Gemini request failed (${res.status})${detail ? `: ${detail.slice(0, 200)}` : ""}`);
+    }
+    return (await res.json()) as {
+      candidates?: { content?: { parts?: { text?: string; inlineData?: { mimeType?: string; data?: string }; inline_data?: { mime_type?: string; data?: string } }[] } }[];
+    };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Segmentation masks for what `prompt` describes, on one JPEG. */
+export async function geminiSegment(imageJpeg: Buffer, prompt: string): Promise<GeminiSegment[]> {
+  const data = await callModel(
+    geminiSegmentModel(),
+    [
+      { inline_data: { mime_type: "image/jpeg", data: imageJpeg.toString("base64") } },
+      {
+        text:
+          `Give the segmentation masks for ${prompt}. ` +
+          'Output a JSON list of segmentation masks where each entry contains the 2D bounding box in the key "box_2d", ' +
+          'the segmentation mask in key "mask", and the text label in the key "label". Use descriptive labels. ' +
+          "If there is nothing like that in the picture, output an empty list.",
+      },
+    ],
+    { temperature: 0.2, responseMimeType: "application/json", thinkingConfig: { thinkingBudget: 0 } },
+    90_000
+  );
+  const raw = (data.candidates?.[0]?.content?.parts ?? []).map((p) => p.text ?? "").join("").trim();
+  if (!raw) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    const s = raw.indexOf("[");
+    const e = raw.lastIndexOf("]");
+    if (s < 0 || e <= s) throw new Error("Gemini did not return valid segmentation JSON");
+    parsed = JSON.parse(raw.slice(s, e + 1));
+  }
+  const list = Array.isArray(parsed) ? parsed : Array.isArray((parsed as { masks?: unknown[] })?.masks) ? (parsed as { masks: unknown[] }).masks : [];
+  const out: GeminiSegment[] = [];
+  for (const item of list) {
+    const o = item as { box_2d?: unknown; mask?: unknown; label?: unknown };
+    if (!Array.isArray(o.box_2d) || o.box_2d.length !== 4 || typeof o.mask !== "string") continue;
+    out.push({ box_2d: o.box_2d.map(Number) as GeminiSegment["box_2d"], mask: o.mask, label: String(o.label ?? "") });
+  }
+  return out;
+}
+
+/**
+ * Generative edit of one picture. The mask (optional) is sent as a second
+ * image where white marks the area to change. Returns the model's picture
+ * (any size; the caller resizes and composites it), or null when the model
+ * answered without a picture.
+ */
+export async function geminiImageEdit(imageJpeg: Buffer, maskPng: Buffer | null, prompt: string): Promise<Buffer | null> {
+  const parts: GeminiPart[] = [{ text: prompt }, { inline_data: { mime_type: "image/jpeg", data: imageJpeg.toString("base64") } }];
+  if (maskPng) {
+    parts.push({ text: "The next image is a mask the same size as the photo: white marks the only area to change, black must stay exactly as it is." });
+    parts.push({ inline_data: { mime_type: "image/png", data: maskPng.toString("base64") } });
+  }
+  const data = await callModel(geminiImageModel(), parts, { temperature: 0.4, responseModalities: ["TEXT", "IMAGE"] }, 180_000);
+  for (const p of data.candidates?.[0]?.content?.parts ?? []) {
+    const inline = p.inlineData?.data ?? p.inline_data?.data;
+    if (inline) return Buffer.from(inline, "base64");
+  }
+  return null;
+}
