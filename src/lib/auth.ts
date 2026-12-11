@@ -16,6 +16,26 @@ const SESSION_DAYS = 30;
 // matching the legacy raw-token lookup below if it is presented as a cookie.
 const LEGACY_TOKEN = /^[0-9a-f]{64}$/;
 
+// Studio build 2026-12-11 (D06): the phone apps sign in through
+// /api/v1/auth/sign-in and get a session token of their own (pxa_...), sent as
+// "Authorization: Bearer pxa_..." instead of a cookie. It is an ordinary
+// session row: same roles, same expiry checks, listed and revocable in
+// Settings > Security. Browsers never send this header by themselves, so it
+// adds no cross-site risk.
+export const APP_TOKEN_RE = /^Bearer\s+(pxa_[0-9a-f]{64})$/i;
+
+/** The session token for this request: the cookie, or a phone app's bearer token. */
+export function requestSessionToken(): string | undefined {
+  const fromCookie = cookies().get(SESSION_COOKIE)?.value;
+  if (fromCookie) return fromCookie;
+  try {
+    const m = (headers().get("authorization") || "").trim().match(APP_TOKEN_RE);
+    return m ? m[1] : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function hashSessionToken(token: string): string {
   return `sha256:${createHash("sha256").update(token).digest("hex")}`;
 }
@@ -85,7 +105,7 @@ export async function requirePageUser() {
 }
 
 export async function getCurrentUser() {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const token = requestSessionToken();
   if (!token) return null;
   const session = await findSessionByToken(token);
   if (!session || session.expiresAt < new Date()) return null;
@@ -101,7 +121,7 @@ export async function getCurrentUser() {
 
 /** The raw session row for the current request (role, member login), if any. */
 export async function getCurrentSession() {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const token = requestSessionToken();
   if (!token) return null;
   const found = await findSessionByToken(token);
   if (!found || found.expiresAt < new Date()) return null;

@@ -229,10 +229,191 @@ request:
 Paid downloads are not part of this version: when a gallery sells its
 downloads the charge is taken in the web gallery.
 
-## 3. What is not here yet
+## 3. Studio Manager app endpoints (signed in as a person)
+
+These calls are for the Pixora studio phone app. The app signs in with an
+email and password, like the website, and gets a session token. Team logins
+(Assistant, Second shooter) can sign in too and see the studio they work for,
+with the same limits as on the website.
+
+All dates and times are ISO 8601 in UTC. Day filters (`date`, `from`, `to`)
+are days on the studio's own clock (its time zone setting), and every answer
+that uses them returns `timeZone` so the app can show local times. Money is
+always in cents.
+
+### Sign in
+
+`POST /api/v1/auth/sign-in`
+
+```json
+{ "email": "jane@studio.com", "password": "…", "deviceName": "Jane's iPhone" }
+```
+
+Answer:
+
+```json
+{
+  "token": "pxa_…",
+  "expiresAt": "2027-03-11T18:00:00.000Z",
+  "role": "OWNER",
+  "roleLabel": "Owner",
+  "login": { "name": "Jane", "email": "jane@studio.com" },
+  "account": { "name": "Jane Doe Photography", "email": "jane@studio.com" }
+}
+```
+
+- When two-step sign-in is on and no `code` was sent, the answer is `401`
+  with `"twoFactor": true`. Ask for the six-digit code (or a recovery code)
+  and send the same request again with `"code": "123456"`.
+- Wrong email or password: `401`. Too many tries: `429` with `Retry-After`.
+  A sign-in from outside the account's allowed IP addresses: `403`.
+- The token lasts 90 days. Keep it in the phone's secure storage.
+- The sign-in shows in Settings, Security as "Pixora app on Jane's iPhone".
+  The photographer can sign it out from there, and a sign-in from a new device
+  sends the usual new sign-in alert.
+
+Send the token on every call:
+
+```
+Authorization: Bearer pxa_…
+```
+
+A missing, expired or signed-out token gets `401` with a `WWW-Authenticate:
+Bearer` header. Send the person back to the sign-in screen.
+
+The same token also works on the studio calls the website uses under
+`/api/studio/…` (listed below where the app needs them), with the same role
+checks.
+
+`POST /api/v1/auth/sign-out` with the token ends that session at once.
+
+### Today
+
+`GET /api/v1/studio/today?date=2026-12-11`
+
+`date` is optional and defaults to today on the studio's clock. Returns:
+
+- `bookings`: the day's bookings, earliest first, each with `id`, `title`,
+  `startsAt`, `endsAt`, `status` (`CONFIRMED`, `PENDING`, `AWAITING_CLIENT`),
+  `needsApproval`, `paymentStatus`, `totalCents`, `paidCents`,
+  `meetingLink`, `callPhone`, `where`, `sessionType`, `contact`, `notes`.
+- `blockedTime`: blocked-off times that touch the day.
+- `counts.bookingsNext7Days`, `counts.unreadMessages`,
+  `counts.bookingsWaitingForApproval`.
+- `outstandingCents`: money still owed on sent invoices. It is `null` for a
+  login whose role can't handle payments.
+- `role` and `roleLabel` for the signed-in login.
+
+### Calendar
+
+`GET /api/v1/studio/calendar?from=2026-12-01&to=2026-12-31`
+
+Up to 62 days at a time; `to` defaults to 30 days after `from`. Returns
+`bookings` (same shape as Today) and `blockedTime`. Cancelled bookings are
+left out unless `cancelled=1`.
+
+`GET /api/v1/studio/bookings/{id}`
+
+One booking with `addOns`, `retainerCents`, `discountCents`, `source`, the
+`contract` (title, status, signed time, client link), the `project`, its
+`invoices` and `webUrl`.
+
+### Invoices and payments
+
+`GET /api/v1/studio/invoices?status=OPEN&limit=30&cursor=`
+
+`status` is `ALL` (default), `OPEN` (sent and not fully paid), `OVERDUE`,
+`PARTIAL`, `PAID`, `DRAFT` or `CANCELLED`. `contactId` narrows it to one
+client. Each invoice has `id`, `number`, `title`, `status`, `issueDate`,
+`dueDate`, `totalCents`, `balanceCents`, `contact` and `payUrl` (the client's
+payment page; empty for drafts). Pass `nextCursor` back as `cursor` for the
+next page.
+
+`GET /api/v1/studio/invoices/{id}`
+
+Adds `items`, `subtotalCents`, `discountCents`, `taxCents`, `tipCents`,
+`payments` (each instalment with its label, due date, amount, `paidAt` and
+`method`), `notes`, `booking`, `webUrl`, `canRecordPayment` and
+`paymentMethods` (the choices for the next call).
+
+`POST /api/v1/studio/invoices/{id}/payments`
+
+```json
+{ "method": "cash", "installmentId": "optional" }
+```
+
+Records money the client paid outside Pixora: `cash`, `check`,
+`bank_transfer` or `other`. It pays the chosen instalment, or the next open
+one, or the whole balance when the invoice has no schedule, and marks the
+invoice paid once nothing is owed. The answer is the updated invoice.
+
+- Needs a role that may handle payments; others get `403`.
+- A draft or cancelled invoice gets `400`. Nothing owed, or an instalment
+  that is already paid, gets `409`, so a double tap never records twice.
+- Card payments never go through this call. They are recorded when the card
+  processor confirms them.
+
+To take a card payment in person, show the client a QR code of `payUrl`.
+
+### Documents
+
+`GET /api/v1/studio/documents?type=contract&contactId=&limit=50`
+
+Contracts, quotes, questionnaires and invoices in one list, last changed
+first. `type` is optional. Each row has `id`, `type`, `title`, `status`
+(contracts that are signed read `SIGNED`, questionnaires read `SENT` or
+`COMPLETED`), `contact`, `updatedAt` and `clientUrl` (what the client opens;
+empty while a contract or quote is a draft).
+
+### Inbox
+
+`GET /api/v1/studio/inbox?filter=unread&kind=&q=&limit=30&cursor=`
+
+The studio inbox, newest first. `filter` is `all` (default) or `unread`;
+`kind` narrows to one kind of message (for example `BOOKING`, `EMAIL`,
+`PAYMENT`, `CONTRACT`); `q` searches names, emails, subjects and text.
+Returns `messages`, `unread` (the total unread count) and `nextCursor`.
+
+- Mark read or unread: `PATCH /api/studio/messages/{id}` with
+  `{ "read": true }`.
+- Delete: `DELETE /api/studio/messages/{id}`.
+- Send an email to a client: `POST /api/studio/messages/send` with
+  `{ "to": "client@example.com", "subject": "…", "body": "…" }` (needs a role
+  that may send documents).
+
+### Clients and projects
+
+`GET /api/v1/studio/contacts?q=&state=CLIENT&limit=50&cursor=`
+
+Clients A to Z, with `tags` and how many `bookings` and `invoices` each has.
+`state` is `LEAD` or `CLIENT`.
+
+`GET /api/v1/studio/contacts/{id}`
+
+One client with `address`, `company`, `source`, `notes`, `bookings`,
+`invoices`, `projects`, `contracts`, `quotes`, `questionnaires` and `webUrl`.
+
+- Add a client: `POST /api/studio/contacts` with `{ "name", "email",
+  "phone", "address", "company", "tags" }`.
+- Add a note: `POST /api/studio/contacts/{id}/notes` with `{ "body": "…" }`.
+
+`GET /api/v1/studio/projects?stage=&archived=1`
+
+The project board: `stages` in the studio's own order (with `key`, `label`,
+`color` and `count`) and `projects` (with `stage`, `order`, `type`,
+`contact`, `booking`). Archived projects are left out unless `archived=1`.
+
+- Move a project: `PATCH /api/studio/projects/{id}` with
+  `{ "stage": "BOOKED", "order": 0 }`.
+
+## 4. What is not here yet
 
 - The Lightroom Classic plugin itself. This API is what it will call; the
   plugin is a separate desktop deliverable.
 - Webhooks. A plugin asks for favorites when the photographer wants them.
 - Changing favorites through `/api/v1`. Apps use the web gallery calls above.
 - Paid downloads and store orders.
+- Creating bookings, invoices, contracts or quotes from the studio app. The
+  app opens `webUrl` for those for now.
+- Taking card payments inside the app (Tap to Pay). The app shows the
+  client's payment page as a QR code instead.
