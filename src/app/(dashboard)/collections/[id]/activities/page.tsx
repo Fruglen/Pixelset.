@@ -62,6 +62,7 @@ const VIEWS = [
 ] as const;
 
 const TYPE_LABELS: Record<string, string> = {
+  PHOTO_REPLACED: "Photo replaced",
   VIEW: "Gallery viewed",
   FAVORITE: "Photo favorited",
   UNFAVORITE: "Favorite removed",

@@ -16,7 +16,15 @@ export async function GET(req: NextRequest) {
     endpoints: {
       collections: "/api/v1/collections",
       upload: "/api/v1/collections/{collectionId}/photos",
+      collection: "/api/v1/collections/{collectionId}",
+      sets: "/api/v1/collections/{collectionId}/sets",
+      set: "/api/v1/sets/{setId}",
+      photo: "/api/v1/photos/{photoId}",
+      replacePhoto: "/api/v1/photos/{photoId}/file",
+      favorites: "/api/v1/collections/{collectionId}/favorites",
+      docs: "docs/api-v1.md",
     },
+    version: 1,
     upload: { field: "file", maxFilesPerRequest: 20, setIdOptional: true },
   });
 }

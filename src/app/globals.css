@@ -424,3 +424,21 @@ input[type="range"] {
     color: #171717 !important;
   }
 }
+
+/* Gallery build 2026-12-11 (G116): tablets. A touch screen has no hover, so on
+   tablet sized touch screens the photo actions (favorite, download, share, buy)
+   stay visible with finger sized targets instead of hiding behind a hover. */
+@media (hover: none) and (pointer: coarse) and (min-width: 768px) {
+  .gal-thumb-actions {
+    opacity: 1 !important;
+    gap: 0.25rem;
+    padding: 0.25rem;
+  }
+  .gal-thumb-actions > button {
+    min-width: 44px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

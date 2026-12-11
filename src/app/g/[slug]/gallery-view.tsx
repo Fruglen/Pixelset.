@@ -274,7 +274,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     } catch {}
   }
   useEffect(() => setDevice(detectDevice()), []);
-  const storeApi = useGalleryStore(data.slug, data.store, data.language);
+  const storeApi = useGalleryStore(data.slug, data.store, data.language, data.campaignOptIn ? t("optIn", { brand: data.brand }) : "");
 
   const viewerEmail = data.viewerEmail;
 
@@ -799,7 +799,27 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   // photo's original aspect ratio (portrait stays portrait, landscape stays landscape).
   // GLE-229 (E3): metrics — full-width grid, 5 columns on wide
   // screens, ~4px gutters at Regular spacing.
-  const colClass = data.thumbSize === "large" ? "columns-2 md:columns-3 xl:columns-4" : "columns-2 md:columns-4 xl:columns-5";
+  // G116: tablets get their own steps. Portrait tablets show 3 columns (2 for
+  // large thumbnails), landscape tablets 4 (3), and only wide screens go denser.
+  const colClass = data.thumbSize === "large" ? "columns-2 lg:columns-3 xl:columns-4" : "columns-2 md:columns-3 lg:columns-4 xl:columns-5";
+  // G116: swipe left or right in the photo viewer on touch screens.
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const onSwipeStart = (e: React.TouchEvent) => {
+    const tch = e.touches.length === 1 ? e.touches[0] : null;
+    swipeStart.current = tch ? { x: tch.clientX, y: tch.clientY } : null;
+  };
+  const onSwipeEnd = (e: React.TouchEvent) => {
+    const from = swipeStart.current;
+    swipeStart.current = null;
+    const tch = e.changedTouches[0];
+    if (!from || !tch) return;
+    const dx = tch.clientX - from.x;
+    const dy = tch.clientY - from.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    // films keep their own touch controls (seek bar)
+    if ((e.target as HTMLElement).closest("video, iframe, input, [role=slider]")) return;
+    setLightboxIdx((i) => (i === null ? null : dx < 0 ? Math.min(lbItems.length - 1, i + 1) : Math.max(0, i - 1)));
+  };
   const embedUrl = data.coverVideoUrl ? videoEmbedUrl(data.coverVideoUrl) : "";
   const current = lightboxIdx !== null ? lbItems[lightboxIdx] ?? null : null;
   const currentFilm = current ? filmLabel(t, current) : "";
@@ -1237,7 +1257,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
             )}
           </div>
 
-          <div className="flex-1 relative flex items-center justify-center min-h-0 px-12 pb-2">
+          <div className="flex-1 relative flex items-center justify-center min-h-0 px-12 pb-2" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
             {current.mediaType === "VIDEO" && !current.url ? (
               current.posterUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -1299,7 +1319,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
             )}
             {lightboxIdx !== null && lightboxIdx > 0 && (
               <button
-                className="absolute left-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 text-4xl font-light px-2"
+                className="absolute left-0 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 text-4xl font-light min-h-[44px] min-w-[44px] px-2"
                 onClick={() => setLightboxIdx(lightboxIdx - 1)}
                 data-testid="lightbox-prev"
               >
@@ -1308,7 +1328,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
             )}
             {lightboxIdx !== null && lightboxIdx < lbItems.length - 1 && (
               <button
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 text-4xl font-light px-2"
+                className="absolute right-0 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 text-4xl font-light min-h-[44px] min-w-[44px] px-2"
                 onClick={() => setLightboxIdx(lightboxIdx + 1)}
                 data-testid="lightbox-next"
               >
@@ -2309,7 +2329,7 @@ function GridItem({
           photo.mediaType === "VIDEO"
             ? "top-0 bg-gradient-to-b" // keep the native video controls at the bottom usable
             : "bottom-0 bg-gradient-to-t"
-        } from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex justify-center gap-5 p-3 text-white text-lg`}
+        } from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex justify-center gap-5 p-3 text-white text-lg gal-thumb-actions`}
       >
         {onBuy && (
           <button
