@@ -45,6 +45,11 @@ const WEBSITE_EXTRAS = [
   { href: "/website/blog", label: "Blog" },
   { href: "/website/seo", label: "SEO" },
   { href: "/website/messages", label: "Messages" },
+  // Website batch 2
+  { href: "/website/versions", label: "Draft versions" },
+  { href: "/website/analytics", label: "Analytics" },
+  { href: "/website/links", label: "Link page" },
+  { href: "/website/trash", label: "Trash" },
 ];
 
 // Icons

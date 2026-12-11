@@ -51,6 +51,23 @@ const sides = [
   { value: "left", label: "Image left" },
   { value: "right", label: "Image right" },
 ];
+// Website batch 2 (W12): blocks with more than one layout pick it with a
+// plain "Layout" option, so switching never loses the block's content.
+export const FAQ_LAYOUTS = [
+  { value: "accordion", label: "Accordion (tap to open)" },
+  { value: "columns", label: "Two columns, all open" },
+  { value: "list", label: "Simple list" },
+];
+export const TESTIMONIAL_LAYOUTS = [
+  { value: "grid", label: "Cards in a grid" },
+  { value: "carousel", label: "Swipe carousel" },
+  { value: "stacked", label: "Large quotes, one under another" },
+];
+export const SUBPAGE_CARD_STYLES = [
+  { value: "cover", label: "Photo cards" },
+  { value: "list", label: "Text list" },
+];
+
 const heights = [
   { value: "full", label: "Full screen" },
   { value: "tall", label: "Tall" },
@@ -341,6 +358,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     fields: [
       txt("heading", "Heading"),
       { key: "items", label: "Questions", kind: "items", itemLabel: "Question", fields: [txt("q", "Question"), area("a", "Answer")] },
+      sel("layout", "Layout", FAQ_LAYOUTS),
     ],
     defaults: { heading: "Frequently asked questions", items: [] },
   },
@@ -366,6 +384,14 @@ export const BLOCK_DEFS: BlockDef[] = [
   },
   // ------------------------------------------------------------- Social proof
   {
+    type: "subpageCards",
+    name: "Sub-page cards",
+    category: "Galleries",
+    desc: "Cards linking to this page's sub-pages, such as portfolio categories",
+    fields: [txt("heading", "Heading"), sel("cols", "Columns", columns), sel("style", "Style", SUBPAGE_CARD_STYLES)],
+    defaults: { heading: "", cols: "3", style: "cover" },
+  },
+  {
     type: "testimonials",
     name: "Testimonials",
     category: "Social proof",
@@ -373,6 +399,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     fields: [
       { key: "items", label: "Testimonials", kind: "items", itemLabel: "Testimonial", fields: [area("quote", "Quote"), txt("name", "Client name"), txt("detail", "Detail (e.g. Wedding, 2026)")] },
       sel("cols", "Columns", columns),
+      sel("layout", "Layout", TESTIMONIAL_LAYOUTS),
     ],
     defaults: { items: [], cols: "2" },
   },
@@ -642,6 +669,12 @@ export interface FreeElement {
   fill?: string;
   radius?: number;
   opacity?: number;
+  /** Website batch 2 (W10): layer panel flags. A hidden element is kept in
+   *  the canvas but not shown on the site; a locked one cannot be moved,
+   *  resized or deleted on the canvas until unlocked. */
+  hidden?: boolean;
+  locked?: boolean;
+  name?: string;
 }
 
 export const FREEFORM_WIDTH = 1152; // design width of a Flex canvas (matches the site's wide container)
@@ -682,6 +715,9 @@ export function parseFreeElements(v: unknown): FreeElement[] {
       rotate: clamp(e.rotate, -360, 360, 0),
       z: clamp(e.z, 0, 99, 1),
       opacity: clamp(e.opacity, 0, 1, 1),
+      hidden: e.hidden === true,
+      locked: e.locked === true,
+      name: typeof e.name === "string" ? e.name.slice(0, 60) : undefined,
     }));
 }
 

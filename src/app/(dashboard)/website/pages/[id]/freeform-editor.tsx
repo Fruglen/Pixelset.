@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FreeElement, FREEFORM_WIDTH, newFreeElement, parseFreeElements } from "@/lib/blocks";
+import { layersTopFirst, layerLabel, moveLayer } from "@/lib/flex-layers";
 
 // Phase 5B: Flex canvas editor. A WYSIWYG canvas at the site's design width
 // (scaled to fit the editor): drag elements to move them, pull the handles to
@@ -160,6 +161,7 @@ export function FreeformEditor({
     ev.preventDefault();
     ev.stopPropagation();
     setSelected(el.id);
+    if (el.locked) return; // W10: locked layers select but never move
     drag.current = { id: el.id, mode, startX: ev.clientX, startY: ev.clientY, orig: { ...el } };
   }
 
@@ -189,6 +191,7 @@ export function FreeformEditor({
     if (!el) return;
     const tag = (ev.target as HTMLElement).tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (el.locked) return;
     const step = ev.shiftKey ? 5 : 0.5;
     const moves: Record<string, Partial<FreeElement>> = {
       ArrowLeft: { x: el.x - step },
@@ -281,15 +284,17 @@ export function FreeformEditor({
                     height: `${el.h}%`,
                     transform: el.rotate ? `rotate(${el.rotate}deg)` : undefined,
                     zIndex: el.z ?? 1,
-                    opacity: el.opacity ?? 1,
-                    cursor: "move",
+                    opacity: el.hidden ? 0.15 : el.opacity ?? 1,
+                    cursor: el.locked ? "default" : "move",
+                    pointerEvents: el.hidden ? "none" : undefined,
                   }}
                   onPointerDown={(e) => startDrag(e, el, "move")}
                   onDoubleClick={() => setSelected(el.id)}
                   data-free-id={el.id}
+                  data-locked={el.locked ? "1" : undefined}
                 >
                   <Preview el={el} palette={palette} fonts={fonts} />
-                  {active
+                  {active && !el.locked
                     ? HANDLES.map((hd) => (
                         <span
                           key={hd}
@@ -318,6 +323,37 @@ export function FreeformEditor({
           </div>
         </div>
       </div>
+
+      {elements.length ? (
+        <div className="border border-neutral-200 rounded-md" data-layers-panel>
+          <div className="flex items-center justify-between px-3 py-2 border-b border-neutral-100">
+            <p className="text-xs font-medium uppercase tracking-wider text-neutral-500">Layers</p>
+            <p className="text-[11px] text-neutral-400">Top of the list is in front</p>
+          </div>
+          <ul className="divide-y divide-neutral-100 max-h-72 overflow-y-auto">
+            {layersTopFirst(elements).map((el, i, arr) => (
+              <li key={el.id} data-layer={el.id} className={`flex items-center gap-1 px-1.5 ${el.id === selected ? "bg-sky-50" : ""}`}>
+                <button
+                  type="button"
+                  className={`flex-1 min-w-0 text-left text-sm px-2 min-h-[44px] truncate ${el.hidden ? "text-neutral-400 line-through" : ""}`}
+                  onClick={() => setSelected(el.id)}
+                  aria-pressed={el.id === selected}
+                >
+                  {layerLabel(el)}
+                </button>
+                <button type="button" className="w-11 h-11 text-sm text-neutral-500 hover:text-neutral-900" aria-label={el.hidden ? "Show layer" : "Hide layer"} title={el.hidden ? "Show on the site" : "Hide from the site"} onClick={() => update(el.id, { hidden: !el.hidden })}>
+                  {el.hidden ? "◌" : "◉"}
+                </button>
+                <button type="button" className="w-11 h-11 text-sm text-neutral-500 hover:text-neutral-900" aria-label={el.locked ? "Unlock layer" : "Lock layer"} title={el.locked ? "Unlock" : "Lock position and size"} onClick={() => update(el.id, { locked: !el.locked })}>
+                  {el.locked ? "🔒" : "🔓"}
+                </button>
+                <button type="button" className="w-11 h-11 text-neutral-500 hover:text-neutral-900 disabled:opacity-30" aria-label="Move layer forward" disabled={i === 0} onClick={() => setElements(moveLayer(elements, el.id, "up"))}>▲</button>
+                <button type="button" className="w-11 h-11 text-neutral-500 hover:text-neutral-900 disabled:opacity-30" aria-label="Move layer back" disabled={i === arr.length - 1} onClick={() => setElements(moveLayer(elements, el.id, "down"))}>▼</button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {sel ? (
         <div className="border border-neutral-200 rounded-md p-3 grid md:grid-cols-4 gap-3 text-sm">
@@ -428,15 +464,23 @@ export function FreeformEditor({
             <label className="label">Opacity</label>
             <input type="range" min={0.1} max={1} step={0.05} value={sel.opacity ?? 1} onChange={(e) => update(sel.id, { opacity: parseFloat(e.target.value) })} className="w-full" />
           </div>
-          <div className="md:col-span-4 flex gap-3 text-xs">
-            <button type="button" className="underline text-neutral-500" onClick={() => update(sel.id, { z: Math.max(...elements.map((e) => e.z ?? 1)) + 1 })}>Bring to front</button>
-            <button type="button" className="underline text-neutral-500" onClick={() => update(sel.id, { z: 0 })}>Send to back</button>
+          <div>
+            <label className="label">Layer name</label>
+            <input className="input" placeholder={layerLabel({ ...sel, name: undefined })} value={sel.name ?? ""} onChange={(e) => update(sel.id, { name: e.target.value || undefined })} />
+          </div>
+          <div className="md:col-span-4 flex flex-wrap gap-x-3 text-xs">
+            <button type="button" className="underline text-neutral-500 min-h-[44px]" onClick={() => setElements(moveLayer(elements, sel.id, "front"))}>Bring to front</button>
+            <button type="button" className="underline text-neutral-500 min-h-[44px]" onClick={() => setElements(moveLayer(elements, sel.id, "back"))}>Send to back</button>
             <button type="button" className="underline text-neutral-500" onClick={() => {
               const copy = { ...sel, id: newFreeElement(sel.kind).id, x: sel.x + 3, y: sel.y + 3 };
               setElements([...elements, copy]);
               setSelected(copy.id);
             }}>Duplicate</button>
-            <button type="button" className="underline text-red-600" onClick={() => { setElements(elements.filter((e) => e.id !== sel.id)); setSelected(null); }}>Delete element</button>
+            {sel.locked ? (
+              <span className="text-neutral-400 min-h-[44px] inline-flex items-center">Locked: unlock in Layers to move or delete</span>
+            ) : (
+              <button type="button" className="underline text-red-600 min-h-[44px]" onClick={() => { setElements(elements.filter((e) => e.id !== sel.id)); setSelected(null); }}>Delete element</button>
+            )}
           </div>
         </div>
       ) : (

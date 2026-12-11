@@ -2,6 +2,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { FreeElement, FREEFORM_WIDTH, parseFreeElements } from "@/lib/blocks";
+import { visibleElements } from "@/lib/flex-layers";
 import { siteHref } from "@/lib/site-data";
 import { rt, colorValue } from "./rich-text";
 
@@ -97,7 +98,7 @@ export function elementBoxStyle(el: FreeElement): CSSProperties {
 }
 
 export function FreeformBlock({ props, basePath }: { props: Record<string, unknown>; basePath: string }) {
-  const els = parseFreeElements(props.elements).sort((a, b) => a.y - b.y || a.x - b.x);
+  const els = visibleElements(parseFreeElements(props.elements)).sort((a, b) => a.y - b.y || a.x - b.x);
   const height = Math.max(160, Math.min(2400, Number(props.height) || 560));
   return (
     <section className="px-6 py-6">
