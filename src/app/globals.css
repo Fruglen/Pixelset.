@@ -846,3 +846,17 @@ input[type="range"] {
   .img-accordion-panel, .img-accordion-panel img, .mkt .mk-tile img, .mkt details.mk-faq .mk-faq-icon { transition: none; }
   .img-accordion-img-open { transform: none; }
 }
+
+/* Landing page: range slider with a 44px touch target (pricing storage). */
+.mkt .mk-range { -webkit-appearance: none; appearance: none; height: 44px; background: transparent; cursor: pointer; }
+.mkt .mk-range::-webkit-slider-runnable-track { height: 4px; background: var(--mk-ink); border-radius: 2px; }
+.mkt .mk-range::-moz-range-track { height: 4px; background: var(--mk-ink); border-radius: 2px; }
+.mkt .mk-range::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -12px; border-radius: 50%; background: var(--mk-accent); border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--mk-ink); }
+.mkt .mk-range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--mk-accent); border: 3px solid #fff; box-shadow: 0 0 0 1.5px var(--mk-ink); }
+.mkt .mk-range:focus-visible { outline: 2px solid var(--mk-ink); outline-offset: 4px; }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: hidden; }
+.mkt .mk-band { animation: mkBand 60s linear infinite; }
+@keyframes mkBand { from { transform: translateX(0); } to { transform: translateX(-33.333%); } }
+@media (prefers-reduced-motion: reduce) { .mkt .mk-band { animation: none; } }
