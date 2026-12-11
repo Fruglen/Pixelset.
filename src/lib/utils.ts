@@ -26,10 +26,13 @@ export function formatDateTime(d: Date | string): string {
 }
 
 export function formatCurrency(amount: number, currency = "USD"): string {
+  // Whole amounts read "$25"; anything else always shows both cents digits
+  // ("$24.80", never "$24.8").
+  const whole = Math.round(amount) % 100 === 0;
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency,
-    minimumFractionDigits: 0,
+    minimumFractionDigits: whole ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(amount / 100);
 }
