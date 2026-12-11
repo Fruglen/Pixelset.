@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import type { CustomVariable } from "@/lib/contract-vars";
+import { EmailTemplatesManager, type SavedEmailTemplate } from "./email-templates-manager";
 
 export type TemplateTab = "contracts" | "invoices" | "questionnaires" | "quotes" | "emails";
 
@@ -55,11 +57,19 @@ export function TemplatesClient({
   contracts,
   questionnaires,
   emails,
+  savedEmails = [],
+  smartFields = [],
+  customVariables = [],
+  business = {},
 }: {
   initialTab: TemplateTab;
   contracts: Item[];
   questionnaires: Item[];
   emails: Item[];
+  savedEmails?: SavedEmailTemplate[];
+  smartFields?: { token: string; label: string }[];
+  customVariables?: CustomVariable[];
+  business?: Record<string, string>;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -82,9 +92,11 @@ export function TemplatesClient({
         <h1 className="font-display text-2xl">Templates</h1>
         <div className="flex items-center gap-2">
           <input className="input !py-1.5 w-56" placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search templates" />
-          <Link href={NEW_HREF[tab]} className="btn-primary">
-            + New Template
-          </Link>
+          {tab === "emails" ? null : (
+            <Link href={NEW_HREF[tab]} className="btn-primary">
+              + New Template
+            </Link>
+          )}
         </div>
       </div>
 
@@ -96,15 +108,19 @@ export function TemplatesClient({
         ))}
       </div>
 
-      {all.length === 0 ? (
+      {tab === "emails" ? (
+        <EmailTemplatesManager
+          templates={savedEmails}
+          smartFields={smartFields}
+          customVariables={customVariables}
+          business={business}
+          query={query}
+          automated={emails.map((e) => ({ id: e.id, name: e.name, detail: e.detail }))}
+        />
+      ) : all.length === 0 ? (
         <div className="card p-10 text-center">
           <p className="font-medium">{EMPTY[tab].title}</p>
           <p className="text-sm text-neutral-500 mt-1">{EMPTY[tab].body}</p>
-          {tab === "emails" ? (
-            <Link href="/settings/emails" className="inline-block text-sm underline text-neutral-600 mt-3">
-              Customize your automated emails
-            </Link>
-          ) : null}
         </div>
       ) : items.length === 0 ? (
         <p className="text-sm text-neutral-500">No templates match your search.</p>
@@ -114,7 +130,7 @@ export function TemplatesClient({
             <thead>
               <tr className="text-xs uppercase tracking-wide text-neutral-400 border-b border-neutral-200">
                 <th className="text-left px-4 py-2 font-medium">Name</th>
-                <th className="text-left px-4 py-2 font-medium">{tab === "emails" ? "Last Edited" : "Date Created"}</th>
+                <th className="text-left px-4 py-2 font-medium">Date Created</th>
                 <th className="px-4 py-2" />
               </tr>
             </thead>

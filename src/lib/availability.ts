@@ -128,6 +128,18 @@ async function busyFor(userId: string, from: Date, to: Date, excludeBookingId?: 
     sessionTypeId: b.sessionTypeId,
     day: ymd(b.startsAt),
   }));
+  // Studio builder M11: time blocked off across every session type.
+  const blocks = await db.studioBlockOff.findMany({
+    where: {
+      userId,
+      startsAt: { lt: new Date(to.getTime() + 86_400_000) },
+      endsAt: { gt: new Date(from.getTime() - 86_400_000) },
+    },
+    select: { startsAt: true, endsAt: true },
+  });
+  for (const b of blocks) {
+    busy.push({ start: b.startsAt.getTime(), end: b.endsAt.getTime(), sessionTypeId: null, day: ymd(b.startsAt) });
+  }
   // Night build follow-up: personal Google Calendar events (cached by the
   // two way sync in google-calendar.ts) block availability like a booking.
   const profile = await db.studioProfile.findUnique({
@@ -153,6 +165,17 @@ export interface SlotType {
   bufferMin: number;
   bufferBeforeMin: number;
   availability: string;
+  scheduleId?: string | null;
+}
+
+/** M12: a session type linked to a shared schedule uses the schedule's hours. */
+export async function effectiveAvailability(type: { availability: string; scheduleId?: string | null; userId: string }): Promise<string> {
+  if (!type.scheduleId) return type.availability;
+  const sched = await db.availabilitySchedule.findFirst({
+    where: { id: type.scheduleId, userId: type.userId },
+    select: { availability: true },
+  });
+  return sched ? sched.availability : type.availability;
 }
 
 export interface DaySlots {
@@ -165,7 +188,7 @@ export async function computeSlots(
   type: SlotType,
   opts: { from?: string; days?: number; excludeBookingId?: string; ignoreNotice?: boolean } = {}
 ): Promise<DaySlots[]> {
-  const av = parseAvailability(type.availability);
+  const av = parseAvailability(await effectiveAvailability(type));
   const now = Date.now();
   const earliest = opts.ignoreNotice ? now : now + av.minNoticeHours * 3_600_000;
   const lastDay = new Date(now + av.windowDays * 86_400_000);

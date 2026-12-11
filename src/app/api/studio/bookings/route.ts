@@ -3,8 +3,10 @@ import { randomUUID } from "crypto";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { calcTotals, fmtMoney, logStudioMessage, renderSmartFields, retainerAmount, upsertContact } from "@/lib/studio";
+import { documentVariables } from "@/lib/document-variables";
 import { computeSlots, generateMeetingLink, whereLabel, ymd } from "@/lib/availability";
 import { sendBookingCompletionRequest, sendBookingConfirmation } from "@/lib/studio-flow";
+import { syncBookingToGoogle } from "@/lib/google-calendar";
 import { formatDate } from "@/lib/utils";
 
 // Manual booking from the dashboard (Phase 5B: same rules as the public flow,
@@ -110,6 +112,11 @@ export async function POST(req: NextRequest) {
     },
   });
 
+  // M29/M30: Zoom meeting (confirmed) and Google Calendar event with any Meet
+  // link, before the link is written into the contract and emails.
+  await syncBookingToGoogle(booking.id);
+  booking.meetingLink = (await db.booking.findUnique({ where: { id: booking.id }, select: { meetingLink: true } }))?.meetingLink ?? booking.meetingLink;
+
   // Contract opens for the client to sign on their booking page.
   if (mode === "AWAITING_CLIENT" && sessionType?.contractTemplate && contact) {
     const rendered = renderSmartFields(sessionType.contractTemplate.body, {
@@ -124,6 +131,8 @@ export async function POST(req: NextRequest) {
       business_name: user.businessName || user.name,
       photographer_name: user.name,
       today: formatDate(new Date()),
+      // M60: addresses, business contact details and custom variables
+      ...(await documentVariables(user.id, contact)),
     });
     await db.contract.create({
       data: {
@@ -138,6 +147,9 @@ export async function POST(req: NextRequest) {
         brandLogoUrl: sessionType.contractTemplate.brandLogoUrl,
         brandColor: sessionType.contractTemplate.brandColor,
         headerImageUrl: sessionType.contractTemplate.headerImageUrl,
+        // M58/M59: countersignature requirement and fillable fields come from the template
+        requireBusinessSignature: sessionType.contractTemplate.requireBusinessSignature,
+        fieldsJson: sessionType.contractTemplate.fieldsJson,
       },
     });
   }

@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
-import { PROJECT_STAGES } from "@/lib/studio";
+import { isValidStage, restoreStage } from "@/lib/project-stages";
+import { getStages, ownedTypeId } from "@/lib/project-stages-server";
 import { onProjectDelivered } from "@/lib/studio-flow";
 
 async function own(id: string) {
@@ -18,7 +19,10 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const data: Record<string, unknown> = {};
   if (typeof body.name === "string" && body.name.trim()) data.name = body.name.trim();
   if (typeof body.notes === "string") data.notes = body.notes;
-  if (PROJECT_STAGES.includes(body.stage)) {
+  // M75: stages are the photographer's own list.
+  const stages = await getStages(project.userId);
+  if (body.stage !== undefined) {
+    if (!isValidStage(stages, body.stage)) return NextResponse.json({ error: "Unknown stage" }, { status: 400 });
     data.stage = body.stage;
     if (body.order === undefined) {
       const max = await db.project.aggregate({
@@ -35,6 +39,19 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
       const c = await db.contact.findFirst({ where: { id: body.contactId, userId: project.userId } });
       if (c) data.contactId = c.id;
     }
+  }
+  if (body.typeId !== undefined) {
+    const typeId = await ownedTypeId(project.userId, body.typeId);
+    if (typeId === undefined) return NextResponse.json({ error: "Unknown project type" }, { status: 400 });
+    data.typeId = typeId;
+  }
+  // M78: archive / restore. Restoring puts the card back in its own stage
+  // (or the first stage if that stage was deleted meanwhile).
+  if (body.archived === true && !project.archivedAt) data.archivedAt = new Date();
+  if (body.archived === false && project.archivedAt) {
+    data.archivedAt = null;
+    const back = restoreStage(stages, (data.stage as string) ?? project.stage);
+    if (back !== project.stage) data.stage = back;
   }
   await db.project.update({ where: { id: project.id }, data });
   // Phase 5B: post delivery feedback questionnaire goes out once when a card reaches Delivered.

@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
+import { parseQuestionFields } from "@/lib/form-fields";
 import { FormEditor } from "./form-editor";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +27,7 @@ export default async function LeadFormEditPage({ params }: { params: { id: strin
         thanks: form.thanks,
         createProject: form.createProject,
         active: form.active,
-        fields: JSON.parse(form.fields || "[]"),
+        fields: parseQuestionFields(form.fields),
       }}
       business={user.businessName || user.name}
       submissions={recent.map((m) => ({ id: m.id, name: m.name, email: m.email, body: m.body, createdAt: m.createdAt.toISOString() }))}

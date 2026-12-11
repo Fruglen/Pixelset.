@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { EmptyState } from "@/components/empty-state";
 import { UsersIcon } from "@/components/icons";
+import { ContactImportDialog } from "./contact-import-dialog";
 
 interface ContactRow {
   id: string;
@@ -18,6 +19,7 @@ interface ContactRow {
   notes: number;
   state: string; // LEAD | CLIENT
   source: string;
+  subscribed?: boolean; // ticked the email sign-up box when booking (M18)
 }
 
 // Run 3 wave C: tabs. Pixora contact states are LEAD | CLIENT;
@@ -34,14 +36,13 @@ export function ContactsClient({
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
+  const [onlySubscribed, setOnlySubscribed] = useState(false);
   const [stateFilter, setStateFilter] = useState<StateTab>("");
   const [showCreate, setShowCreate] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", phone: "", company: "", tags: "" });
-  const [csv, setCsv] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [importResult, setImportResult] = useState("");
 
   const allTags = useMemo(() => {
     const s = new Set<string>();
@@ -61,6 +62,7 @@ export function ContactsClient({
 
   const filtered = contacts.filter((c) => {
     if (tag && !c.tags.includes(tag)) return false;
+    if (onlySubscribed && !c.subscribed) return false;
     if (stateFilter === "LEAD" && c.state !== "LEAD") return false;
     if (stateFilter === "CLIENT" && c.state !== "CLIENT") return false;
     if (stateFilter === "OTHER" && (c.state === "LEAD" || c.state === "CLIENT")) return false;
@@ -88,30 +90,6 @@ export function ContactsClient({
     setForm({ name: "", email: "", phone: "", company: "", tags: "" });
     router.push(`/studio/contacts/${data.id}`);
     router.refresh();
-  }
-
-  async function runImport() {
-    setError("");
-    setBusy(true);
-    const res = await fetch("/api/studio/contacts/import", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ csv }),
-    });
-    const data = await res.json().catch(() => ({}));
-    setBusy(false);
-    if (!res.ok) return setError(data.error ?? "Import failed");
-    setImportResult(`Imported ${data.imported} contact${data.imported === 1 ? "" : "s"} (${data.skipped} skipped).`);
-    setCsv("");
-    router.refresh();
-  }
-
-  function onFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
-    if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => setCsv(String(reader.result ?? ""));
-    reader.readAsText(f);
   }
 
   return (
@@ -145,10 +123,16 @@ export function ContactsClient({
               ))}
             </select>
           ) : null}
+          {contacts.some((c) => c.subscribed) ? (
+            <label className="flex items-center gap-2 text-sm min-h-[44px] cursor-pointer">
+              <input type="checkbox" checked={onlySubscribed} onChange={(e) => setOnlySubscribed(e.target.checked)} />
+              Subscribed to emails
+            </label>
+          ) : null}
         </div>
         <div className="flex gap-2">
           <button className="btn-secondary" onClick={() => setShowImport(true)}>
-            Import CSV
+            Import contacts
           </button>
           <button className="btn-primary" onClick={() => setShowCreate(true)}>
             + New Contact
@@ -208,6 +192,9 @@ export function ContactsClient({
                 {c.state === "CLIENT" ? "Move to lead" : "Mark as client"}
               </button>
               <div className="hidden sm:flex gap-1.5">
+                {c.subscribed ? (
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">subscribed</span>
+                ) : null}
                 {c.tags.map((t) => (
                   <span key={t} className="text-[10px] px-1.5 py-0.5 rounded-full bg-neutral-100 text-neutral-600">
                     {t}
@@ -295,32 +282,7 @@ export function ContactsClient({
       ) : null}
 
       {showImport ? (
-        <div className="fixed inset-0 bg-black/40 z-40 flex items-center justify-center p-4" onClick={() => setShowImport(false)}>
-          <div className="bg-white rounded-lg p-6 w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
-            <h3 className="font-display text-lg mb-2">Import contacts from CSV</h3>
-            <p className="text-xs text-neutral-500 mb-4">
-              Upload or paste a CSV. Recognized header columns: name (or first/last name), email, phone,
-              address, company, tags. Rows with an email you already have are skipped.
-            </p>
-            {error ? <p className="text-sm text-red-600 mb-3">{error}</p> : null}
-            {importResult ? <p className="text-sm text-emerald-600 mb-3">{importResult}</p> : null}
-            <input type="file" accept=".csv,text/csv" className="text-sm mb-3" onChange={onFile} />
-            <textarea
-              className="input min-h-[140px] font-mono text-xs"
-              placeholder={"name,email,phone\nJane Doe,jane@example.com,+1 555 0100"}
-              value={csv}
-              onChange={(e) => setCsv(e.target.value)}
-            />
-            <div className="flex justify-end gap-2 mt-4">
-              <button className="btn-secondary" onClick={() => setShowImport(false)}>
-                Close
-              </button>
-              <button className="btn-primary" disabled={busy || !csv.trim()} onClick={runImport}>
-                {busy ? "Importing…" : "Import"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ContactImportDialog existing={contacts.map((c) => ({ id: c.id, name: c.name, email: c.email }))} onClose={() => setShowImport(false)} />
       ) : null}
     </div>
   );

@@ -71,6 +71,12 @@ function textToHtml(text: string): string {
     .join("")}</div>`;
 }
 
+export interface MailAttachment {
+  filename: string;
+  content: Buffer;
+  contentType?: string;
+}
+
 export async function sendMail(opts: {
   userId?: string;
   to: string;
@@ -78,6 +84,8 @@ export async function sendMail(opts: {
   text: string;
   html?: string;
   from?: string;
+  /** M70: optional files, sent through Resend's attachments field. */
+  attachments?: MailAttachment[];
 }): Promise<MailResult> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { sent: false }; // logged-only mode, by design
@@ -97,6 +105,9 @@ export async function sendMail(opts: {
       subject: opts.subject,
       text: opts.text,
       html: opts.html || textToHtml(opts.text),
+      ...(opts.attachments?.length
+        ? { attachments: opts.attachments.map((a) => ({ filename: a.filename, content: a.content, ...(a.contentType ? { contentType: a.contentType } : {}) })) }
+        : {}),
     });
     if (error) return { sent: false, error: `${error.name}: ${error.message}` };
     return { sent: true, id: data?.id };

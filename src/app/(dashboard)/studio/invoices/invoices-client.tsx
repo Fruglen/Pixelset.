@@ -15,6 +15,7 @@ const BADGE: Record<string, string> = {
   PARTIAL: "bg-amber-100 text-amber-700",
   OVERDUE: "bg-red-100 text-red-700",
   DECLINED: "bg-red-100 text-red-700",
+  CANCELLED: "bg-neutral-200 text-neutral-600",
   DRAFT: "bg-neutral-100 text-neutral-600",
 };
 
@@ -151,7 +152,7 @@ export function InvoicesClient({
                     {q.invoiceNumber ? ` · converted to ${q.invoiceNumber}` : ""}
                   </p>
                 </div>
-                <p className="text-sm font-medium">{money(q.totalCents)}</p>
+                <p className={`text-sm font-medium ${q.status === "CANCELLED" ? "line-through text-neutral-400" : ""}`}>{money(q.totalCents)}</p>
                 <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${BADGE[q.status] ?? BADGE.DRAFT}`}>
                   {q.status}
                 </span>

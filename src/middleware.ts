@@ -22,14 +22,14 @@ function isAppHost(host: string): boolean {
   return extra.includes(h);
 }
 
-async function ask(req: NextRequest, params: Record<string, string>): Promise<RouteAnswer> {
-  const key = JSON.stringify(params);
+async function ask(req: NextRequest, params: Record<string, string>, endpoint = "/api/site/route"): Promise<RouteAnswer> {
+  const key = JSON.stringify([endpoint, params]);
   const hit = cache.get(key);
   if (hit && hit.exp > Date.now()) return hit.data;
   const port = req.nextUrl.port || (req.nextUrl.protocol === "https:" ? "443" : "80");
   const origin = process.env.INTERNAL_ORIGIN || `http://127.0.0.1:${port}`;
   try {
-    const res = await fetch(`${origin}/api/site/route?${new URLSearchParams(params)}`, { cache: "no-store" });
+    const res = await fetch(`${origin}${endpoint}?${new URLSearchParams(params)}`, { cache: "no-store" });
     const data = (await res.json()) as RouteAnswer;
     if (cache.size > 500) cache.clear();
     cache.set(key, { exp: Date.now() + 10_000, data });
@@ -60,6 +60,16 @@ export async function middleware(req: NextRequest) {
   if (ans.action === "redirect" && ans.location) {
     const to = /^https?:/i.test(ans.location) ? new URL(ans.location) : new URL(`${ans.location}${req.nextUrl.search}`, `${req.nextUrl.protocol}//${req.headers.get("host")}`);
     return NextResponse.redirect(to, 301);
+  }
+  // Mobile Gallery App custom domains (A11): "/" on an app's own domain opens
+  // that app. Only asked when no website or gallery domain claimed the host.
+  if (ans.action === "none" && path === "/") {
+    const appAns = await ask(req, { host }, "/api/mobile-apps/host");
+    if (appAns.action === "rewrite" && appAns.path) {
+      const url = req.nextUrl.clone();
+      url.pathname = appAns.path;
+      return NextResponse.rewrite(url);
+    }
   }
   if (ans.action === "rewrite" && ans.path) {
     const url = req.nextUrl.clone();

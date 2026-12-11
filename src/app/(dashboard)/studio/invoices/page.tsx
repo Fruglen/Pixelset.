@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { calcTotals, invoiceEffectiveStatus, parseItems } from "@/lib/studio";
+import { parseQuantities, parseSelection, quoteTotals } from "@/lib/quote-qty";
 import { PaymentsTabs } from "../payments-tabs";
 import { InvoicesClient } from "./invoices-client";
 
@@ -47,7 +48,8 @@ export default async function InvoicesPage({ searchParams }: { searchParams: { n
         };
       })}
       quotes={quotes.map((q) => {
-        const totals = calcTotals(parseItems(q.items), q.taxRate, q.discountType, q.discountValue);
+        // M50: the client's selection and chosen quantities once answered, the default selection before.
+        const totals = quoteTotals(q.items, parseSelection(q.selection), parseQuantities(q.quantities), q.taxRate, q.discountType, q.discountValue);
         return {
           id: q.id,
           number: q.number,

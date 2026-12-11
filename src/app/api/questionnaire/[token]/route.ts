@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { logStudioMessage } from "@/lib/studio";
 import { notify } from "@/lib/notify";
+import { answersAsText, parseQuestionFields, validateAnswers } from "@/lib/form-fields";
 
 // Night build: autosave. A draft is a QuestionnaireResponse whose answers
 // JSON carries "__draft": true, linked from the request. The same link works
@@ -41,15 +42,12 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
   const q = await db.questionnaire.findUnique({ where: { id: r.questionnaireId } });
   if (!q) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const body = await req.json();
-  const fields = JSON.parse(q.fields || "[]") as { id: string; label: string; required: boolean }[];
+  const fields = parseQuestionFields(q.fields);
 
   // Draft save: partial answers, no required-field validation.
   if (body.draft === true) {
-    const stored: Record<string, unknown> = { __draft: true };
-    for (const f of fields) {
-      const v = body.answers?.[f.id];
-      if (typeof v === "string" && v.trim()) stored[f.id] = v.slice(0, 4000);
-    }
+    const partial = validateAnswers(fields, body.answers, { draft: true });
+    const stored: Record<string, unknown> = { __draft: true, ...(partial.ok ? partial.answers : {}) };
     const existing = await loadDraft(r.id, r.responseId);
     if (existing) {
       await db.questionnaireResponse.update({ where: { id: existing.resp.id }, data: { answers: JSON.stringify(stored) } });
@@ -68,12 +66,10 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
     return NextResponse.json({ ok: true, draft: true });
   }
 
-  const answers: Record<string, string> = {};
-  for (const f of fields) {
-    const v = body.answers?.[f.id];
-    if (typeof v === "string" && v.trim()) answers[f.id] = v.slice(0, 4000);
-    else if (f.required) return NextResponse.json({ error: `Please answer: ${f.label}` }, { status: 400 });
-  }
+  // M52: required questions and answer formats are enforced here, not just in the browser.
+  const check = validateAnswers(fields, body.answers);
+  if (!check.ok) return NextResponse.json({ error: check.error, fieldId: check.fieldId }, { status: 400 });
+  const answers = check.answers;
   const draft = await loadDraft(r.id, r.responseId);
   const response = draft
     ? await db.questionnaireResponse.update({
@@ -97,10 +93,7 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
     name: r.name,
     email: r.email,
     subject: `${q.kind === "FEEDBACK" ? "Feedback received" : "Questionnaire completed"}: ${q.name}`,
-    body: fields
-      .filter((f) => answers[f.id])
-      .map((f) => `${f.label}\n${answers[f.id]}`)
-      .join("\n\n"),
+    body: answersAsText(fields, answers),
   });
   return NextResponse.json({ ok: true });
 }

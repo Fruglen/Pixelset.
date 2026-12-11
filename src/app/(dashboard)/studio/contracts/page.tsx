@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { applyScheduledSends, contractDerivedStatus } from "@/lib/studio";
+import { applyScheduledSends } from "@/lib/studio";
+import { contractDisplayStatus } from "@/lib/contract-docs";
 import { ContractsClient } from "./contracts-client";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +40,7 @@ export default async function ContractsPage({ searchParams }: { searchParams: { 
       contracts={contracts.map((c) => ({
         id: c.id,
         title: c.title,
-        status: contractDerivedStatus(c),
+        status: contractDisplayStatus(c),
         contactName: c.contact?.name ?? "",
         templateName: c.template?.name ?? "",
         createdAt: c.createdAt.toISOString(),

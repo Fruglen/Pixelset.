@@ -1,7 +1,9 @@
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { applyScheduledSends, contractDerivedStatus } from "@/lib/studio";
+import { SMART_FIELDS, applyScheduledSends, getStudioProfile } from "@/lib/studio";
+import { contractDisplayStatus, parseContractFields, parseFieldValues } from "@/lib/contract-docs";
+import { parseCustomVariables } from "@/lib/contract-vars";
 import { ContractEditor } from "./contract-editor";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +19,10 @@ export default async function ContractEditPage({ params }: { params: { id: strin
   });
   if (!contract) notFound();
 
-  const contacts = await db.contact.findMany({ where: { userId: user.id }, orderBy: { name: "asc" } });
+  const [contacts, profile] = await Promise.all([
+    db.contact.findMany({ where: { userId: user.id }, orderBy: { name: "asc" } }),
+    getStudioProfile(user.id),
+  ]);
 
   return (
     <ContractEditor
@@ -26,7 +31,7 @@ export default async function ContractEditPage({ params }: { params: { id: strin
         title: contract.title,
         body: contract.body,
         status: contract.status,
-        derived: contractDerivedStatus(contract),
+        derived: contractDisplayStatus(contract),
         token: contract.token,
         contactId: contract.contactId ?? "",
         contactName: contract.contact?.name ?? "",
@@ -53,7 +58,17 @@ export default async function ContractEditPage({ params }: { params: { id: strin
         headerImageUrl: contract.headerImageUrl,
         signatureImage: contract.signatureImage,
         secondSignatureImage: contract.secondSignatureImage,
+        requireBusinessSignature: contract.requireBusinessSignature,
+        businessSignerName: contract.businessSignerName,
+        businessSignatureImage: contract.businessSignatureImage,
+        businessSignedAt: contract.businessSignedAt?.toISOString() ?? "",
+        fields: parseContractFields(contract.fieldsJson),
+        fieldValues: parseFieldValues(contract.fieldValues),
       }}
+      businessName={user.businessName || user.name}
+      signerDefaultName={user.name}
+      smartFields={SMART_FIELDS}
+      customVariables={parseCustomVariables(profile.customVariablesJson)}
       contacts={contacts.map((c) => ({ id: c.id, name: c.name }))}
     />
   );
