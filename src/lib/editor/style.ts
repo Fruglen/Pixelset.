@@ -124,13 +124,21 @@ export function measure(img: RGBAImage): StyleTarget {
  * starting from `start` (which already carries the look). A few rounds of
  * render, measure, correct on a <=96px copy.
  */
-export function solveToTarget(thumb: RGBAImage, target: StyleTarget, start: Recipe, rounds = 6): Recipe {
+export function solveToTarget(thumb: RGBAImage, target: StyleTarget, start: Recipe, rounds = 6, colorWeight = 0.45): Recipe {
   const small = downscale(thumb, 96);
   const r = cloneRecipe(start);
   r.geo = neutralRecipe().geo;
   r.masks = [];
   r.heal = [];
   r.retouchUrl = "";
+  // Keep the scene's own colour: a blue-sky frame should not be pushed to the
+  // average warmth of a portrait. Move only part of the way to the style's
+  // white balance, and never further than a moderate correction.
+  const m0 = measure(renderRecipe(small, r, { fast: true }));
+  const goalWarmth = m0.warmth + (target.warmth - m0.warmth) * colorWeight;
+  const goalTint = m0.tint + (target.tint - m0.tint) * colorWeight * 0.5;
+  const temp0 = r.temp, tint0 = r.tint;
+  const wbRange = 25 + 40 * colorWeight;
   for (let i = 0; i < rounds; i++) {
     const m = measure(renderRecipe(small, r, { fast: true }));
     const step = i < 2 ? 1 : 0.7;
@@ -138,8 +146,10 @@ export function solveToTarget(thumb: RGBAImage, target: StyleTarget, start: Reci
     const bRatio = clampN(target.brightness, 0.02, 0.98) / Math.max(0.01, m.brightness);
     r.exposure = clampN(r.exposure + clampN((Math.log2(bRatio) / 0.55) * step, -1.5, 1.5), -4, 4);
     // white balance
-    r.temp = clampN(r.temp + clampN(((target.warmth - m.warmth) / 0.22) * 100 * step, -40, 40), -100, 100);
-    r.tint = clampN(r.tint + clampN(((m.tint - target.tint) / 0.12) * 100 * step, -40, 40), -100, 100);
+    r.temp = clampN(r.temp + clampN(((goalWarmth - m.warmth) / 0.22) * 100 * step, -30, 30), temp0 - wbRange, temp0 + wbRange);
+    r.tint = clampN(r.tint + clampN(((m.tint - goalTint) / 0.12) * 100 * step, -20, 20), tint0 - wbRange * 0.4, tint0 + wbRange * 0.4);
+    r.temp = clampN(r.temp, -100, 100);
+    r.tint = clampN(r.tint, -100, 100);
     // contrast and colour amount
     r.contrast = clampN(r.contrast + clampN((target.contrast / Math.max(0.01, m.contrast) - 1) * 160 * step, -30, 30), -100, 100);
     if (!r.bw) r.saturation = clampN(r.saturation + clampN((target.saturation / Math.max(0.01, m.saturation) - 1) * 90 * step, -30, 30), -100, 100);

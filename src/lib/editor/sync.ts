@@ -29,7 +29,7 @@ export function syncRecipe(
   // Where the source edit took its photo, estimated from the source original + its recipe.
   const goal = predictResult(targetFromStats(sourceStats), sanitizeRecipe(source));
   // Re-solve only the groups being synced, starting from the copied settings.
-  const solved = solveToTarget(targetThumb, goal, out, 4);
+  const solved = solveToTarget(targetThumb, goal, out, 4, 0.9);
   if (light) {
     out.exposure = solved.exposure;
     out.contrast = solved.contrast;

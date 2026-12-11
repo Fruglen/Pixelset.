@@ -105,7 +105,7 @@ test("adaptToStyle brings dark and bright photos to the same look", () => {
   const ma = measure(a), mb = measure(b);
   assert.ok(Math.abs(ma.brightness - style.target.brightness) < 0.06, `dark -> ${ma.brightness}`);
   assert.ok(Math.abs(mb.brightness - style.target.brightness) < 0.06, `bright -> ${mb.brightness}`);
-  assert.ok(Math.abs(ma.warmth - mb.warmth) < 0.06);
+  assert.ok(Math.abs(ma.warmth - mb.warmth) < Math.abs(measure(dark).warmth - measure(bright).warmth) + 0.02);
   // strength 0 = no edit
   const z = adaptToStyle(dark, style, 0);
   assert.equal(z.exposure, 0);
