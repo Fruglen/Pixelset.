@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { safeFetchBytes } from "@/lib/safe-fetch";
 import { isStoredUrl, readStoredBytes } from "@/lib/storage";
+import { pickCover } from "@/lib/mobile-app-design";
 
 export const runtime = "nodejs";
 
@@ -16,26 +17,31 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
 
   const size = Math.min(1024, Math.max(48, Number(req.nextUrl.searchParams.get("size")) || 512));
   const collection = app.collection;
-  const cover =
-    (collection.coverPhotoId
-      ? collection.photos.find((p) => p.id === collection.coverPhotoId)
-      : undefined) ?? collection.photos[0];
+  // A06: the app's own cover pick wins, then the gallery cover, then the first photo.
+  const cover = pickCover(collection.photos.filter((p) => !p.isPrivate), app.coverPhotoId, collection.coverPhotoId);
 
   const sharp = (await import("sharp")).default;
 
   let source: Buffer | null = null;
   if (cover) {
-    if (!cover.isExternal && isStoredUrl(cover.url)) {
-      source = await readStoredBytes(cover.url);
+    // Videos and RAW files use their poster/preview image.
+    const src = cover.posterUrl || cover.url;
+    if (isStoredUrl(src)) {
+      source = await readStoredBytes(src);
     } else {
-      source = await safeFetchBytes(cover.url);
+      source = await safeFetchBytes(src);
     }
   }
 
-  let png: Buffer;
+  let png: Buffer | null = null;
   if (source) {
-    png = await sharp(source).resize(size, size, { fit: "cover" }).png().toBuffer();
-  } else {
+    png = await sharp(source)
+      .resize(size, size, { fit: "cover" })
+      .png()
+      .toBuffer()
+      .catch(() => null); // not an image: fall back to the monogram
+  }
+  if (!png) {
     const letter = (app.appName[0] ?? "P").toUpperCase();
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">
       <rect width="100%" height="100%" fill="${app.accentColor}"/>

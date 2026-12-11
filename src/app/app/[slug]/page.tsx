@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { greetingFor, resolveMobileApp } from "@/lib/mobile-app";
+import { brandingVisible, parseAppSettings, pickCover, selectAppPhotos, SOCIAL_KEYS } from "@/lib/mobile-app-design";
 import { GALLERY_LIMITS, planFor } from "@/lib/plans";
 import AppExperience from "./app-experience";
 
@@ -34,25 +35,32 @@ export default async function MobileAppPage({ params }: { params: { slug: string
   const client = resolved.client;
   if (client) await db.mobileAppClient.update({ where: { id: client.id }, data: { lastOpenedAt: new Date() } });
   const greeting = greetingFor(client, app.collection.name);
+  const settings = parseAppSettings(app);
 
   const collection = app.collection;
-  // Night build (Pricing lane): the remove branding unlock also hides the
-  // Powered by line in client mobile apps.
+  // Night build (Pricing lane): the remove branding unlock is a plan check;
+  // A11: on a paid plan the photographer can also switch the mark off per app.
   const ownerPlan = await planFor(collection.userId);
-  const hideBranding = GALLERY_LIMITS[ownerPlan.gallery].removeBranding;
-  const cover =
-    (collection.coverPhotoId
-      ? collection.photos.find((p) => p.id === collection.coverPhotoId)?.url
-      : undefined) ?? collection.photos[0]?.url ?? "";
+  const hideBranding = !brandingVisible(GALLERY_LIMITS[ownerPlan.gallery].removeBranding, settings.showBranding);
+  const visible = collection.photos.filter((p) => !p.isPrivate);
+  // A06: the app's own cover pick, else the gallery cover, else the first photo.
+  const coverPhoto = pickCover(visible, settings.coverPhotoId, collection.coverPhotoId);
+  const cover = coverPhoto ? coverPhoto.posterUrl || coverPhoto.url : "";
   const brand = app.user.businessName || app.user.name;
 
   // Mobile Gallery App (spec E12 / capture §S4): the guest
   // experience now lives entirely inside the app (cover -> grid -> lightbox
   // -> bottom tab bar) instead of linking out to the web gallery. Only
   // serializable data crosses into the client component.
-  const photos = collection.photos
-    .filter((p) => !p.isPrivate)
-    .map((p) => ({ id: p.id, url: p.posterUrl || p.url, filename: p.filename }));
+  // A02: only the photographer's chosen photos, in their order, at most 200.
+  const photos = selectAppPhotos(visible, app.photoIdsJson).map((p) => ({
+    id: p.id,
+    url: p.posterUrl || p.url,
+    filename: p.filename,
+    width: p.width ?? null,
+    height: p.height ?? null,
+  }));
+  const social = SOCIAL_KEYS.filter((k) => settings.social[k]).map((k) => ({ key: k, url: settings.social[k] }));
 
   return (
     <AppExperience
@@ -68,6 +76,13 @@ export default async function MobileAppPage({ params }: { params: { slug: string
       gallerySlug={collection.slug}
       hideBranding={hideBranding}
       photos={photos}
+      layout={settings.layout}
+      theme={settings.theme}
+      fontStyle={settings.fontStyle}
+      coverStyle={settings.coverStyle}
+      cta={settings.ctaLabel && settings.ctaUrl ? { label: settings.ctaLabel, url: settings.ctaUrl } : null}
+      social={social}
+      logoUrl={settings.logoUrl}
     />
   );
 }

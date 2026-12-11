@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { resolveMobileApp } from "@/lib/mobile-app";
+import { parseTheme, THEME_TOKENS } from "@/lib/mobile-app-design";
 
 // Per-collection web-app manifest, makes /app/[slug] installable with the
 // collection cover as the app icon.
@@ -17,7 +18,8 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
       start_url: `/app/${params.slug}`,
       scope: `/`,
       display: "standalone",
-      background_color: "#0a0a0a",
+      // A05: the splash screen uses the app's colour theme
+      background_color: THEME_TOKENS[parseTheme(app.theme)].manifestBg,
       theme_color: app.accentColor,
       icons: [
         { src: `/api/app-icon/${app.slug}?size=192`, sizes: "192x192", type: "image/png" },
