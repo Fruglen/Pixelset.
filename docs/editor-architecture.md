@@ -60,7 +60,7 @@ adaptToStyle(thumb: RGBAImage /* <=256px original */, style, strength 0..100): R
 | `POST /api/editor/ai-faces` | `{ photoIds: string[] }` | `{ results: Record<photoId, AiInfo>, connected }` |
 | `POST /api/editor/ai-cull` | existing route, no 120 cap | existing shape |
 | `POST /api/editor/ai-mask` | `{ photoId, kind: "subject"\|"person"\|"sky"\|"background" }` | `{ url }` (grayscale PNG, white = selected, size = photo preview) |
-| `POST /api/editor/ai-retouch` | `{ photoId, mode: "erase"\|"generate"\|"replace-sky", prompt?, mask: dataURL PNG, image: dataURL JPEG (the current edited photo, <=2048px) }` | `{ image: dataURL JPEG, credits: {used, limit} }` |
+| `POST /api/editor/ai-retouch` | `{ photoId, mode: "erase"\|"generate"\|"replace-sky", prompt?, mask: dataURL PNG (white = area to change), image: dataURL JPEG (the current base: original or previous retouch, heal applied, <=2560px) }` | `{ url, credits: {used, limit} }` (stored JPEG; the client sets `recipe.retouchUrl = url`, and the pipeline then starts from that picture instead of the original) |
 | `GET /api/editor/ai-credits` | | `{ used, limit, connected }` |
 | `POST /api/editor/save` | existing + `watermark?: boolean`, `hidden?: boolean` (scheduled, isPrivate until release), `sourcePhotoId?` | `{ photo }` |
 | `POST /api/editor/deliveries` | `{ collectionId, setId?, photoIds, publishAt (ISO), notifyEmail?, message? }` | `{ delivery }` |
@@ -75,7 +75,11 @@ adaptToStyle(thumb: RGBAImage /* <=256px original */, style, strength 0..100): R
 - `editor-store.ts` client store contract (`EditorItem`, `useEditorStore`).
 - `workspace.tsx` shell: project picker, mode tabs, filmstrip, selection, keyboard map, saving.
 - `cull-view.tsx`, `deliver-view.tsx` (export to device + publish to gallery).
-- `edit-view.tsx`, `panels/*`, `render-worker.ts`, `use-renderer.ts`.
+- `render-client.ts` (lead): `loadOriginal(photo, maxEdge?, recipe?) -> RGBAImage` (uses `recipe.retouchUrl` when set; caches),
+  `renderPreview(photo, recipe, {maxEdge, fast?, ignoreCrop?}) -> RGBAImage` (Web Worker `render-worker.ts`),
+  `renderFull(photo, recipe, {maxEdge?}) -> RGBAImage`, `thumbStats(photo) -> {stats, thumb}` (256px, cached),
+  `loadAiMask(url) -> FloatMap`, `toCanvas(img)`, `toBlob(img, type, quality)`, `toDataUrl(img, type, quality)`.
+- `edit-view.tsx`, `panels/*`.
 - `editor-client.tsx` (old editor) kept as **Pro mode** (Photopea layers) at `/editor?pro=1`.
 - PWA: `/editor-manifest.webmanifest`, `/editor-sw.js`, `pwa.tsx` (install button, file handling), local files open without uploading.
 

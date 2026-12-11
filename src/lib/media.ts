@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 // Phase 5A, video + RAW media handling for gallery uploads.
 
 export const VIDEO_EXTS = ["mp4", "mov", "m4v", "avi"];
-export const RAW_EXTS = ["cr2", "cr3", "nef", "arw", "dng", "raf", "orf", "rw2"];
+export const RAW_EXTS = ["cr2", "cr3", "nef", "arw", "dng", "raf", "orf", "rw2", "pef", "crw", "raw"];
 
 export function fileExt(name: string): string {
   return path.extname(name || "").replace(".", "").toLowerCase();

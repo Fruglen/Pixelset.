@@ -65,13 +65,15 @@ export interface StoreShape {
   dirty: string[];
   saving: boolean;
   toast: string | null;
+  /** All projects (collections) of the user, for pickers. */
+  projects: Project[];
 }
 
 export function blankState(photoId: string): EditorState {
   return { photoId, flag: "NONE", rating: 0, label: "", inEdit: false, recipe: null, analysis: null, styleId: null, reference: false, editedAt: null };
 }
 
-let state: StoreShape = { projectId: null, mode: "cull", items: [], currentId: null, selected: [], dirty: [], saving: false, toast: null };
+let state: StoreShape = { projectId: null, mode: "cull", items: [], currentId: null, selected: [], dirty: [], saving: false, toast: null, projects: [] };
 const listeners = new Set<() => void>();
 
 export function getStore(): StoreShape {
