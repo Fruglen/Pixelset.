@@ -129,6 +129,11 @@ model Session {
   role      String   @default("OWNER")
   expiresAt DateTime
   createdAt DateTime @default(now())
+  // P14 account build: where the sign-in came from, for the new-login alert
+  // and the session list. Empty on sessions made before this build.
+  userAgent String   @default("")
+  ip        String   @default("")
+  device    String   @default("") // short label, e.g. "Chrome on Mac"
 }
 
 model Folder {

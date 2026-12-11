@@ -5,6 +5,7 @@ import { planFor } from "@/lib/plans";
 import { clientIp } from "@/lib/ip-guard";
 import { VOLUME_TIERS } from "@/lib/pricing";
 import { IpAllowlistCard, SessionsCard, VolumeCard } from "./security-client";
+import { TwoStepCard } from "./two-step-card";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export default async function SecuritySettingsPage() {
 
   return (
     <div className="space-y-6">
+      <TwoStepCard />
       <VolumeCard initial={plan.billing.volume} options={VOLUME_TIERS} />
       <IpAllowlistCard
         initialEntries={plan.security.ipAllowlist}
@@ -35,6 +37,8 @@ export default async function SecuritySettingsPage() {
           createdAt: s.createdAt.toISOString(),
           expiresAt: s.expiresAt.toISOString(),
           current: s.id === currentSession?.id,
+          device: s.device,
+          ip: s.ip,
         }))}
       />
     </div>

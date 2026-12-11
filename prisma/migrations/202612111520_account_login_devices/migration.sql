@@ -1,0 +1,5 @@
+-- AlterTable
+ALTER TABLE "Session" ADD COLUMN     "device" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "ip" TEXT NOT NULL DEFAULT '',
+ADD COLUMN     "userAgent" TEXT NOT NULL DEFAULT '';
+

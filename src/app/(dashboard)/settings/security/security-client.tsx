@@ -159,7 +159,7 @@ export function IpAllowlistCard({
 export function SessionsCard({
   sessions,
 }: {
-  sessions: { id: string; createdAt: string; expiresAt: string; current: boolean }[];
+  sessions: { id: string; createdAt: string; expiresAt: string; current: boolean; device: string; ip: string }[];
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState("");
@@ -180,11 +180,18 @@ export function SessionsCard({
       <ul className="mt-3 divide-y divide-neutral-100 text-sm">
         {sessions.map((s) => (
           <li key={s.id} className="py-2 flex items-center gap-3 flex-wrap">
-            <span>
-              Signed in {new Date(s.createdAt).toLocaleString()}, expires {new Date(s.expiresAt).toLocaleDateString()}
+            <span className="min-w-0">
+              {/* P14: which browser and network each sign-in came from */}
+              <span className="block font-medium text-neutral-900">
+                {s.device || "Browser not recorded"}
+                {s.ip ? <span className="font-normal text-neutral-500"> · {s.ip}</span> : null}
+              </span>
+              <span className="block text-neutral-500">
+                Signed in {new Date(s.createdAt).toLocaleString()}, expires {new Date(s.expiresAt).toLocaleDateString()}
+              </span>
             </span>
             {s.current && <span className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5">This device</span>}
-            <button className="ml-auto text-red-600 hover:underline disabled:opacity-50" disabled={busy === s.id} onClick={() => revoke(s.id)}>
+            <button className="ml-auto min-h-[44px] px-2 text-red-600 hover:underline disabled:opacity-50" disabled={busy === s.id} onClick={() => revoke(s.id)}>
               Revoke
             </button>
           </li>

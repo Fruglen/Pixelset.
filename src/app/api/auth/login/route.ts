@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { createSession, verifyPassword } from "@/lib/auth";
+import { verifyPassword } from "@/lib/auth";
+import { finishLogin } from "@/lib/finish-login";
+import { makeLoginTicket, twoStepOn } from "@/lib/two-step";
 import { clientIp, loginIpAllowed } from "@/lib/ip-guard";
 import { clearFailures, rateLimitKey, recordFailure, retryAfterSeconds, tooManyAttempts } from "@/lib/rate-limit";
 
@@ -29,13 +31,11 @@ export async function POST(req: NextRequest) {
       { status: 403 },
     );
   }
-  // Team member logins bind their TeamMember role to the session; the data
-  // account stays the owner's (getCurrentUser resolves teamOwnerId).
-  let role = "OWNER";
-  if (user.teamOwnerId) {
-    const member = await db.teamMember.findFirst({ where: { loginUserId: user.id } });
-    role = member?.role ?? "ASSISTANT";
+  // P13: with two-step sign-in on, the password alone makes no session. The
+  // browser gets a 5 minute ticket to trade for one with a code.
+  if (twoStepOn(user)) {
+    return NextResponse.json({ twoStep: true, ticket: makeLoginTicket(user.id) });
   }
-  await createSession(user.id, role);
+  await finishLogin(user);
   return NextResponse.json({ ok: true });
 }
