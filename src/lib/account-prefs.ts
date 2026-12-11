@@ -56,6 +56,11 @@ export const PUSH_NOTIFICATIONS = [
   { key: "orders", label: "New orders" },
   { key: "payments", label: "New payments" },
   { key: "invoiceOverdue", label: "Invoice overdue" },
+  // D12: every bell notification can now reach a phone or computer
+  { key: "bookings", label: "Bookings and schedule changes" },
+  { key: "documents", label: "Signed contracts, accepted quotes and forms" },
+  { key: "favorites", label: "Finished favourites lists" },
+  { key: "account", label: "Gallery and account alerts" },
 ] as const;
 
 // Run 3 wave C: Client Gallery > Settings > Preferences > Notifications

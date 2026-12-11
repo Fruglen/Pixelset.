@@ -43,22 +43,23 @@ export const HELP_GUIDES: HelpGuide[] = [
     keywords: "collection upload share publish invite",
   },
   {
-    // Build pack 2026-11-20: Lightroom groundwork. Honest about what exists:
-    // the token API and an export action script, not a Pixora plugin.
+    // Build pack 2026-11-20: Lightroom groundwork. D01 (2026-12-11): the Pixora
+    // publish plugin now exists (integrations/lightroom, /api/lightroom-plugin).
     id: "connect-lightroom",
     product: "Client Gallery",
-    title: "Connect Lightroom Classic with the upload API",
+    title: "Connect Lightroom Classic",
     summary:
-      "Send photos from a Lightroom Classic export straight into a collection. A Pixora Lightroom plugin is not available yet, so this uses your personal API token and a small export action script.",
+      "Publish straight from Lightroom Classic into Pixora galleries with the Pixora publish plugin. Edits republish in place, so favorites and comments stay with the photo.",
     steps: [
       "Open Client Gallery, Tools and choose Create token under Upload API. Copy the token right away, it is only shown once. Only the account Owner can create, rotate or revoke it.",
-      "Test the connection: the Test connection command in Tools (GET /api/v1/me) answers with your account name. A 401 answer means the token is wrong, revoked or was rotated.",
-      "Find the collection to upload into. Its ID is the last part of the address when you open it in the dashboard (/collections/ID), and the list command in Tools shows every collection with its set IDs.",
-      "Copy the Lightroom export action script from Tools into a plain text file, fill in your token and collection ID, save it and make it executable.",
-      "In Lightroom Classic, open File, Export, and under Post-Processing choose After Export, Go to Export Actions Folder Now. Put the script (or an alias to it) in that folder.",
-      "Export as usual (for example JPEG, sRGB, long edge 2048 px) and pick the script under After Export. Lightroom hands it the exported files and the script uploads them one by one.",
-      "Each file goes through the same format, size and plan limits as a dashboard upload. The answer lists every file with its result, so a failed file can be sent again on its own. Photos already in the collection are never replaced.",
-      "Keep the script private, it holds your token. If it leaks, rotate the token in Tools: the old one stops working at once.",
+      "On the same card choose Download the Lightroom Classic plugin. Unzip it and keep the Pixora.lrplugin folder somewhere it will stay.",
+      "In Lightroom Classic open File, Plug-in Manager, click Add and pick the Pixora.lrplugin folder.",
+      "In the Publish Services panel click Set Up next to Pixora, paste the token and click Test connection. It answers with your account name; an error about the token means it is wrong, revoked or was rotated.",
+      "Make a collection set for each gallery and collections inside it for the gallery's sets. A collection on its own becomes a gallery with one set. Drag photos in and click Publish.",
+      "Galleries made from Lightroom start as drafts. Open them in Pixora to add a cover and publish them when clients should see them.",
+      "Edit a published photo and it moves to Modified Photos to Re-Publish. Publishing again replaces the picture and keeps its place, favorites and comments. Removing a photo from the collection moves it to Pixora's Trash for 30 days.",
+      "Renaming or deleting a collection or collection set in Lightroom does the same in Pixora. Deleting a collection set removes the whole gallery and its photos for good.",
+      "Prefer a script? The export action script and the API commands on the Tools page still work, and every upload goes through the same format, size and plan limits as a dashboard upload.",
     ],
     links: [
       { href: "/collections/tools", label: "Tools" },

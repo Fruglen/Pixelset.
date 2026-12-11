@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { PxToggle } from "@/components/px-toggle";
+import { PushDevices } from "./push-devices";
 import { EMAIL_NOTIFICATIONS, PUSH_NOTIFICATIONS, type NotificationPrefs } from "@/lib/account-prefs";
 
 export function NotificationSettingsClient({ initial }: { initial: NotificationPrefs }) {
@@ -46,6 +47,7 @@ export function NotificationSettingsClient({ initial }: { initial: NotificationP
         {PUSH_NOTIFICATIONS.map((n) =>
           row(n.label, prefs.push[n.key], (v) => setPrefs({ ...prefs, push: { ...prefs.push, [n.key]: v } })),
         )}
+        <PushDevices />
       </section>
 
       <div className="flex items-center gap-3 pb-6">

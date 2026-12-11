@@ -116,6 +116,7 @@ model User {
   referredById         String? // P20
   galleryPolicies      Json? // P18 {terms, privacy, refunds, requireAccept}
   storeDesigns         StoreDesign[]
+  pushDevices          PushDevice[] // D12
 }
 
 model Session {
@@ -2164,4 +2165,33 @@ model DomainOrder {
   updatedAt DateTime @updatedAt
 
   @@index([userId])
+}
+
+// D12 push notifications: one row per browser or phone that should get pushes.
+// platform WEB = standard web push (endpoint + p256dh + auth), IOS = APNs device
+// token, ANDROID = Firebase Cloud Messaging registration token.
+model PushDevice {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform   String    @default("WEB")
+  endpoint   String    @unique // web push endpoint URL or native device token
+  p256dh     String    @default("")
+  auth       String    @default("")
+  label      String    @default("") // "iPhone Safari", "Pixora Studio on Pixel 8"
+  appId      String    @default("") // iOS bundle id / Android package when the app sends one
+  sandbox    Boolean   @default(false) // iOS development builds use the APNs sandbox
+  failures   Int       @default(0)
+  lastSentAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// D12: server-made keys that must stay the same across restarts (the web push
+// VAPID key pair when no VAPID_* env vars are set).
+model ServerKey {
+  name      String   @id
+  value     String
+  createdAt DateTime @default(now())
 }
