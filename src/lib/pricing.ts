@@ -4,6 +4,18 @@
 // Decided Dec 11 2026: the plan includes 200 GB, and extra storage is an
 // add-on at $12 a month per 1 TB block. Change the numbers here only.
 
+// Complaint fix 3: the Free plan's store commission is a pricing setting.
+// Set FREE_PLAN_COMMISSION_PCT on the server to change it (0 to 30). The
+// default is 5%, a third of the 15% that photographers complained about.
+// It is charged only on what the client actually paid for products, so free
+// items and items a coupon made free carry no commission (store-pricing.ts).
+export const DEFAULT_FREE_PLAN_COMMISSION_PCT = 5;
+export function freePlanCommissionPct(raw: string | undefined = process.env.FREE_PLAN_COMMISSION_PCT): number {
+  const n = Number(raw);
+  if (raw === undefined || raw === "" || !Number.isFinite(n)) return DEFAULT_FREE_PLAN_COMMISSION_PCT;
+  return Math.min(30, Math.max(0, Math.round(n * 100) / 100));
+}
+
 /** The one paid plan, in cents per month. */
 export const PLAN_PRICE_CENTS = 1000;
 /** Storage the paid plan includes, as shown on the pricing page. */
@@ -44,7 +56,7 @@ export const PUBLIC_PLANS: PublicPlan[] = [
       "Downloads up to 3600px",
       "Website with up to 15 pages",
       "3 contracts, quotes and questionnaires",
-      "Print store with a 15% Pixora fee",
+      `Print store with a ${freePlanCommissionPct()}% Pixora fee, none on free or coupon-free items`,
       "3 GB of storage and 100 campaign emails a month",
     ],
     cta: "Start free",

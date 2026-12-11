@@ -325,13 +325,15 @@ One booking with `addOns`, `retainerCents`, `discountCents`, `source`, the
 `status` is `ALL` (default), `OPEN` (sent and not fully paid), `OVERDUE`,
 `PARTIAL`, `PAID`, `DRAFT` or `CANCELLED`. `contactId` narrows it to one
 client. Each invoice has `id`, `number`, `title`, `status`, `issueDate`,
-`dueDate`, `totalCents`, `balanceCents`, `contact` and `payUrl` (the client's
+`dueDate`, `currency` (USD, CAD, EUR, GBP, AUD or NZD; every amount on the
+invoice is in it), `totalCents`, `balanceCents`, `contact` and `payUrl` (the client's
 payment page; empty for drafts). Pass `nextCursor` back as `cursor` for the
 next page.
 
 `GET /api/v1/studio/invoices/{id}`
 
-Adds `items`, `subtotalCents`, `discountCents`, `taxCents`, `tipCents`,
+Adds `items`, `subtotalCents`, `discountCents`, `taxCents`, `taxes` (one row per
+tax rate with `name`, `ratePct` and `cents`), `tipCents`,
 `payments` (each instalment with its label, due date, amount, `paidAt` and
 `method`), `notes`, `booking`, `webUrl`, `canRecordPayment` and
 `paymentMethods` (the choices for the next call).

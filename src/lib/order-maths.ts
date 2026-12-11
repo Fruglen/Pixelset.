@@ -6,8 +6,9 @@ import { computeOrderPayout } from "./store-pricing";
 // Night build (Pricing lane): snapshot the payout maths onto a store order.
 //
 // The maths itself lives in src/lib/store-pricing.ts (computeOrderPayout):
-//   commission = the plan's store commission percent on the PRE-DISCOUNT
-//                subtotal (Free Client Gallery plan: 15%, paid plans: 0%)
+//   commission = the plan's store commission percent on the subtotal after
+//                discounts (Free plan: FREE_PLAN_COMMISSION_PCT, default 5%;
+//                paid plans: 0%). Free and coupon-free items carry none.
 //   payout     = what the client paid, minus lab costs, minus the estimated
 //                processor fee, minus commission.
 // This helper rebuilds the lines from the saved order (variant lab costs are

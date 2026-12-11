@@ -72,7 +72,8 @@ export function packageItemsJson(items: PackageComponent[]): string {
 //   fee        = estimated processor fee on the amount actually charged
 //                (published card rate; offline and gift card carry no fee)
 //   commission = the plan's store commission percent, charged on the
-//                PRE-DISCOUNT subtotal (Free plan: 15%, paid plans: 0%)
+//                subtotal AFTER discounts, so free and coupon-free items carry none
+//                (Free plan: FREE_PLAN_COMMISSION_PCT, default 5%; paid plans: 0%)
 //   payout     = gross - labCost - fee - commission, never below zero
 
 export interface PayoutLine {
@@ -103,7 +104,11 @@ export function computeOrderPayout(opts: {
     0
   );
   const feeCents = processorFeeCents(opts.chargedCents, opts.paymentMethod === "offline" ? "manual" : opts.paymentMethod);
-  const commissionCents = Math.round((Math.max(0, opts.subtotalCents) * Math.max(0, opts.commissionPct)) / 100);
+  // Complaint fix 3: commission only on what the client actually paid for the
+  // products. A free item adds nothing to the subtotal, and a coupon that makes
+  // an item free is taken off before the percentage is applied.
+  const paidMerchCents = Math.max(0, opts.subtotalCents - Math.max(0, opts.discountCents));
+  const commissionCents = Math.round((paidMerchCents * Math.max(0, opts.commissionPct)) / 100);
   const gross = Math.max(0, opts.subtotalCents - opts.discountCents + opts.shippingCents + opts.taxCents);
   const payoutCents = Math.max(0, gross - labCostCents - feeCents - commissionCents);
   return { labCostCents, feeCents, commissionCents, payoutCents };

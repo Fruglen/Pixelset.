@@ -52,6 +52,8 @@ type CollectionSettings = {
   expiryReminder: boolean;
   expiryReminderDays: number;
   expiryReminderSentAt: string;
+  salesEmails: boolean;
+  salesSchedule: { step: number; label: string; due: string | null; done: boolean; applies: boolean }[];
   coverImageUrl: string;
   campaignOptIn: boolean;
   storeEnabled: boolean;
@@ -237,6 +239,7 @@ export default function SettingsClient({
         expiresAt: c.expiresAt || null,
         expiryReminder: c.expiryReminder,
         expiryReminderDays: c.expiryReminderDays,
+        salesEmails: c.salesEmails,
         campaignOptIn: c.campaignOptIn,
         storeEnabled: c.storeEnabled,
         priceSheetId: c.priceSheetId,
@@ -896,6 +899,38 @@ export default function SettingsClient({
             status Published to re-open it.
           </p>
         )}
+      </Section>
+      )}
+
+      {view === "general" && (
+      <Section title="Sales emails after delivery">
+        <Toggle
+          label="Send sales emails automatically"
+          desc="Three short emails to everyone who has this gallery: a favorites nudge, a print offer when the store is on, and a last chance before it closes. Each email has an unsubscribe link."
+          checked={c.salesEmails}
+          onChange={(v) => set("salesEmails", v)}
+        />
+        {c.salesEmails && (
+          <ul className="mt-3 space-y-1 text-sm" data-testid="sales-schedule">
+            {c.salesSchedule.map((s) => (
+              <li key={s.step} className="flex flex-wrap justify-between gap-2 border-b border-neutral-100 py-1.5">
+                <span>{s.step}. {s.label}</span>
+                <span className="text-neutral-500">
+                  {!s.applies
+                    ? "Skipped, the store is off"
+                    : s.done
+                      ? "Done"
+                      : s.due
+                        ? new Date(s.due).toLocaleDateString(undefined, { timeZone: timezone, month: "short", day: "numeric" })
+                        : "Starts when the gallery is published"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="text-xs text-neutral-500 mt-2">
+          Edit the wording under Settings, Email Templates. Email: {mailConnected ? "connected" : "Not connected, emails are logged in Activities and the inbox only"}.
+        </p>
       </Section>
       )}
 

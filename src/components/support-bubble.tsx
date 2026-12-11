@@ -4,11 +4,16 @@ import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { ChatIcon } from "@/components/icons";
 import { SUPPORT_TOPICS } from "@/lib/support";
+import { howToFor } from "@/lib/page-howto";
 
 // Fix batch 2026-11-20: dashboard support bubble. Opens a short message form;
 // the message lands in the site owner's support inbox inside the app.
-export function SupportBubble({ email }: { email: string }) {
+// Complaint fix 2: it now opens with a short how-to for the page you are on,
+// and promises a same-day reply from a real person. A copy of every message
+// goes to the support address (SUPPORT_EMAIL).
+export function SupportBubble({ email, supportEmail = "" }: { email: string; supportEmail?: string }) {
   const pathname = usePathname();
+  const howTo = howToFor(pathname || "/");
   const [open, setOpen] = useState(false);
   const [topic, setTopic] = useState("GENERAL");
   const [body, setBody] = useState("");
@@ -38,18 +43,31 @@ export function SupportBubble({ email }: { email: string }) {
   return (
     <div className="fixed bottom-[84px] md:bottom-4 right-4 z-40 print:hidden">
       {open ? (
-        <div className="mb-3 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-neutral-200 bg-white shadow-lift p-4" role="dialog" aria-label="Contact support" data-testid="support-panel">
+        <div className="mb-3 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-neutral-200 bg-white shadow-lift p-4" role="dialog" aria-label="Help and support" data-testid="support-panel">
           <div className="flex items-center justify-between mb-2">
-            <p className="font-display text-lg">Support</p>
-            <button className="text-sm text-neutral-500 hover:text-neutral-800" onClick={() => setOpen(false)} aria-label="Close support">
+            <p className="font-display text-lg">Help</p>
+            <button className="text-sm text-neutral-500 hover:text-neutral-800 min-h-[44px] px-2" onClick={() => setOpen(false)} aria-label="Close help">
               Close
             </button>
+          </div>
+          <div className="mb-3 border-b border-neutral-200 pb-3" data-testid="page-howto">
+            <p className="text-[11px] uppercase tracking-widest text-neutral-500">On this page</p>
+            <p className="font-medium text-sm mt-0.5">{howTo.title}</p>
+            <ol className="mt-1.5 space-y-1 text-sm text-neutral-700 list-decimal pl-5">
+              {howTo.steps.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ol>
+            {howTo.guide && (
+              <a href={`/help#${howTo.guide}`} className="inline-block mt-1.5 text-sm underline min-h-[44px] leading-[44px]">
+                Read the full guide
+              </a>
+            )}
           </div>
           {sentTo ? (
             <div className="space-y-3">
               <p className="text-sm text-neutral-700">
-                Thanks, your message is in our support inbox. We reply by email to <strong>{sentTo}</strong>, usually
-                within one working day.
+                Thanks, your message reached us. A real person will reply by email to <strong>{sentTo}</strong> today.
               </p>
               <button className="btn-secondary w-full" onClick={() => setSentTo("")}>
                 Send another message
@@ -58,7 +76,8 @@ export function SupportBubble({ email }: { email: string }) {
           ) : (
             <form onSubmit={submit} className="space-y-3">
               <p className="text-xs text-neutral-500">
-                Ask us anything. Replies come by email to {email}, not in this window. The <a href="/help" className="underline">help centre</a> may answer it faster.
+                Still stuck? Ask us anything. A real person reads every message and replies the same day, by email to {email}.
+                {supportEmail ? <> You can also email <a href={`mailto:${supportEmail}`} className="underline">{supportEmail}</a>.</> : null}
               </p>
               <select className="input" value={topic} onChange={(e) => setTopic(e.target.value)} aria-label="Topic">
                 {SUPPORT_TOPICS.map((t) => (
@@ -92,7 +111,7 @@ export function SupportBubble({ email }: { email: string }) {
           data-testid="support-bubble"
         >
           <ChatIcon className="h-5 w-5" />
-          <span className="text-sm font-medium">Support</span>
+          <span className="text-sm font-medium">Help</span>
         </button>
       </div>
     </div>

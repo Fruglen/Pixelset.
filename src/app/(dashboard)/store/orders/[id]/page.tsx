@@ -248,7 +248,7 @@ export default async function OrderDetailPage({ params, searchParams }: { params
               {order.labCostCents > 0 && <Row label="Lab costs" value={`−${fmtMoney(order.labCostCents)}`} />}
               {order.feeCents > 0 && <Row label="Estimated processor fee" value={`−${fmtMoney(order.feeCents)}`} />}
               {order.commissionCents > 0 && (
-                <Row label="Pixora commission (Free plan, on the pre-discount subtotal)" value={`−${fmtMoney(order.commissionCents)}`} />
+                <Row label="Pixora commission (Free plan, on what the client paid for products)" value={`−${fmtMoney(order.commissionCents)}`} />
               )}
               {order.commissionCents > 0 && order.paymentStatus === "PAID" && (
                 <p className="text-xs text-neutral-500">

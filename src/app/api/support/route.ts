@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentSession, getCurrentUser } from "@/lib/auth";
 import { SUPPORT_TOPICS, isSupportOwner } from "@/lib/support";
+import { supportEmailAddress } from "@/lib/page-howto";
+import { sendMail } from "@/lib/mailer";
 
 // Fix batch 2026-11-20: support bubble submissions (POST) and the owner's inbox list (GET).
 export async function POST(req: NextRequest) {
@@ -25,7 +27,20 @@ export async function POST(req: NextRequest) {
       page,
     },
   });
-  return NextResponse.json({ ok: true, id: msg.id, replyTo: msg.fromEmail });
+  // Complaint fix 2: a copy goes to the support address straight away, so a
+  // person can answer the same day. Replying to it answers the photographer.
+  const to = supportEmailAddress();
+  let copied = false;
+  if (to) {
+    const topicLabel = SUPPORT_TOPICS.find((t) => t.id === topic)?.label || topic;
+    const mail = await sendMail({
+      to,
+      subject: `Support: ${topicLabel} from ${msg.fromName || msg.fromEmail}`,
+      text: `${text}\n\nFrom: ${msg.fromName} <${msg.fromEmail}>\nPage: ${page || "(not given)"}\nReply to them at ${msg.fromEmail}, or answer in the support inbox.`,
+    }).catch(() => ({ sent: false }));
+    copied = mail.sent;
+  }
+  return NextResponse.json({ ok: true, id: msg.id, replyTo: msg.fromEmail, copiedToSupport: copied });
 }
 
 export async function GET() {

@@ -1,5 +1,6 @@
 import { db } from "./db";
-import { ADD_ON_PRICES, FREE_CAMPAIGN_SENDS, PLAN_CAMPAIGN_SENDS, PLAN_PRICE_CENTS } from "./pricing";
+import { ADD_ON_PRICES, FREE_CAMPAIGN_SENDS, PLAN_CAMPAIGN_SENDS, PLAN_PRICE_CENTS, freePlanCommissionPct } from "./pricing";
+export { DEFAULT_FREE_PLAN_COMMISSION_PCT, freePlanCommissionPct } from "./pricing";
 
 // Phase 5B: simulated plan state with enforced caps.
 //
@@ -166,7 +167,7 @@ export const GALLERY_LIMITS: Record<
     bulkSharing: boolean;
   }
 > = {
-  free: { mobileApps: 3, videoHours: 0, maxDownloadPx: 3600, raw: false, video4k: false, campaignSendsPerMonth: FREE_CAMPAIGN_SENDS, commissionPct: 15, removeBranding: false, customDomain: false, bulkSharing: false },
+  free: { mobileApps: 3, videoHours: 0, maxDownloadPx: 3600, raw: false, video4k: false, campaignSendsPerMonth: FREE_CAMPAIGN_SENDS, commissionPct: freePlanCommissionPct(), removeBranding: false, customDomain: false, bulkSharing: false },
   basic: { mobileApps: INF, videoHours: 0, maxDownloadPx: null, raw: false, video4k: false, campaignSendsPerMonth: 250, commissionPct: 0, removeBranding: true, customDomain: true, bulkSharing: false },
   plus: { mobileApps: INF, videoHours: 1, maxDownloadPx: null, raw: false, video4k: false, campaignSendsPerMonth: 500, commissionPct: 0, removeBranding: true, customDomain: true, bulkSharing: false },
   pro: { mobileApps: INF, videoHours: 2, maxDownloadPx: null, raw: true, video4k: true, campaignSendsPerMonth: PLAN_CAMPAIGN_SENDS, commissionPct: 0, removeBranding: true, customDomain: true, bulkSharing: true },

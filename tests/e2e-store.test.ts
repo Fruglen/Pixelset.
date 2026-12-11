@@ -13,6 +13,7 @@ import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { startFakeLab, type FakeLab } from "./fake-lab";
+import { freePlanCommissionPct } from "../src/lib/pricing";
 
 const BASE = process.env.BASE || "http://127.0.0.1:3103";
 const db = new PrismaClient();
@@ -421,7 +422,7 @@ test("S03 on the Free plan the commission is taken out of the card payment itsel
     assert.equal(o.status, 200, o.text);
     assert.ok(o.json.checkoutUrl, o.text);
     const order = await db.order.findUniqueOrThrow({ where: { id: o.json.orderId } });
-    assert.equal(order.commissionCents, Math.round(order.subtotalCents * 0.15));
+    assert.equal(order.commissionCents, Math.round(((order.subtotalCents - order.discountCents) * freePlanCommissionPct()) / 100));
     assert.equal(order.platformFeeCents, order.commissionCents);
     const session = fake.sessions[order.stripeSessionId];
     assert.equal(session.fee, order.commissionCents, "Stripe is told to move the commission to Pixora");

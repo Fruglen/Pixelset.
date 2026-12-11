@@ -2,6 +2,8 @@ import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { readBusinessProfile, BUSINESS_TYPES } from "@/lib/account-prefs";
 import { WorkspaceProfileClient } from "./profile-client";
+import { CurrencyPicker } from "./currency-picker";
+import { INVOICE_CURRENCIES, cleanCurrency } from "@/lib/invoice-math";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,7 @@ export default async function WorkspaceProfilePage() {
     }
   }
   return (
+    <>
     <WorkspaceProfileClient
       initial={{
         businessName: user.businessName,
@@ -29,5 +32,7 @@ export default async function WorkspaceProfilePage() {
       }}
       businessTypes={BUSINESS_TYPES}
     />
+    <CurrencyPicker initial={cleanCurrency(user.currency)} options={INVOICE_CURRENCIES.map((c) => ({ code: c.code, label: c.label }))} />
+    </>
   );
 }

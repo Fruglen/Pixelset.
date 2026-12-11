@@ -57,7 +57,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     name: inv.contact?.name ?? "",
     email: inv.contact?.email ?? "",
     subject: `Payment recorded on invoice ${inv.number}`,
-    body: `${paidLabel}: ${fmtMoney(paidCents)} paid by ${OFFLINE_METHOD_LABELS[method].toLowerCase()}, recorded in the Pixora app.`,
+    body: `${paidLabel}: ${fmtMoney(paidCents, inv.currency)} paid by ${OFFLINE_METHOD_LABELS[method].toLowerCase()}, recorded in the Pixora app.`,
     read: true,
   });
   return NextResponse.json({ ok: true, invoice: invoiceOut(fresh, true) });

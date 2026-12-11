@@ -75,6 +75,49 @@ Download your favorites before then: {{gallery_link}}
 {{business_name}}`,
     tokens: ["{{gallery_name}}", "{{expiry_date}}", "{{gallery_link}}", "{{business_name}}"],
   },
+  // Complaint fix 1: automatic sales emails after delivery (src/lib/sales-emails.ts).
+  {
+    key: "GALLERY_SALES_1",
+    name: "Sales email 1: favorites nudge",
+    description: "Sent 3 days after a gallery is published, when its sales emails are on.",
+    subject: "Have you picked your favorites from {{gallery_name}}?",
+    body: `Hi there,
+
+Your photos from {{gallery_name}} have been up for a few days. Tap the heart on the ones you love most, so they are easy to find when you want prints or an album.
+
+Open your gallery: {{gallery_link}}
+
+{{business_name}}`,
+    tokens: ["{{gallery_name}}", "{{gallery_link}}", "{{business_name}}"],
+  },
+  {
+    key: "GALLERY_SALES_2",
+    name: "Sales email 2: print offer",
+    description: "Sent 10 days after a gallery is published, only when the gallery's store is on.",
+    subject: "Bring your {{gallery_name}} photos home",
+    body: `Hi there,
+
+Your favorite photos from {{gallery_name}} look even better on the wall. You can order prints and products right from your gallery, and they are made by a professional lab and sent to your door.
+
+Shop your photos: {{store_link}}
+
+{{business_name}}`,
+    tokens: ["{{gallery_name}}", "{{store_link}}", "{{business_name}}"],
+  },
+  {
+    key: "GALLERY_SALES_3",
+    name: "Sales email 3: last chance",
+    description: "Sent 5 days before a gallery expires, or 25 days after publishing when it never expires.",
+    subject: "Last chance to save and order from {{gallery_name}}",
+    body: `Hi there,
+
+This is a friendly last reminder about {{gallery_name}}. If there are photos you want to download or order as prints, now is a good time.{{open_until}}
+
+Open your gallery: {{gallery_link}}
+
+{{business_name}}`,
+    tokens: ["{{gallery_name}}", "{{gallery_link}}", "{{open_until}}", "{{business_name}}"],
+  },
   {
     key: "BOOKING_REMINDER",
     name: "Upcoming session reminder",
@@ -344,6 +387,9 @@ export const GALLERY_EMAIL_TEMPLATE_ROWS: { key: string; label: string }[] = [
   { key: "GALLERY_READY", label: "Collection Published" },
   { key: "GALLERY_EXPIRY", label: "Collection Expiration Reminder" },
   { key: "GALLERY_EXPIRED", label: "Collection Expiration" },
+  { key: "GALLERY_SALES_1", label: "Sales Email 1: Favorites Nudge" },
+  { key: "GALLERY_SALES_2", label: "Sales Email 2: Print Offer" },
+  { key: "GALLERY_SALES_3", label: "Sales Email 3: Last Chance" },
   { key: "GALLERY_NEW_COMMENT", label: "New Comment" },
   { key: "GALLERY_NEW_FAVORITE", label: "New Favorite" },
   { key: "GALLERY_NEW_ORDER", label: "New Order" },

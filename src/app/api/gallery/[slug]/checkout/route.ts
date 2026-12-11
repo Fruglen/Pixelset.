@@ -504,7 +504,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   });
 
   // Night build (Pricing lane): snapshot the payout maths (lab costs,
-  // processor fee, plan commission on the pre-discount subtotal, payout).
+  // processor fee, plan commission on the subtotal after discounts, payout).
   await settleOrderMaths(order.id);
 
   // Save each design and make its print file, so the lab (or the studio)

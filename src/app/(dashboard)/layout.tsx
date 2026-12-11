@@ -3,6 +3,7 @@ import { getCurrentSession, getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { isSupportOwner } from "@/lib/support";
 import { SupportBubble } from "@/components/support-bubble";
+import { supportEmailAddress } from "@/lib/page-howto";
 import { headers } from "next/headers";
 import { resolveDashLang } from "@/lib/dashboard-i18n";
 import { DashLangProvider } from "@/components/dash-lang";
@@ -60,7 +61,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       >
         {children}
       </DashShellProvider>
-      <SupportBubble email={loginEmail} />
+      <SupportBubble email={loginEmail} supportEmail={supportEmailAddress()} />
     </DashLangProvider>
   );
 }

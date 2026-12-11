@@ -51,6 +51,7 @@ model User {
   galleryFaviconUrl      String @default("")
   marketingWebsite       String @default("")
   marketingUnsubscribeMsg String @default("")
+  currency String @default("USD") // complaint fix 5: the photographer's own currency (invoices, store, plan display)
   setupDismissed    String  @default("") // csv of dismissed onboarding checklists: studio,website
   // GLE-217: Workspace Profile extras with no other column, and notification toggles
   businessProfile   Json?
@@ -268,6 +269,8 @@ model Collection {
   expiryReminderIncludePassword Boolean   @default(false)
   expiryRemindersSent           String    @default("") // csv of reminder slots (1,2,3) sent for the current expiry date
   expiryOwnerNotifiedAt         DateTime? // G37
+  salesEmails                   Boolean   @default(true) // complaint fix 1: automatic sales emails after delivery
+  salesEmailsSent               String    @default("") // csv of sales email steps (1,2,3) already sent
   pinSingle                     Boolean   @default(true) // G43 PIN also needed for single photo downloads
   emailSingle                   Boolean   @default(false) // G44 ask for an email before a single photo download
   singleSize                    String    @default("") // G46 lock single photo downloads to one size

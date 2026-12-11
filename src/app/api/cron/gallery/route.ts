@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { sendDueCampaigns } from "@/lib/campaigns";
 import { processExpiryReminders } from "@/lib/expiry-reminders";
+import { processSalesEmails } from "@/lib/sales-emails";
 
 // Gallery build 2026-12-11: scheduler entry point for the gallery side.
 // Sends scheduled email campaigns when their time comes (G107) and gallery
@@ -17,7 +18,11 @@ export async function GET(req: NextRequest) {
   const owners = await db.collection.findMany({ where: { expiresAt: { gt: new Date() } }, distinct: ["userId"], select: { userId: true } });
   let reminders = 0;
   for (const o of owners) reminders += (await processExpiryReminders(o.userId).catch(() => [])).length;
-  return NextResponse.json({ ok: true, campaigns, expiryReminders: reminders });
+  // Complaint fix 1: automatic sales emails after delivery.
+  const sellers = await db.collection.findMany({ where: { salesEmails: true, status: "PUBLISHED", publishedAt: { gt: new Date(Date.now() - 90 * 24 * 3600 * 1000) } }, distinct: ["userId"], select: { userId: true } });
+  let salesEmails = 0;
+  for (const o of sellers) salesEmails += (await processSalesEmails(o.userId).catch(() => [])).length;
+  return NextResponse.json({ ok: true, campaigns, expiryReminders: reminders, salesEmails });
 }
 
 export const POST = GET;
