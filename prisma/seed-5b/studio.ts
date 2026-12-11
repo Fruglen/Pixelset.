@@ -78,7 +78,7 @@ export async function seed(db: PrismaClient, userId: string) {
     where: { userId, name: "Wedding Photography Agreement" },
     data: {
       brandColor: "#8a6a4f",
-      brandLogoUrl: null,
+      brandLogoUrl: "",
       headerImageUrl: contractHeaderUrl,
     },
   });
@@ -86,7 +86,7 @@ export async function seed(db: PrismaClient, userId: string) {
     where: { userId, template: { name: "Wedding Photography Agreement" } },
     data: {
       brandColor: "#8a6a4f",
-      brandLogoUrl: null,
+      brandLogoUrl: "",
       headerImageUrl: contractHeaderUrl,
     },
   });

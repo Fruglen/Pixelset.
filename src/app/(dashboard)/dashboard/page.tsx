@@ -292,7 +292,7 @@ export default async function SuiteHomeDashboard() {
       icon: ReferIcon,
       title: "Refer a Friend",
       description: "Earn referral credits for every friend you refer",
-      href: "/settings/referrals",
+      href: "/settings/refer",
     },
   ];
 

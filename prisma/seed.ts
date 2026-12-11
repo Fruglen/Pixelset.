@@ -635,12 +635,17 @@ One album, three frames. That's it. The gallery stays online for a year — but 
 
   // GLE-193: Seed all starter contract templates from the library
   const contractTemplates: Record<string, string> = {};
+  const contractTemplateRows: Record<string, { id: string; body: string }> = {};
   for (const starter of STARTER_CONTRACT_TEMPLATES) {
     const tpl = await db.contractTemplate.create({
       data: { userId: user.id, name: starter.name, body: starter.body },
     });
     contractTemplates[starter.id] = tpl.id;
+    contractTemplateRows[starter.id] = { id: tpl.id, body: tpl.body };
   }
+  // The signed demo contracts below are built from the wedding starter.
+  const weddingTemplate = contractTemplateRows.wedding;
+  if (!weddingTemplate) throw new Error("Seed: the wedding starter contract template is missing.");
   const weddingTemplateId = contractTemplates.wedding;
   const portraitTemplateId = contractTemplates.portrait;
 
