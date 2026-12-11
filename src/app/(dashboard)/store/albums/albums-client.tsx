@@ -19,6 +19,7 @@ const STATUS_STYLE: Record<string, string> = {
   SUBMITTED: "bg-amber-50 text-amber-700",
   APPROVED: "bg-ok-50 text-ok-700",
   CHANGES_REQUESTED: "bg-red-50 text-red-600",
+  SENT_TO_LAB: "bg-sky-50 text-sky-700",
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -26,6 +27,7 @@ const STATUS_LABEL: Record<string, string> = {
   SUBMITTED: "Submitted, needs your review",
   APPROVED: "Approved",
   CHANGES_REQUESTED: "Changes requested",
+  SENT_TO_LAB: "Sent to the lab",
 };
 
 export default function AlbumsClient({
@@ -73,6 +75,14 @@ export default function AlbumsClient({
       return alert(json.error || "Could not update");
     }
     router.refresh();
+  }
+
+  // S15: email the approved album's order sheet to the lab in Store settings.
+  async function sendToLab(d: Design) {
+    const res = await fetch(`/api/store/albums/${d.id}/send`, { method: "POST" });
+    const json = await res.json().catch(() => ({}));
+    alert(res.ok ? json.detail || "Sent to the lab" : json.error || "Could not send");
+    if (res.ok) router.refresh();
   }
 
   async function remove(d: Design) {
@@ -180,6 +190,16 @@ export default function AlbumsClient({
                   <button className="text-xs underline text-amber-600" onClick={() => setStatus(d, "CHANGES_REQUESTED")}>
                     Request changes
                   </button>
+                </>
+              )}
+              {(d.status === "APPROVED" || d.status === "SENT_TO_LAB") && (
+                <>
+                  <button className="text-xs underline text-ok-600" data-testid="album-send-lab" onClick={() => sendToLab(d)}>
+                    {d.status === "SENT_TO_LAB" ? "Send to lab again" : "Send to lab"}
+                  </button>
+                  <a className="text-xs underline text-neutral-500" href={`/api/store/albums/${d.id}/sheet`}>
+                    Download order sheet
+                  </a>
                 </>
               )}
               {d.status === "APPROVED" && (
