@@ -1,24 +1,31 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { PUBLIC_PLANS } from "@/lib/pricing";
+import { PLAN_STORAGE_LABEL } from "@/lib/pricing";
 import { PageShell } from "@/components/marketing/page-shell";
-import ImageAccordion from "@/components/marketing/image-accordion";
-import { GalleryMock } from "@/components/marketing/gallery-mock";
-import { FAQ, GALLERY_FEATURES, HERO_PANELS, TESTIMONIALS } from "@/components/marketing/content";
+import { FAQ, GALLERY_FEATURES, TESTIMONIALS } from "@/components/marketing/content";
+import { Hero3D } from "@/components/marketing/landing/hero";
+import { GalleryTable3D } from "@/components/marketing/landing/gallery-table";
+import { FilmRoom3D } from "@/components/marketing/landing/film-room";
+import { Pricing3D, PlanCards } from "@/components/marketing/landing/pricing-3d";
+import { SmoothScroll } from "@/components/marketing/landing/smooth-scroll";
 
 export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Pixora: client galleries for photographers",
   description:
-    "Deliver photos and films in a gallery your clients will love. Favorites, comments, PIN-protected downloads, print sales and video playback, in one link.",
+    "Deliver photos and films in a gallery your clients will love. Favorites, comments, PIN-protected downloads, print sales and video playback, in one link. $10 a month with 200 GB included.",
   openGraph: {
     title: "Pixora: client galleries for photographers",
     description: "Deliver photos and films in a gallery your clients will love.",
-    images: ["/marketing/wd-heart-kiss.jpg"],
+    images: ["/marketing/px/wd-kiss.webp"],
   },
 };
+
+const px = (id: string) => `/marketing/px/${id}.webp`;
+
+const BAND = ["Client galleries", "Films", "TV mode", "Favorites", "Print store", "Website", "Bookings", "Contracts", "Invoices"];
 
 export default async function Home() {
   // Signed-in photographers go straight to their dashboard, as before.
@@ -27,186 +34,115 @@ export default async function Home() {
 
   return (
     <PageShell>
-      {/* HERO */}
-      <section className="pt-10 md:pt-16 pb-16 md:pb-24">
+      <SmoothScroll />
+      <Hero3D />
+
+      {/* Contact sheet edge band */}
+      <div className="overflow-hidden border-y border-[var(--mk-line)] bg-white py-3" aria-hidden="true">
+        <div className="mk-band flex w-max gap-10 whitespace-nowrap font-mono text-[12px] uppercase tracking-[0.06em] text-[var(--mk-muted)]">
+          {[...BAND, ...BAND, ...BAND].map((b, i) => (
+            <span key={i}>
+              <span className="text-[var(--mk-accent-deep)]">{String((i % BAND.length) + 1).padStart(2, "0")}A</span> {b}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* 01 CLIENT GALLERY */}
+      <section id="gallery" className="mk-section scroll-mt-16" aria-labelledby="gallery-heading">
         <div className="mk-container">
-          <div className="grid gap-8 lg:grid-cols-[1.25fr_1fr] lg:items-end">
+          <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-end" data-rise>
             <div>
-              <p className="mk-eyebrow mk-rise">Client galleries for photographers</p>
-              <h1 className="mk-display mt-5 mk-rise-2">
-                The gallery is the
-                <br className="hidden sm:block" /> moment they <em className="not-italic text-[var(--mk-accent)]">relive</em>.
-              </h1>
-            </div>
-            <div className="mk-rise-3 lg:pb-3">
-              <p className="mk-lead max-w-md">
-                Deliver every photo and film from the day in one beautiful link. Clients favorite, comment, download and order
-                prints, while you see exactly what they love.
-              </p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Link href="/signup" className="mk-btn mk-btn-dark">
-                  Start free
-                </Link>
-                <Link href="/features" className="mk-btn mk-btn-ghost">
-                  See the gallery
-                </Link>
-              </div>
-              <p className="mt-4 text-[0.85rem] mk-muted">Free plan, unlimited galleries. No card needed.</p>
-            </div>
-          </div>
-          <div className="mt-12 md:mt-16 mk-rise-4">
-            <ImageAccordion panels={HERO_PANELS} />
-          </div>
-        </div>
-      </section>
-
-      {/* THE PRODUCT */}
-      <section className="mk-section bg-[var(--mk-paper-2)]" aria-labelledby="product-heading">
-        <div className="mk-container">
-          <div className="max-w-2xl mk-reveal">
-            <p className="mk-eyebrow">What your client sees</p>
-            <h2 id="product-heading" className="mk-h2 mt-4">
-              A gallery that feels like a print, works like an app.
-            </h2>
-            <p className="mk-lead mt-5">
-              Big cover, calm grid, photos that keep their true shape. Sets for each part of the day, a slideshow with music, and
-              nothing in the way of the pictures.
-            </p>
-          </div>
-          <div className="mt-12 md:mt-16 md:px-8 lg:px-14 mk-reveal">
-            <GalleryMock />
-          </div>
-        </div>
-      </section>
-
-      {/* FEATURES */}
-      <section className="mk-section" aria-labelledby="features-heading">
-        <div className="mk-container">
-          <div className="grid gap-10 lg:grid-cols-[1fr_2fr]">
-            <div className="mk-reveal lg:sticky lg:top-28 lg:self-start">
-              <p className="mk-eyebrow">Built for delivery day</p>
-              <h2 id="features-heading" className="mk-h2 mt-4">
-                Everything after the shoot, handled.
+              <p className="mk-eyebrow">01 · Client gallery</p>
+              <h2 id="gallery-heading" className="mk-h2 mt-4">
+                Your clients pick favorites the way they would on a proof sheet.
               </h2>
-              <Link href="/features" className="mk-link inline-block mt-6 font-semibold">
-                Tour the Client Gallery
-              </Link>
             </div>
-            <div className="grid sm:grid-cols-2 gap-x-10 gap-y-12">
-              {GALLERY_FEATURES.map((f, i) => (
-                <div key={f.title} className="mk-reveal border-t border-[var(--mk-line)] pt-6">
-                  <p className="mk-mono text-[var(--mk-accent)] tabular-nums">0{i + 1}</p>
-                  <h3 className="mk-h3 mt-3">{f.title}</h3>
-                  <p className="mt-3 text-[0.98rem] leading-relaxed mk-muted">{f.body}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* VIDEO */}
-      <section id="video" className="mk-section bg-[var(--mk-ink)] text-white scroll-mt-20" aria-labelledby="video-heading">
-        <div className="mk-container grid gap-12 lg:grid-cols-2 lg:items-center">
-          <div className="mk-reveal">
-            <p className="mk-eyebrow !text-white">Photos and films, together</p>
-            <h2 id="video-heading" className="mk-h2 mt-4">
-              Deliver the film in the same link as the photos.
-            </h2>
-            <p className="mk-lead mt-5 !text-[var(--mk-on-ink-2)]">
-              Upload highlight films and full-length edits next to the stills. They play right in the gallery with a poster frame,
-              go full screen on a TV or laptop, and can be downloaded when you allow it.
+            <p className="mk-lead">
+              Every gallery opens like a contact sheet. Clients tap the frames they love, you see the picks as they happen, and the
+              order follows. Try it: turn the table and pick a few.
             </p>
-            <ul className="mt-8 grid gap-3 text-[0.98rem] text-[var(--mk-on-ink-2)]">
-              {[
-                "Plays in the browser on phones, tablets, laptops and TVs",
-                "Its own download switch, separate from photos",
-                "Comments and favorites work on films too",
-              ].map((t) => (
-                <li key={t} className="flex gap-3">
-                  <span className="mt-[0.6em] h-px w-5 shrink-0 bg-[var(--mk-accent)]" aria-hidden="true" />
-                  {t}
-                </li>
-              ))}
-            </ul>
           </div>
-          <div className="mk-reveal">
-            <div className="relative aspect-video overflow-hidden rounded bg-black">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/marketing/wd-trad-couple.jpg" alt="Poster frame of a wedding highlight film" className="absolute inset-0 h-full w-full object-cover opacity-90" loading="lazy" />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/10" />
-              <span className="absolute inset-0 grid place-items-center" aria-hidden="true">
-                <span className="h-16 w-16 md:h-20 md:w-20 rounded-full bg-white/95 grid place-items-center shadow-lg">
-                  <svg width="26" height="26" viewBox="0 0 24 24" fill="var(--mk-ink)">
-                    <path d="M8 5.5v13l11-6.5z" />
-                  </svg>
-                </span>
-              </span>
-              <div className="absolute bottom-0 left-0 right-0 p-5 md:p-6 flex items-end justify-between gap-4">
-                <div>
-                  <p className="mk-mono text-white/80">Highlight film</p>
-                  <p className="mk-serif text-2xl md:text-3xl mt-1">Ngozi &amp; Emeka</p>
-                </div>
-                <span className="mk-mono bg-black/60 px-2 py-1 tabular-nums">4:12</span>
-              </div>
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20" aria-hidden="true">
-                <div className="h-full w-[34%] bg-[var(--mk-accent)]" />
-              </div>
-            </div>
+          <div className="mt-10" data-rise>
+            <GalleryTable3D />
           </div>
-        </div>
-      </section>
-
-      {/* HOW IT WORKS */}
-      <section className="mk-section" aria-labelledby="how-heading">
-        <div className="mk-container">
-          <div className="max-w-2xl mk-reveal">
-            <p className="mk-eyebrow">From card to client</p>
-            <h2 id="how-heading" className="mk-h2 mt-4">
-              Four steps, about ten minutes.
-            </h2>
-          </div>
-          <ol className="mt-14 grid gap-px bg-[var(--mk-line)] border border-[var(--mk-line)] rounded overflow-hidden sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { t: "Upload", d: "Drag in photos and films, sort them into sets. Uploads resume if your connection drops." },
-              { t: "Design", d: "Pick a cover style, fonts and colors, or apply a saved preset in one click." },
-              { t: "Share", d: "Send the link by email or copy it. Add a password, PIN or expiry date if you need one." },
-              { t: "Deliver", d: "Clients view, favorite, download and order prints. You watch it happen in Activities." },
-            ].map((s, i) => (
-              <li key={s.t} className="bg-[var(--mk-paper)] p-7 md:p-8 mk-reveal">
-                <span className="mk-mono text-[var(--mk-accent)] tabular-nums">0{i + 1}</span>
-                <h3 className="mt-6 text-lg font-bold">{s.t}</h3>
-                <p className="mt-2 text-[0.96rem] leading-relaxed mk-muted">{s.d}</p>
+          <ul className="mt-14 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {GALLERY_FEATURES.map((f, i) => (
+              <li key={f.title} className="border-t border-[var(--mk-ink)] pt-4" data-rise>
+                <p className="font-mono text-[12px] tracking-[0.06em] text-[var(--mk-muted)]">{String(i + 1).padStart(3, "0")}</p>
+                <h3 className="mt-2 text-[1.15rem] font-extrabold tracking-[-0.01em]">{f.title}</h3>
+                <p className="mt-2 text-[0.96rem] leading-relaxed mk-muted">{f.body}</p>
               </li>
             ))}
-          </ol>
+          </ul>
+        </div>
+      </section>
+
+      {/* 02 VIDEO GALLERY */}
+      <section id="video" className="mk-section scroll-mt-16 bg-[var(--mk-ink)] text-white" aria-labelledby="video-heading">
+        <div className="mk-container">
+          <div className="grid gap-8 lg:grid-cols-[1fr_1fr] lg:items-end" data-rise>
+            <div>
+              <p className="mk-eyebrow">02 · Video galleries</p>
+              <h2 id="video-heading" className="mk-h2 mt-4">
+                Films play beside the photos, and on the big screen.
+              </h2>
+            </div>
+            <p className="mk-lead !text-[var(--mk-on-ink-2)]">
+              Upload films into the same gallery as the photos. Clients watch on their phone, then switch to TV mode and play the
+              whole day for the family. Spin the reel and pick a film.
+            </p>
+          </div>
+          <div className="mt-10" data-rise>
+            <FilmRoom3D />
+          </div>
+          <p className="mt-4 text-[0.85rem] text-[var(--mk-on-ink-muted)]">These samples play as slideshows of Future MK Photos sessions.</p>
+        </div>
+      </section>
+
+      {/* 03 PRICING */}
+      <section id="pricing" className="mk-section scroll-mt-16 bg-[var(--mk-paper-2)]" aria-labelledby="pricing-heading">
+        <div className="mk-container">
+          <div className="max-w-2xl" data-rise>
+            <p className="mk-eyebrow">03 · Pricing</p>
+            <h2 id="pricing-heading" className="mk-h2 mt-4">
+              One plan. $10 a month with {PLAN_STORAGE_LABEL} included.
+            </h2>
+            <p className="mk-lead mt-4">Need more room for a busy season? Add storage 1 TB at a time for $12 a month each. Stack it up and see the price.</p>
+          </div>
+          <div className="mt-10" data-rise>
+            <Pricing3D />
+          </div>
+          <div className="mt-16" data-rise>
+            <PlanCards />
+          </div>
         </div>
       </section>
 
       {/* BEYOND THE GALLERY */}
-      <section className="mk-section pt-0" aria-labelledby="suite-heading">
+      <section className="mk-section" aria-labelledby="suite-heading">
         <div className="mk-container">
-          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6 mk-reveal">
+          <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between" data-rise>
             <div className="max-w-xl">
               <p className="mk-eyebrow">When you are ready for more</p>
               <h2 id="suite-heading" className="mk-h2 mt-4">
                 One account for the whole studio.
               </h2>
             </div>
-            <Link href="/pricing" className="mk-link font-semibold">
-              See pricing
+            <Link href="/features" className="mk-link font-semibold">
+              See every feature
             </Link>
           </div>
           <div className="mt-12 grid gap-5 md:grid-cols-3">
             {[
               { img: "pt-lilac", t: "Print store", d: "Sell prints, canvas, albums and digital files from inside the gallery, with coupons and gift cards.", href: "/features#store" },
               { img: "hs-navy-full", t: "Website", d: "Templates and a block editor for your portfolio, blog and client area, on your own domain.", href: "/features#studio" },
-              { img: "pt-child-cameroon", t: "Studio Manager", d: "Bookings, contracts with e-signature, invoices and questionnaires in one place.", href: "/features#studio" },
+              { img: "hs-team-medical", t: "Studio Manager", d: "Bookings, contracts with e-signature, invoices and questionnaires in one place.", href: "/features#studio" },
             ].map((c) => (
-              <Link key={c.t} href={c.href} className="group mk-card overflow-hidden mk-reveal mk-focus flex flex-col">
+              <Link key={c.t} href={c.href} className="group mk-card mk-focus flex flex-col overflow-hidden" data-rise>
                 <div className="mk-tile relative aspect-[4/3] overflow-hidden bg-[var(--mk-paper-2)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={`/marketing/${c.img}.jpg`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                  <img src={px(c.img)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
                 </div>
                 <div className="p-6">
                   <h3 className="mk-h3">{c.t}</h3>
@@ -222,12 +158,12 @@ export default async function Home() {
       {TESTIMONIALS.length > 0 && (
         <section className="mk-section bg-[var(--mk-paper-2)]" aria-labelledby="proof-heading">
           <div className="mk-container">
-            <h2 id="proof-heading" className="mk-h2 max-w-xl mk-reveal">
+            <h2 id="proof-heading" className="mk-h2 max-w-xl" data-rise>
               Photographers deliver with Pixora.
             </h2>
             <div className="mt-12 grid gap-6 md:grid-cols-3">
               {TESTIMONIALS.map((t) => (
-                <figure key={t.name} className="mk-card p-7 mk-reveal">
+                <figure key={t.name} className="mk-card p-7" data-rise>
                   <blockquote className="mk-serif text-xl leading-snug">&ldquo;{t.quote}&rdquo;</blockquote>
                   <figcaption className="mt-6 text-sm">
                     <span className="font-bold">{t.name}</span>
@@ -240,18 +176,21 @@ export default async function Home() {
         </section>
       )}
 
-      {/* MADE WITH A STUDIO */}
+      {/* MADE IN A WORKING STUDIO */}
       <section className="mk-section bg-[var(--mk-paper-2)]" aria-labelledby="studio-heading">
         <div className="mk-container grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
-          <div className="grid grid-cols-2 gap-3 mk-reveal">
-            {["pt-blue-gown", "xm-kids-tree", "pt-pink-maternity", "ct-night"].map((n, i) => (
-              <div key={n} className={`mk-tile relative overflow-hidden rounded-sm ${i % 2 === 0 ? "aspect-[4/5]" : "aspect-[4/5] mt-8"}`}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/marketing/${n}.jpg`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-              </div>
+          <div className="grid grid-cols-2 gap-3" data-rise>
+            {["pt-blue-gown", "wd-navy", "pt-pink-maternity", "ct-night"].map((n, i) => (
+              <figure key={n} className={`relative border border-[var(--mk-line)] bg-white p-2 pb-7 ${i % 2 ? "mt-8" : ""}`}>
+                <div className="mk-tile relative aspect-[4/5] overflow-hidden">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={px(n)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                </div>
+                <figcaption className="absolute bottom-1.5 left-2 font-mono text-[11px] text-[var(--mk-muted)]">{String(i * 9 + 4).padStart(3, "0")}</figcaption>
+              </figure>
             ))}
           </div>
-          <div className="mk-reveal">
+          <div data-rise>
             <p className="mk-eyebrow">Made in a working studio</p>
             <h2 id="studio-heading" className="mk-h2 mt-4">
               Shaped by real delivery days, not a feature checklist.
@@ -265,52 +204,10 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* PRICING TEASER */}
-      <section className="mk-section" aria-labelledby="pricing-heading">
-        <div className="mk-container">
-          <div className="text-center max-w-2xl mx-auto mk-reveal">
-            <p className="mk-eyebrow">Pricing</p>
-            <h2 id="pricing-heading" className="mk-h2 mt-4">
-              Start free. One plan when you are ready.
-            </h2>
-            <p className="mk-lead mt-4">Galleries, your website, bookings and your store, for $10 a month.</p>
-          </div>
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 max-w-3xl mx-auto">
-            {PUBLIC_PLANS.map((plan) => (
-              <div
-                key={plan.id}
-                className={`relative rounded p-6 flex flex-col mk-reveal ${
-                  plan.highlight ? "bg-[var(--mk-ink)] text-white" : "bg-white border border-[var(--mk-line)]"
-                }`}
-              >
-                <p className="font-bold">{plan.name}</p>
-                <p className="mt-3">
-                  <span className="mk-serif text-5xl">{plan.price}</span>
-                  <span className={plan.highlight ? "text-white/60" : "mk-muted"}> {plan.per}</span>
-                </p>
-                <ul className={`mt-5 space-y-2 text-[0.92rem] flex-1 ${plan.highlight ? "text-white/80" : "mk-muted"}`}>
-                  {plan.features.slice(0, 4).map((f) => (
-                    <li key={f} className="flex gap-2.5">
-                      <CheckIcon />
-                      <span>{f}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-          <div className="mt-10 text-center">
-            <Link href="/pricing" className="mk-btn mk-btn-ghost">
-              See what is included
-            </Link>
-          </div>
-        </div>
-      </section>
-
       {/* FAQ */}
-      <section id="faq" className="mk-section pt-0 scroll-mt-20" aria-labelledby="faq-heading">
+      <section id="faq" className="mk-section scroll-mt-20" aria-labelledby="faq-heading">
         <div className="mk-container grid gap-10 lg:grid-cols-[1fr_2fr]">
-          <div className="mk-reveal">
+          <div data-rise>
             <p className="mk-eyebrow">Questions</p>
             <h2 id="faq-heading" className="mk-h2 mt-4">
               Good to know.
@@ -318,16 +215,16 @@ export default async function Home() {
           </div>
           <div className="border-t border-[var(--mk-line)]">
             {FAQ.map((f) => (
-              <details key={f.q} className="mk-faq border-b border-[var(--mk-line)] group">
+              <details key={f.q} className="mk-faq group border-b border-[var(--mk-line)]">
                 <summary className="mk-focus flex items-center justify-between gap-6 py-6 text-left">
                   <span className="mk-h3 !text-[1.3rem] md:!text-[1.45rem]">{f.q}</span>
-                  <span className="mk-faq-icon shrink-0 h-9 w-9 rounded-full border border-[var(--mk-line)] grid place-items-center" aria-hidden="true">
+                  <span className="mk-faq-icon grid h-9 w-9 shrink-0 place-items-center rounded-full border border-[var(--mk-line)]" aria-hidden="true">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                       <path d="M12 5v14M5 12h14" />
                     </svg>
                   </span>
                 </summary>
-                <p className="pb-7 pr-12 text-[1rem] leading-relaxed mk-muted max-w-2xl">{f.a}</p>
+                <p className="max-w-2xl pb-7 pr-12 text-[1rem] leading-relaxed mk-muted">{f.a}</p>
               </details>
             ))}
           </div>
@@ -335,12 +232,11 @@ export default async function Home() {
       </section>
 
       {/* FINAL CTA */}
-      <section className="relative overflow-hidden">
+      <section className="relative overflow-hidden bg-[var(--mk-ink)]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/marketing/wd-staircase.jpg" alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-        <div className="absolute inset-0 bg-[rgba(20,17,14,0.62)]" />
-        <div className="relative mk-container py-28 md:py-40 text-center text-white">
-          <h2 className="mk-display max-w-3xl mx-auto">Send your next gallery with Pixora.</h2>
+        <img src={px("wd-terence")} alt="" loading="lazy" data-drift className="absolute inset-0 h-[130%] w-full object-cover opacity-45" />
+        <div className="relative mk-container py-28 text-center text-white md:py-40">
+          <h2 className="mk-display mx-auto max-w-3xl">Send your next gallery with Pixora.</h2>
           <p className="mk-lead mx-auto mt-6 max-w-lg !text-white/85">Set up your first collection in minutes. The Free plan never expires.</p>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <Link href="/signup" className="mk-btn mk-btn-light">
@@ -353,13 +249,5 @@ export default async function Home() {
         </div>
       </section>
     </PageShell>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mk-accent)" strokeWidth="2" className="mt-[0.2em] shrink-0" aria-hidden="true">
-      <path d="M5 12.5l4.5 4.5L19 7.5" />
-    </svg>
   );
 }
