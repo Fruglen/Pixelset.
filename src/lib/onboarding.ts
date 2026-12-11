@@ -113,7 +113,7 @@ export async function studioChecklist(userId: string): Promise<SetupChecklist> {
 export async function websiteChecklist(userId: string): Promise<SetupChecklist | null> {
   const [u, w] = await Promise.all([
     db.user.findUnique({ where: { id: userId }, select: { setupDismissed: true } }),
-    db.website.findUnique({ where: { userId }, include: { pages: true } }),
+    db.website.findUnique({ where: { userId }, include: { pages: { where: { deletedAt: null } } } }),
   ]);
   if (!w) return null;
   const tpl = templateById(w.template);
