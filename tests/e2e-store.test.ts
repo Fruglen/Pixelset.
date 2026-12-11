@@ -517,6 +517,34 @@ test("S15 the album designer offers the sizes on sale, paper and corners", async
   await db.albumDesign.delete({ where: { id: design.id } });
 });
 
+test("S15 an approved album gives a print-ready order sheet and can be emailed to the lab", async () => {
+  const album = await db.product.findFirstOrThrow({ where: { priceSheetId: sheetId, category: "ALBUM" }, include: { variants: { orderBy: { order: "asc" } } } });
+  await api("/api/store/albums", "POST", { productId: album.id, title: "Lee Wedding", clientName: "Ann Lee", clientEmail: "ann@example.com" });
+  const design = await db.albumDesign.findFirstOrThrow({ where: { userId, productId: album.id }, orderBy: { createdAt: "desc" } });
+  const cover = { material: "Leather", color: "Navy", debossText: "A & L", photoUrl: "", size: album.variants[0].name, paper: "Matte", corners: "Rounded" };
+  const pages = [{ layout: "SPLIT", slots: [{ photoUrl: "/uploads/a.jpg", caption: "First look" }, { photoUrl: "/uploads/b.jpg", caption: "" }] }];
+  assert.equal((await api(`/api/album/${design.token}`, "PUT", { cover, pages }, false)).status, 200);
+  // Not approved yet: no sheet, no send.
+  assert.equal((await api(`/api/store/albums/${design.id}/sheet`)).status, 400);
+  assert.equal((await api(`/api/store/albums/${design.id}/send`, "POST")).status, 400);
+  await db.albumDesign.update({ where: { id: design.id }, data: { status: "APPROVED" } });
+  const sheet = await api(`/api/store/albums/${design.id}/sheet`);
+  assert.equal(sheet.status, 200, sheet.text);
+  assert.match(sheet.headers.get("content-disposition") || "", /lee-wedding-order-sheet\.txt/);
+  for (const bit of [`Size: ${album.variants[0].name}`, "Paper: Matte", "Corners: Rounded", "Cover: Leather in Navy", "Deboss text: A & L", "Spreads: 1", "/uploads/a.jpg  Caption: First look", "/uploads/b.jpg"]) {
+    assert.ok(sheet.text.includes(bit), `sheet has ${bit}`);
+  }
+  // No email sending connected in this run: the send says so and leaves the status alone.
+  const sent = await api(`/api/store/albums/${design.id}/send`, "POST");
+  assert.equal(sent.status, 400, sent.text);
+  assert.equal((await db.albumDesign.findUniqueOrThrow({ where: { id: design.id } })).status, "APPROVED");
+  const list = await api("/store/albums");
+  assert.match(list.text, /Download order sheet/);
+  // Another studio cannot read it.
+  assert.equal((await api(`/api/store/albums/${design.id}/sheet`, "GET", undefined, false)).status, 401);
+  await db.albumDesign.delete({ where: { id: design.id } });
+});
+
 test("S52 the website has a print store section that lists products and opens each gallery's shop", async () => {
   const { makeBlock, blockDef } = await import("../src/lib/blocks");
   assert.ok(blockDef("store"), "the block is offered in the website editor");
