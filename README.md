@@ -31,6 +31,8 @@ Make a change in `prisma/schema.prisma`, then run `npm run db:migrate -- --name 
 against a development database and commit the new folder. On start,
 `scripts/db-deploy.mjs` applies pending migrations and refuses to touch a
 database whose tables don't match, so it never drops data on its own.
+A database that was built before migrations existed is adopted only when it
+matches one of the snapshots in `prisma/baselines` exactly.
 
 ## Checks
 

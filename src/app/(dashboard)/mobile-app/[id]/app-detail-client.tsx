@@ -1,5 +1,6 @@
 "use client";
 
+import { ownerThumb } from "@/lib/utils";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -19,7 +20,23 @@ type AppInfo = {
   collectionId: string;
   collectionName: string;
   coverUrl: string;
+  photoIds: string[];
+  theme: string;
+  gridLayout: string;
+  colorMode: string;
+  coverStyle: string;
+  coverPhotoId: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  instagram: string;
+  facebook: string;
+  tiktok: string;
+  websiteUrl: string;
+  showLogo: boolean;
+  logoUrl: string;
+  eventDate: string;
 };
+const PHOTO_CAP = 200;
 type Photo = { id: string; url: string; filename: string };
 type Tab = "photos" | "design" | "settings";
 
@@ -34,9 +51,8 @@ const THEMES: { id: Theme; label: string; font: string; title: string }[] = [
   { id: "sage", label: "Sage", font: "font-serif text-left", title: "Sage" },
 ];
 
-// Not stored on MobileApp: these controls only drive the phone preview.
 function LocalBadge() {
-  return <span className="ml-2 text-[10px] uppercase tracking-wide text-neutral-400 border border-neutral-200 rounded px-1.5 py-0.5">Preview only</span>;
+  return null;
 }
 
 export default function AppDetailClient({
@@ -56,7 +72,12 @@ export default function AppDetailClient({
 }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [shareOpen, setShareOpen] = useState(false);
-  const [design, setDesign] = useState<Design>({ cover: "full", theme: "echo", grid: "vertical", color: "light" });
+  const [design, setDesign] = useState<Design>({
+    cover: (["full", "third", "none"].includes(app.coverStyle) ? app.coverStyle : "full") as CoverStyle,
+    theme: (THEMES.some((t) => t.id === app.theme) ? app.theme : "echo") as Theme,
+    grid: app.gridLayout === "horizontal" ? "horizontal" : "vertical",
+    color: app.colorMode === "dark" ? "dark" : "light",
+  });
   const [accent, setAccent] = useState(app.accentColor);
 
   function switchTab(t: Tab) {
@@ -95,13 +116,13 @@ export default function AppDetailClient({
         </button>
       </div>
 
-      <div className="border-b border-neutral-200 flex gap-6 mb-6">
+      <div className="border-b border-neutral-200 flex gap-6 mb-6 overflow-x-auto">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => switchTab(t.id)}
-            className={`pb-3 text-sm border-b-2 transition-colors ${
+            className={`pb-3 pt-2 min-h-[44px] whitespace-nowrap text-sm border-b-2 transition-colors ${
               tab === t.id ? "border-brand-500 text-neutral-900 font-medium" : "border-transparent text-neutral-500 hover:text-neutral-700"
             }`}
           >
@@ -228,37 +249,74 @@ function ShareDialog({ app, clients, contacts, onClose }: { app: AppInfo; client
 // ------------------------------------------------------------------ Photos
 
 function PhotosTab({ app, photos }: { app: AppInfo; photos: Photo[] }) {
-  const [sort, setSort] = useState<"gallery" | "az" | "za">("gallery");
-  const sorted = useMemo(() => {
-    if (sort === "gallery") return photos;
-    const s = [...photos].sort((a, b) => a.filename.localeCompare(b.filename, undefined, { numeric: true }));
-    return sort === "az" ? s : s.reverse();
-  }, [photos, sort]);
+  const router = useRouter();
+  const valid = useMemo(() => new Set(photos.map((p) => p.id)), [photos]);
+  const saved = useMemo(() => app.photoIds.filter((id) => valid.has(id)), [app.photoIds, valid]);
+  const [picked, setPicked] = useState<string[]>(saved);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const curated = picked.length > 0;
+  const dirty = picked.join(",") !== saved.join(",");
+  const shown = curated ? picked.length : Math.min(photos.length, PHOTO_CAP);
+
+  function toggle(id: string) {
+    setMsg(null);
+    setPicked((prev) => {
+      if (prev.includes(id)) return prev.filter((x) => x !== id);
+      if (prev.length >= PHOTO_CAP) {
+        setMsg({ ok: false, text: `An app holds up to ${PHOTO_CAP} photos. Take one out to add another.` });
+        return prev;
+      }
+      return [...prev, id];
+    });
+  }
+
+  async function save(ids: string[]) {
+    setBusy(true);
+    setMsg(null);
+    const res = await fetch(`/api/mobile-apps/${app.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ photoIds: ids }),
+    });
+    const j = await res.json().catch(() => ({}));
+    setBusy(false);
+    setMsg({ ok: res.ok, text: res.ok ? (ids.length ? `Saved. The app shows your ${ids.length} picked photo${ids.length === 1 ? "" : "s"}.` : "Saved. The app follows the gallery.") : j.error || "Could not save" });
+    if (res.ok) {
+      setPicked(ids);
+      router.refresh();
+    }
+  }
 
   return (
     <div>
-      <div className="flex items-center gap-3 mb-4">
-        <p className="text-sm text-neutral-500">
-          {photos.length} photo{photos.length === 1 ? "" : "s"}
+      <div className="flex flex-wrap items-center gap-3 mb-3">
+        <p className="text-sm text-neutral-700">
+          <span className="font-medium">{shown}</span> of {PHOTO_CAP} photos in the app
         </p>
         <div className="flex-1" />
-        <label className="sr-only" htmlFor="app-photo-sort">
-          Sort
-        </label>
-        <select id="app-photo-sort" className="input !w-auto !py-1.5 text-sm" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
-          <option value="gallery">Sort: Gallery order</option>
-          <option value="az">Sort: Name A to Z</option>
-          <option value="za">Sort: Name Z to A</option>
-        </select>
-        <Link href={`/collections/${app.collectionId}`} className="btn-primary">
-          + Add Photos
-        </Link>
+        {curated && (
+          <button type="button" className="btn-secondary min-h-[44px]" disabled={busy} onClick={() => save([])}>
+            Follow the gallery
+          </button>
+        )}
+        <button type="button" className="btn-secondary min-h-[44px]" disabled={busy} onClick={() => setPicked(photos.slice(0, PHOTO_CAP).map((p) => p.id))}>
+          Pick first {Math.min(photos.length, PHOTO_CAP)}
+        </button>
+        <button type="button" className="btn-primary min-h-[44px]" disabled={busy || !dirty} onClick={() => save(picked)}>
+          {busy ? "Saving…" : "Save selection"}
+        </button>
       </div>
-      <p className="text-xs text-neutral-400 mb-4">
-        The app shows the photos of the client gallery &ldquo;{app.collectionName}&rdquo;. Add, remove or reorder photos in the gallery and the app
-        follows. Sorting here only changes this view.
+      <p className="text-xs text-neutral-500 mb-2">
+        {curated
+          ? "Tap photos to add or remove them. They appear in the app in the order you pick them."
+          : `Nothing picked yet, so the app shows the first ${PHOTO_CAP} photos of the gallery \u201c${app.collectionName}\u201d. Tap photos to choose your own set.`}{" "}
+        <Link href={`/collections/${app.collectionId}`} className="underline">
+          Add photos to the gallery
+        </Link>
       </p>
-      {sorted.length === 0 ? (
+      {msg && <p className={`text-sm mb-3 ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</p>}
+      {photos.length === 0 ? (
         <div className="border border-dashed border-neutral-300 rounded-lg py-16 text-center text-sm text-neutral-500">
           No photos yet.{" "}
           <Link href={`/collections/${app.collectionId}`} className="text-brand-600 underline">
@@ -267,12 +325,29 @@ function PhotosTab({ app, photos }: { app: AppInfo; photos: Photo[] }) {
         </div>
       ) : (
         <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
-          {sorted.map((p) => (
-            <div key={p.id} className="aspect-square bg-neutral-100 rounded overflow-hidden" title={p.filename}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.url} alt={p.filename} loading="lazy" className="w-full h-full object-cover" />
-            </div>
-          ))}
+          {photos.map((p) => {
+            const pos = picked.indexOf(p.id);
+            const on = pos >= 0;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => toggle(p.id)}
+                aria-pressed={on}
+                aria-label={`${on ? "Remove" : "Add"} ${p.filename}`}
+                title={p.filename}
+                className={`relative aspect-square bg-neutral-100 rounded overflow-hidden ${on ? "ring-2 ring-brand-500" : curated ? "opacity-50" : ""}`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={ownerThumb(p)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                {on && (
+                  <span className="absolute top-1 right-1 min-w-[22px] h-[22px] px-1 rounded-full bg-brand-500 text-white text-[11px] font-medium flex items-center justify-center">
+                    {pos + 1}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
@@ -330,25 +405,50 @@ function DesignTab({
   const set = <K extends keyof Design>(k: K, v: Design[K]) => setDesign((d) => ({ ...d, [k]: v }));
   const toggle = (s: typeof open) => setOpen((o) => (o === s ? o : s));
 
-  async function saveAccent() {
+  const [coverId, setCoverId] = useState(app.coverPhotoId);
+  const [picking, setPicking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const dirty =
+    accent !== app.accentColor ||
+    design.cover !== app.coverStyle ||
+    design.theme !== app.theme ||
+    design.grid !== app.gridLayout ||
+    design.color !== app.colorMode ||
+    coverId !== app.coverPhotoId;
+  const coverUrl = (coverId ? photos.find((p) => p.id === coverId)?.url : undefined) ?? app.coverUrl;
+
+  async function saveDesign() {
     setMsg(null);
+    setBusy(true);
     const res = await fetch(`/api/mobile-apps/${app.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ accentColor: accent }),
+      body: JSON.stringify({
+        accentColor: accent,
+        coverStyle: design.cover,
+        theme: design.theme,
+        gridLayout: design.grid,
+        colorMode: design.color,
+        coverPhotoId: coverId,
+      }),
     });
     const j = await res.json().catch(() => ({}));
-    setMsg({ ok: res.ok, text: res.ok ? "Accent color saved" : j.error || "Could not save" });
+    setBusy(false);
+    setMsg({ ok: res.ok, text: res.ok ? "Design saved. Clients see it the next time they open the app." : j.error || "Could not save" });
     if (res.ok) router.refresh();
   }
+  const saveAccent = saveDesign;
 
   return (
     <div className="grid lg:grid-cols-[340px_1fr] gap-10">
       <div>
-        <p className="text-xs text-neutral-500 mb-2">
-          Cover style, theme, grid style, color theme and icon upload are previews only, Pixora does not store them on apps yet. The accent color is
-          saved.
-        </p>
+        <div className="flex items-center gap-3 mb-2">
+          <button type="button" className="btn-primary min-h-[44px]" onClick={saveDesign} disabled={busy || !dirty}>
+            {busy ? "Saving…" : "Save design"}
+          </button>
+          {msg && <p className={`text-xs ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</p>}
+          {!msg && dirty && <p className="text-xs text-neutral-500">You have changes that are not saved yet.</p>}
+        </div>
         <Section title="Cover Style" open={open === "cover"} onToggle={() => toggle("cover")}>
           <p className="text-xs font-medium text-neutral-700 mb-2">
             Photo Cover
@@ -365,14 +465,35 @@ function DesignTab({
               None
             </Choice>
           </div>
-          <div className="flex gap-3 mb-5">
-            <Link href={`/collections/${app.collectionId}`} className="btn-secondary !py-1 text-xs">
-              Change photo
-            </Link>
-            <Link href={`/collections/${app.collectionId}/settings`} className="btn-secondary !py-1 text-xs">
-              Set focal
-            </Link>
+          <div className="flex flex-wrap gap-3 mb-3">
+            <button type="button" className="btn-secondary text-xs min-h-[44px]" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
+              {picking ? "Close photo list" : "Change cover photo"}
+            </button>
+            {coverId && (
+              <button type="button" className="btn-secondary text-xs min-h-[44px]" onClick={() => setCoverId("")}>
+                Use gallery cover
+              </button>
+            )}
           </div>
+          {picking && (
+            <div className="grid grid-cols-5 gap-1 max-h-56 overflow-y-auto mb-4 border border-neutral-200 rounded p-1">
+              {photos.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  onClick={() => setCoverId(p.id)}
+                  aria-pressed={coverId === p.id}
+                  aria-label={`Use ${p.filename} as the cover`}
+                  className={`aspect-square rounded overflow-hidden ${coverId === p.id ? "ring-2 ring-brand-500" : ""}`}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={ownerThumb(p)} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" />
+                </button>
+              ))}
+              {photos.length === 0 && <p className="col-span-5 text-xs text-neutral-500 p-2">Add photos to the gallery first.</p>}
+            </div>
+          )}
+          <p className="text-xs text-neutral-400 mb-5">The cover photo is also used for the home screen icon.</p>
           <p className="text-xs font-medium text-neutral-700 mb-2">
             Theme
             <LocalBadge />
@@ -422,31 +543,24 @@ function DesignTab({
           <div className="flex items-center gap-3">
             <input type="color" className="h-9 w-12 rounded border border-neutral-200 p-0.5" value={accent} onChange={(e) => setAccent(e.target.value)} aria-label="Accent color" />
             <span className="text-xs font-mono text-neutral-500">{accent}</span>
-            <button type="button" className="btn-primary !py-1 text-xs" onClick={saveAccent} disabled={accent === app.accentColor}>
-              Save
-            </button>
           </div>
-          {msg && <p className={`text-xs mt-2 ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</p>}
         </Section>
 
         <Section title="App Icon" open={open === "icon"} onToggle={() => toggle("icon")}>
-          <p className="text-xs text-neutral-700 mb-3">Upload your app icon</p>
+          <p className="text-xs text-neutral-700 mb-3">The icon clients see on their home screen</p>
           <div className="flex items-center gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`/api/app-icon/${app.slug}?size=160`} alt="Current app icon" className="h-16 w-16 rounded-2xl border border-neutral-200 object-cover" />
-            <button type="button" className="btn-secondary text-xs" disabled title="Custom icon upload is not available yet">
-              Upload Icon
-            </button>
           </div>
-          <p className="text-xs text-neutral-400 mt-2">Recommended size: 1024x1024px.</p>
-          <p className="text-xs text-neutral-400 mt-1">
-            Custom icon upload is not available yet. The icon is generated from the gallery cover photo (or a monogram in your accent color).
+          <p className="text-xs text-neutral-400 mt-2">
+            The icon is made from the cover photo you choose under Cover Style. With no photos it is your app&rsquo;s first letter in the accent
+            color.
           </p>
         </Section>
       </div>
 
       <div className="flex flex-col sm:flex-row items-center sm:items-start justify-center gap-10 lg:sticky lg:top-40 self-start">
-        <PhonePreview app={app} photos={photos} brandName={brandName} design={design} accent={accent} />
+        <PhonePreview app={{ ...app, coverUrl }} photos={photos} brandName={brandName} design={design} accent={accent} />
         <HomeScreenPreview app={app} />
       </div>
     </div>
@@ -456,7 +570,8 @@ function DesignTab({
 function PhonePreview({ app, photos, brandName, design, accent }: { app: AppInfo; photos: Photo[]; brandName: string; design: Design; accent: string }) {
   const dark = design.color === "dark";
   const theme = THEMES.find((t) => t.id === design.theme)!;
-  const grid = photos.slice(0, 12);
+  const chosen = app.photoIds.length ? app.photoIds.map((id) => photos.find((p) => p.id === id)).filter((p): p is Photo => !!p) : photos;
+  const grid = chosen.slice(0, 12);
   const coverH = design.cover === "full" ? "h-[440px]" : design.cover === "third" ? "h-[180px]" : "h-0";
 
   const title = (
@@ -492,14 +607,14 @@ function PhonePreview({ app, photos, brandName, design, accent }: { app: AppInfo
             <div className="columns-2 gap-1 px-1 pb-14">
               {grid.map((p, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={p.id} src={p.url} alt="" className={`w-full mb-1 object-cover ${i % 3 === 0 ? "aspect-[3/4]" : "aspect-square"}`} />
+                <img key={p.id} src={ownerThumb(p)} alt="" className={`w-full mb-1 object-cover ${i % 3 === 0 ? "aspect-[3/4]" : "aspect-square"}`} />
               ))}
             </div>
           ) : (
             <div className="space-y-1 px-1 pb-14">
               {grid.map((p) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={p.id} src={p.url} alt="" className="w-full aspect-[3/2] object-cover" />
+                <img key={p.id} src={ownerThumb(p)} alt="" className="w-full aspect-[3/2] object-cover" />
               ))}
             </div>
           )}
@@ -561,17 +676,50 @@ function SettingsTab({ app }: { app: AppInfo }) {
   const [contactPhone, setContactPhone] = useState(app.contactPhone);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ctaOn, setCtaOn] = useState(!!app.ctaUrl);
+  const [ctaLabel, setCtaLabel] = useState(app.ctaLabel);
+  const [ctaUrl, setCtaUrl] = useState(app.ctaUrl);
+  const [instagram, setInstagram] = useState(app.instagram);
+  const [facebook, setFacebook] = useState(app.facebook);
+  const [tiktok, setTiktok] = useState(app.tiktok);
+  const [websiteUrl, setWebsiteUrl] = useState(app.websiteUrl);
+  const [showLogo, setShowLogo] = useState(app.showLogo);
 
-  const dirty = appName !== app.appName || enabled !== app.enabled || contactEmail !== app.contactEmail || contactPhone !== app.contactPhone;
+  const dirty =
+    appName !== app.appName ||
+    enabled !== app.enabled ||
+    contactEmail !== app.contactEmail ||
+    contactPhone !== app.contactPhone ||
+    ctaOn !== !!app.ctaUrl ||
+    ctaLabel !== app.ctaLabel ||
+    ctaUrl !== app.ctaUrl ||
+    instagram !== app.instagram ||
+    facebook !== app.facebook ||
+    tiktok !== app.tiktok ||
+    websiteUrl !== app.websiteUrl ||
+    showLogo !== app.showLogo;
 
   async function save() {
     setMsg(null);
     if (!appName.trim()) return setMsg({ ok: false, text: "App Name cannot be empty" });
+    if (ctaOn && !ctaUrl.trim()) return setMsg({ ok: false, text: "Add a link for the button, or switch the button off." });
     setBusy(true);
     const res = await fetch(`/api/mobile-apps/${app.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ appName, enabled, contactEmail, contactPhone }),
+      body: JSON.stringify({
+        appName,
+        enabled,
+        contactEmail,
+        contactPhone,
+        ctaLabel: ctaOn ? ctaLabel : "",
+        ctaUrl: ctaOn ? ctaUrl : "",
+        instagram,
+        facebook,
+        tiktok,
+        websiteUrl,
+        showLogo,
+      }),
     });
     const j = await res.json().catch(() => ({}));
     setBusy(false);
@@ -585,8 +733,13 @@ function SettingsTab({ app }: { app: AppInfo }) {
         <Row label="App Name">
           <input className="input" value={appName} onChange={(e) => setAppName(e.target.value)} />
         </Row>
-        <Row label="Event Date" hint="Not available yet, event dates are not stored on apps in Pixora.">
-          <input type="date" className="input" disabled aria-label="Event Date (not available)" />
+        <Row label="Event Date" hint="The app shows the event date of its gallery.">
+          <div className="flex flex-wrap items-center gap-3 pt-2 text-sm text-neutral-700">
+            <span>{app.eventDate || "No date set"}</span>
+            <Link href={`/collections/${app.collectionId}/settings`} className="underline text-neutral-500">
+              Change in gallery settings
+            </Link>
+          </div>
         </Row>
         <Row label="Status">
           <div className="flex items-center gap-3 pt-1">
@@ -603,16 +756,43 @@ function SettingsTab({ app }: { app: AppInfo }) {
         <Row label="Contact Phone" hint="Optional, shown as a one-tap call button.">
           <input className="input" value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} placeholder="+1 …" />
         </Row>
-        <Row label="Call to Action" hint="Not available yet, a call to action button is not stored on apps in Pixora.">
+        <Row label="Link Button" hint="A button in the app that opens any page you choose, such as your booking page, the gallery store or the download page.">
           <div className="pt-1">
-            <PxToggle checked={false} disabled label="Call to Action (not available)" />
+            <PxToggle checked={ctaOn} onChange={setCtaOn} label="Show a link button" />
           </div>
         </Row>
-        <Row label="Button Label">
-          <input className="input" disabled placeholder="Visit Website" aria-label="Button Label (not available)" />
+        {ctaOn && (
+          <>
+            <Row label="Button Label">
+              <input className="input" maxLength={40} value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} placeholder="Visit website" aria-label="Button label" />
+            </Row>
+            <Row label="Button Link">
+              <input className="input" inputMode="url" value={ctaUrl} onChange={(e) => setCtaUrl(e.target.value)} placeholder="https://" aria-label="Button link" />
+            </Row>
+          </>
+        )}
+        <Row label="Social Links" hint="Shown on the app's Account tab. Type your profile name or paste the full link. Leave Instagram and Facebook empty to use the ones from your website settings.">
+          <div className="grid sm:grid-cols-2 gap-3">
+            <input className="input" value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="Instagram" aria-label="Instagram" />
+            <input className="input" value={facebook} onChange={(e) => setFacebook(e.target.value)} placeholder="Facebook" aria-label="Facebook" />
+            <input className="input" value={tiktok} onChange={(e) => setTiktok(e.target.value)} placeholder="TikTok" aria-label="TikTok" />
+            <input className="input" inputMode="url" value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} placeholder="Website, https://" aria-label="Website" />
+          </div>
         </Row>
-        <Row label="Link URL">
-          <input className="input" disabled placeholder="https://" aria-label="Link URL (not available)" />
+        <Row label="Logo">
+          <div className="flex flex-wrap items-center gap-4 pt-1">
+            {app.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={app.logoUrl} alt="Your logo" className="max-h-10 max-w-[140px] object-contain border border-neutral-200 rounded p-1" />
+            ) : null}
+            <PxToggle checked={showLogo} onChange={setShowLogo} label="Show my logo in the app" />
+          </div>
+          <p className="text-xs text-neutral-400 mt-1">
+            {app.logoUrl ? "Your studio logo appears on the cover and the Account tab." : "You have not added a logo yet."}{" "}
+            <Link href="/mobile-app/settings?tab=branding" className="underline">
+              {app.logoUrl ? "Change logo" : "Add a logo"}
+            </Link>
+          </p>
         </Row>
       </div>
       <div className="flex items-center justify-end gap-3 border-t border-neutral-200 pt-5">

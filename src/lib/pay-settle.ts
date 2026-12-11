@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { legacyPaid } from "./pay-math";
 import { fmtMoney, getStudioProfile, logStudioMessage } from "./studio";
 import { notify } from "./notify";
 import { clientPaymentMethods, createStripeRefund, isStripeTag, processorFeeCents, processorName, stripeAccountOf, stripeMode } from "./processors";
@@ -95,7 +96,7 @@ export async function settleBookingPayment(
   const tip = Math.max(0, pay.tipCents ?? 0);
   const gift = pay.giftCardId ? await redeemGiftCard(pay.giftCardId, Math.max(0, pay.giftCents ?? 0)) : 0;
   const base = Math.max(0, pay.baseCents - Math.max(0, pay.giftCents ?? 0) + gift);
-  const paidCents = b.paidCents + base;
+  const paidCents = b.paidCents + legacyPaid(b) + base;
   const paymentStatus = paidCents >= b.totalCents ? "PAID" : paidCents > 0 ? "RETAINER_PAID" : b.paymentStatus;
   await db.booking.update({
     where: { id: b.id },

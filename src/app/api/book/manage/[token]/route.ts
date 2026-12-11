@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { startBookingPayment } from "@/lib/booking-pay-start";
 import { db } from "@/lib/db";
 import { logStudioMessage } from "@/lib/studio";
 import { sendBookingConfirmation, sessionDateLabel } from "@/lib/studio-flow";
@@ -156,16 +157,10 @@ export async function POST(req: NextRequest, { params }: { params: { token: stri
 
   if (body.action === "pay") {
     if (b.retainerCents <= 0 || b.paymentStatus !== "UNPAID") return NextResponse.json({ ok: true, paymentStatus: b.paymentStatus });
-    // Online payment is parked (GLE-120): the retainer stays UNPAID until the
-    // photographer records it, which then unlocks the "complete" step.
-    return NextResponse.json(
-      {
-        error: "Online payment is not enabled yet. You have not been charged, and your photographer will arrange payment with you.",
-        paymentStatus: b.paymentStatus,
-        onlinePaymentEnabled: false,
-      },
-      { status: 409 }
-    );
+    // The retainer is paid on Stripe Checkout or PayPal; the booking only
+    // shows it as paid once the money is confirmed.
+    const origin = process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin;
+    return startBookingPayment(origin, b.id, body, `/book/manage/${params.token}`);
   }
 
   if (body.action === "complete") {

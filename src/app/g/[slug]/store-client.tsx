@@ -75,7 +75,8 @@ type PaymentMethod = { id: string; label: string; instructions?: string };
 const CATEGORIES = ["PRINT", "CANVAS", "METAL", "ACRYLIC", "WOOD", "FRAMED", "ALBUM", "CARD", "DIGITAL", "PACKAGE"];
 const categoryLabel = (tr: T, cat: string) => (CATEGORIES.includes(cat) ? tr.t(`cat_${cat}` as StoreKey) : cat);
 
-export function useGalleryStore(slug: string, store: StoreData | null, lang = "en") {
+// optIn (G111): the mailing list consent sentence to show at checkout, "" for none.
+export function useGalleryStore(slug: string, store: StoreData | null, lang = "en", optIn = "") {
   const tr = useMemo(() => galleryT(lang), [lang]);
   const { t } = tr;
   const storageKey = `pxl_cart_${slug}`;
@@ -196,6 +197,7 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
           slug={slug}
           store={store}
           cart={cart}
+          optIn={optIn}
           onClose={() => setCheckoutOpen(false)}
           onComplete={() => persist([])}
         />
@@ -543,6 +545,7 @@ function CheckoutDialog({
   slug,
   store,
   cart,
+  optIn,
   onClose,
   onComplete,
 }: {
@@ -550,12 +553,14 @@ function CheckoutDialog({
   slug: string;
   store: StoreData;
   cart: CartLine[];
+  optIn: string;
   onClose: () => void;
   onComplete: () => void;
 }) {
   const { t, te } = tr;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [joinList, setJoinList] = useState(false);
   const [address, setAddress] = useState("");
   const [coupon, setCoupon] = useState("");
   const [giftCard, setGiftCard] = useState("");
@@ -640,6 +645,15 @@ function CheckoutDialog({
     if (!res.ok) {
       setBusy(false);
       return setError(te(json.error, t("couldNotOrder")));
+    }
+    // G111: the buyer ticked the mailing list box. Never blocks the order.
+    if (optIn && joinList) {
+      await fetch(`/api/gallery/${slug}/subscribe`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, name, source: "CHECKOUT" }),
+        keepalive: true,
+      }).catch(() => undefined);
     }
     // Card, wallet or PayPal: the order is saved, now pay on the secure page.
     if (json.checkoutUrl) {
@@ -741,6 +755,12 @@ function CheckoutDialog({
             <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </div>
         </div>
+        {optIn && (
+          <label className="flex items-start gap-3 min-h-[44px] text-sm text-neutral-600 cursor-pointer">
+            <input type="checkbox" className="mt-1 h-5 w-5 shrink-0" checked={joinList} onChange={(e) => setJoinList(e.target.checked)} />
+            <span>{optIn}</span>
+          </label>
+        )}
         {hasPhysical && (
           <div>
             <label className="label">{t("shippingAddress")}</label>

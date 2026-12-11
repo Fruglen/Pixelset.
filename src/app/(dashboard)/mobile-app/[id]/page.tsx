@@ -24,7 +24,10 @@ export default async function MobileAppDetailPage({ params, searchParams }: { pa
   ]);
 
   const photos = app.collection.photos.map((p) => ({ id: p.id, url: p.posterUrl || p.url, filename: p.filename }));
-  const cover = (app.collection.coverPhotoId ? photos.find((p) => p.id === app.collection.coverPhotoId) : undefined) ?? photos[0];
+  const cover =
+    (app.coverPhotoId ? photos.find((p) => p.id === app.coverPhotoId) : undefined) ??
+    (app.collection.coverPhotoId ? photos.find((p) => p.id === app.collection.coverPhotoId) : undefined) ??
+    photos[0];
   const tab = searchParams?.tab === "design" || searchParams?.tab === "settings" ? searchParams.tab : "photos";
 
   return (
@@ -41,6 +44,21 @@ export default async function MobileAppDetailPage({ params, searchParams }: { pa
         collectionId: app.collection.id,
         collectionName: app.collection.name,
         coverUrl: cover?.url ?? "",
+        photoIds: app.photoIds ? app.photoIds.split(",").filter(Boolean) : [],
+        theme: app.theme,
+        gridLayout: app.gridLayout,
+        colorMode: app.colorMode,
+        coverStyle: app.coverStyle,
+        coverPhotoId: app.coverPhotoId,
+        ctaLabel: app.ctaLabel,
+        ctaUrl: app.ctaUrl,
+        instagram: app.instagram,
+        facebook: app.facebook,
+        tiktok: app.tiktok,
+        websiteUrl: app.websiteUrl,
+        showLogo: app.showLogo,
+        logoUrl: user.brandLogoUrl || "",
+        eventDate: app.collection.eventDate ? app.collection.eventDate.toISOString().slice(0, 10) : "",
       }}
       photos={photos}
       brandName={user.businessName || user.name}

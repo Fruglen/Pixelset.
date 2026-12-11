@@ -23,7 +23,9 @@ export function PayClient({
   totalCents,
   installments,
   payMethods,
+  tipsEnabled = true,
 }: {
+  tipsEnabled?: boolean;
   token: string;
   status: string;
   totalCents: number;
@@ -44,6 +46,8 @@ export function PayClient({
 
   const [method, setMethod] = useState<"card" | "paypal">(canCard ? "card" : "paypal");
   const [tip, setTip] = useState("");
+  const [giftCode, setGiftCode] = useState("");
+  const [giftOpen, setGiftOpen] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
@@ -53,14 +57,18 @@ export function PayClient({
     if (!canPayOnline) return;
     setError("");
     setBusy(installmentId ?? "full");
-    const tipCents = Math.max(0, Math.round((parseFloat(tip) || 0) * 100));
-    const livePath = method === "card" ? `/api/pay/${token}/checkout` : `/api/pay/${token}/paypal`;
-    const res = await fetch(livePath, {
+    const tipCents = tipsEnabled ? Math.max(0, Math.round((parseFloat(tip) || 0) * 100)) : 0;
+    const res = await fetch(`/api/pay/${token}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ installmentId, tipCents }),
+      body: JSON.stringify({ installmentId, tipCents, method, giftCardCode: giftCode.trim() }),
     });
     const data = await res.json().catch(() => ({}));
+    // Fully covered by a gift card: nothing to pay by card.
+    if (res.ok && data.paid) {
+      window.location.reload();
+      return;
+    }
     if (!res.ok || !data.url) {
       setBusy("");
       setError(data.error ?? "Could not start the payment.");
@@ -69,6 +77,13 @@ export function PayClient({
     window.location.href = data.url;
   }
 
+  if (status === "CANCELLED") {
+    return (
+      <p className="text-center text-sm text-neutral-700 bg-neutral-100 border border-neutral-200 rounded-md px-4 py-3">
+        This invoice was cancelled. Nothing is due.
+      </p>
+    );
+  }
   if (status === "PAID") {
     return (
       <p className="text-center text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-4 py-3">
@@ -83,8 +98,9 @@ export function PayClient({
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
       {!canPayOnline ? (
-        <div className="space-y-1 text-sm text-neutral-600">
-          <p>Online payment is not enabled yet, and you have not been charged.</p>
+        <div role="status" data-payments-status="none" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 space-y-1">
+          <p className="font-medium">Payments not connected yet</p>
+          <p>You can&apos;t pay online here right now, and you have not been charged.</p>
           <p className="whitespace-pre-wrap">{howToPay ? `How to pay: ${howToPay}` : "Your photographer will arrange payment with you."}</p>
         </div>
       ) : null}
@@ -137,7 +153,7 @@ export function PayClient({
               <label className="flex items-center gap-2 text-sm cursor-pointer">
                 <input type="radio" checked={method === "card"} onChange={() => setMethod("card")} />
                 <span>
-                  Card, Pixora Payments (Stripe-powered)
+                  Card, Apple Pay or Google Pay
                   {payMethods.live?.wallets.length || payMethods.live?.bnpl.length ? (
                     <span className="block text-xs text-neutral-500">
                       Also accepts {[...(payMethods.live?.wallets ?? []), ...(payMethods.live?.bnpl ?? [])].join(", ")}
@@ -155,7 +171,19 @@ export function PayClient({
             {howToPay ? <p className="text-xs text-neutral-500 whitespace-pre-wrap">Or pay another way: {howToPay}</p> : null}
           </div>
 
-          <div className="space-y-2">
+          {giftOpen ? (
+            <div>
+              <label className="label" htmlFor="invoice-gift">Gift card code</label>
+              <input id="invoice-gift" className="input uppercase" value={giftCode} onChange={(e) => setGiftCode(e.target.value.toUpperCase())} placeholder="GC-..." />
+              <p className="text-xs text-neutral-500 mt-1">The gift card is used first. Anything left over is paid by card or PayPal.</p>
+            </div>
+          ) : (
+            <button type="button" className="text-sm underline text-neutral-600 min-h-[44px]" onClick={() => setGiftOpen(true)}>
+              I have a gift card
+            </button>
+          )}
+
+          <div className={`space-y-2 ${tipsEnabled ? "" : "hidden"}`}>
             <label className="label">Add a tip (optional)</label>
             <div className="flex items-end gap-3 flex-wrap">
               <div className="flex gap-1.5">
@@ -195,7 +223,7 @@ export function PayClient({
               </button>
             ) : null}
           </div>
-          <p className="text-xs text-neutral-400">Payments are processed securely by the connected provider. Tap to Pay is available in person.</p>
+          <p className="text-xs text-neutral-400">You pay on a secure page and come straight back here.</p>
         </>
       ) : null}
     </div>

@@ -173,7 +173,7 @@ export default function TeamClient({
         </p>
       </div>
 
-      <div className="card p-5">
+      <div className="card p-5 overflow-x-auto">
         <h2 className="font-medium mb-3">Permissions</h2>
         <div className="overflow-x-auto"><table className="w-full text-sm">
           <thead>

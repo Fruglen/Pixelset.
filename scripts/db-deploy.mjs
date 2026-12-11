@@ -6,10 +6,13 @@
 // review. This replaces it with versioned migrations in prisma/migrations.
 //
 // First run against a database that was built by `db push` (it has tables but
-// no _prisma_migrations history): if the database already matches the 0_init
-// migration exactly, mark 0_init as applied without running it. If it does not
-// match, stop and print the difference instead of guessing, so nothing is
-// dropped or rewritten by accident.
+// no _prisma_migrations history): if the database exactly matches one of the
+// schemas that `db push` is known to have built (the snapshots in
+// prisma/baselines), mark 0_init as applied without running it, then apply the
+// newer migrations on top. Every migration after 0_init is written so it is
+// safe on either snapshot (the password reset table uses IF NOT EXISTS).
+// If the database matches neither snapshot, stop and print the difference
+// instead of guessing, so nothing is dropped or rewritten by accident.
 //
 // Every later run: `prisma migrate deploy`, which only applies new, reviewed
 // migration files and never resets data.
@@ -42,16 +45,28 @@ const hasTables = sql(
   `DO $$ BEGIN IF to_regclass('public."User"') IS NULL THEN RAISE EXCEPTION 'none'; END IF; END $$;`
 );
 
+// Schemas a `db push` database can have, oldest first.
+const BASELINES = ["prisma/baselines/0_init.prisma", "prisma/baselines/live_20261210.prisma"];
+
 if (hasTables && !hasHistory) {
-  console.log("db-deploy: existing database with no migration history. Checking it matches the schema...");
-  const check = run(["migrate", "diff", "--from-url", env.DATABASE_URL, "--to-schema-datamodel", "prisma/schema.prisma", "--exit-code"]);
-  if (check.status === 0) {
-    console.log("db-deploy: database matches. Marking 0_init as already applied (no data is changed).");
+  console.log("db-deploy: existing database with no migration history. Checking it matches a known schema...");
+  let matched = "";
+  let lastDiff = "";
+  for (const baseline of BASELINES) {
+    const check = run(["migrate", "diff", "--from-url", env.DATABASE_URL, "--to-schema-datamodel", baseline, "--exit-code"]);
+    if (check.status === 0) {
+      matched = baseline;
+      break;
+    }
+    lastDiff = `${check.stdout || ""}${check.stderr || ""}`;
+  }
+  if (matched) {
+    console.log(`db-deploy: database matches ${matched}. Marking 0_init as already applied (no data is changed).`);
     execFileSync("npx", [...prisma, "migrate", "resolve", "--applied", "0_init"], { env, stdio: "inherit" });
   } else {
-    console.error("db-deploy: the live database differs from prisma/schema.prisma. Refusing to change it automatically.");
-    console.error(check.stdout || "");
-    console.error(check.stderr || "");
+    console.error("db-deploy: the live database matches none of the known schemas. Refusing to change it automatically.");
+    console.error(`Difference from ${BASELINES[BASELINES.length - 1]}:`);
+    console.error(lastDiff);
     process.exit(1);
   }
 }

@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { ADD_ON_PRICES, PLAN_PRICE_CENTS } from "./pricing";
+import { ADD_ON_PRICES, FREE_CAMPAIGN_SENDS, PLAN_CAMPAIGN_SENDS, PLAN_PRICE_CENTS } from "./pricing";
 
 // Phase 5B: simulated plan state with enforced caps.
 //
@@ -101,6 +101,7 @@ export function billingIsDefault(b: BillingState): boolean {
     !b.addOns.editor &&
     b.addOns.extraVideoHours === 0 &&
     b.addOns.extraCampaignBlocks === 0 &&
+    (b.addOns.extraStorageBlocks ?? 0) === 0 &&
     b.volume === "" &&
     b.history.length === 0
   );
@@ -165,11 +166,11 @@ export const GALLERY_LIMITS: Record<
     bulkSharing: boolean;
   }
 > = {
-  free: { mobileApps: 3, videoHours: 0, maxDownloadPx: 3600, raw: false, video4k: false, campaignSendsPerMonth: 0, commissionPct: 15, removeBranding: false, customDomain: false, bulkSharing: false },
-  basic: { mobileApps: INF, videoHours: 0, maxDownloadPx: null, raw: false, video4k: false, campaignSendsPerMonth: 100, commissionPct: 0, removeBranding: true, customDomain: true, bulkSharing: false },
+  free: { mobileApps: 3, videoHours: 0, maxDownloadPx: 3600, raw: false, video4k: false, campaignSendsPerMonth: FREE_CAMPAIGN_SENDS, commissionPct: 15, removeBranding: false, customDomain: false, bulkSharing: false },
+  basic: { mobileApps: INF, videoHours: 0, maxDownloadPx: null, raw: false, video4k: false, campaignSendsPerMonth: 250, commissionPct: 0, removeBranding: true, customDomain: true, bulkSharing: false },
   plus: { mobileApps: INF, videoHours: 1, maxDownloadPx: null, raw: false, video4k: false, campaignSendsPerMonth: 500, commissionPct: 0, removeBranding: true, customDomain: true, bulkSharing: false },
-  pro: { mobileApps: INF, videoHours: 2, maxDownloadPx: null, raw: true, video4k: true, campaignSendsPerMonth: 1000, commissionPct: 0, removeBranding: true, customDomain: true, bulkSharing: true },
-  ultimate: { mobileApps: INF, videoHours: 5, maxDownloadPx: null, raw: true, video4k: true, campaignSendsPerMonth: 10000, commissionPct: 0, removeBranding: true, customDomain: true, bulkSharing: true },
+  pro: { mobileApps: INF, videoHours: 2, maxDownloadPx: null, raw: true, video4k: true, campaignSendsPerMonth: PLAN_CAMPAIGN_SENDS, commissionPct: 0, removeBranding: true, customDomain: true, bulkSharing: true },
+  ultimate: { mobileApps: INF, videoHours: 5, maxDownloadPx: null, raw: true, video4k: true, campaignSendsPerMonth: PLAN_CAMPAIGN_SENDS, commissionPct: 0, removeBranding: true, customDomain: true, bulkSharing: true },
 };
 
 export const WEBSITE_LIMITS: Record<
@@ -287,7 +288,8 @@ export function addOnsMonthlyCents(b: BillingState): number {
   return (
     (b.addOns.editor ? ADD_ON_PRICES.editor : 0) +
     b.addOns.extraVideoHours * ADD_ON_PRICES.videoHour +
-    b.addOns.extraCampaignBlocks * ADD_ON_PRICES.campaignBlock
+    b.addOns.extraCampaignBlocks * ADD_ON_PRICES.campaignBlock +
+    (b.addOns.extraStorageBlocks ?? 0) * ADD_ON_PRICES.storageBlock
   );
 }
 

@@ -34,7 +34,7 @@ export function GalleryToolbar({
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
           </svg>
-          <input className="input !pl-9 !w-56 !py-2" value={search} placeholder={searchPlaceholder} onChange={(e) => onSearch(e.target.value)} />
+          <input className="input !pl-9 !w-44 sm:!w-56 !py-2" value={search} placeholder={searchPlaceholder} onChange={(e) => onSearch(e.target.value)} />
         </div>
         <label className="flex items-center gap-2 text-sm text-neutral-500">
           Sort by

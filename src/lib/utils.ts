@@ -151,3 +151,17 @@ export function formatTimecode(sec: number): string {
   const s = t % 60;
   return h ? `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}` : `${m}:${String(s).padStart(2, "0")}`;
 }
+
+/**
+ * Mobile fix 2026-12-10: owner-dashboard thumbnail URL. Stored photos load a
+ * sized preview rendition instead of the full original (originals are often
+ * 10-50 MB and made grids crawl, worst on phones). External references,
+ * GIFs (animation preserved) and video files keep their stored URL.
+ */
+export function ownerThumb(p: { id: string; url: string }, w = 640): string {
+  const u = p.url || "";
+  const stored = u.startsWith("/media/") || u.startsWith("/uploads/");
+  if (!stored) return u;
+  if (/\.(gif|mp4|mov|m4v|avi)(\?|$)/i.test(u)) return u;
+  return `/api/preview/${p.id}?w=${w}`;
+}

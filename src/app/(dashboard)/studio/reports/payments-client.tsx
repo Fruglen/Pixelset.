@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PaymentSummaryPanel } from "./money-panels";
+import { PayQr } from "@/components/pay-qr";
 
 interface Row {
   id: string;
@@ -56,6 +57,7 @@ export function PaymentsClient({
   const [nl, setNl] = useState({ title: "", description: "", amount: "" });
   const [error, setError] = useState("");
   const [linkQuery, setLinkQuery] = useState("");
+  const [qrLink, setQrLink] = useState<{ token: string; title: string } | null>(null);
   const [showNewLink, setShowNewLink] = useState(false);
   const visibleLinks = links.filter((l) => !linkQuery.trim() || `${l.title} ${l.description}`.toLowerCase().includes(linkQuery.trim().toLowerCase()));
 
@@ -134,10 +136,16 @@ export function PaymentsClient({
                   {l.title} <span className="text-neutral-500 font-normal">· {l.amountCents ? money(l.amountCents) : "Client enters amount"}</span>
                 </p>
                 <p className="text-xs text-neutral-500">
+                  <span className={`inline-block rounded-full px-2 py-0.5 mr-1 ${l.payments > 0 ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-600"}`}>
+                    {!l.active ? "Off" : l.payments > 0 ? "Paid" : "Not paid yet"}
+                  </span>
                   {l.payments} payment{l.payments === 1 ? "" : "s"} · {money(l.collectedCents)} collected
                 </p>
               </div>
               <div className="flex items-center gap-3 text-xs">
+                <button className="underline" onClick={() => setQrLink({ token: l.token, title: l.title })}>
+                  Show QR code
+                </button>
                 <button className="underline" onClick={() => navigator.clipboard.writeText(`${window.location.origin}/pay/link/${l.token}`)}>
                   Copy link
                 </button>
@@ -153,6 +161,17 @@ export function PaymentsClient({
               </div>
             </div>
           ))}
+          {qrLink ? (
+            <PayQr
+              path={`/pay/link/${qrLink.token}`}
+              title={qrLink.title}
+              note="This list shows the payment as soon as it goes through."
+              onClose={() => {
+                setQrLink(null);
+                router.refresh();
+              }}
+            />
+          ) : null}
         </div>
   );
 

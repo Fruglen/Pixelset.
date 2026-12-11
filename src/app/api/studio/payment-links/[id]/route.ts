@@ -17,6 +17,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const body = await req.json();
   const data: Record<string, unknown> = {};
   if (typeof body.active === "boolean") data.active = body.active;
+  if (typeof body.allowTips === "boolean") data.allowTips = body.allowTips;
   if (typeof body.title === "string" && body.title.trim()) data.title = body.title.trim();
   if (body.amountCents !== undefined) data.amountCents = Math.max(0, Math.round(Number(body.amountCents) || 0));
   await db.paymentLink.update({ where: { id: link.id }, data });

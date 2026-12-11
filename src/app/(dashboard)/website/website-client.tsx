@@ -379,7 +379,7 @@ export function PagesList({ pages, siteSlug, landings }: { pages: PageRow[]; sit
 
   return (
     <div>
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <p className="text-sm text-neutral-500">
           Your site&apos;s pages. Hidden pages stay reachable by link but leave the navigation.
         </p>

@@ -53,6 +53,7 @@ interface PayMethods {
   paypal: boolean;
   manual: boolean;
   manualInstructions: string;
+  online?: boolean; // card, wallets or PayPal can be taken right now
 }
 
 type Step = "time" | "details" | "contract" | "payment" | "done";
@@ -745,15 +746,32 @@ export function BookingFlow({
               </p>
             ) : null}
           </div>
-          <p className="text-sm text-neutral-600">
-            Online payment is not enabled yet, and you have not been charged. Your photographer will arrange payment with you.
-          </p>
-          {payMethods.manualInstructions ? (
-            <p className="text-xs text-neutral-500 whitespace-pre-line">{payMethods.manualInstructions}</p>
-          ) : null}
-          <button className="btn-primary w-full" onClick={continueWithoutPayment}>
-            Continue
-          </button>
+          {payMethods.online ? (
+            <>
+              <p className="text-sm text-neutral-600">
+                Pay securely by card, Apple Pay, Google Pay or PayPal. You can add a tip or use a gift card on the next page.
+              </p>
+              <a className="btn-primary w-full inline-flex items-center justify-center min-h-[48px]" href={`/pay/booking/${bookingId}`}>
+                Continue to payment
+              </a>
+              <button className="text-sm underline text-neutral-500 w-full min-h-[44px]" onClick={continueWithoutPayment}>
+                Pay later
+              </button>
+            </>
+          ) : (
+            <>
+              <div role="status" data-payments-status="none" className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                <p className="font-medium">Payments not connected yet</p>
+                <p className="mt-1">You can&apos;t pay online here right now, and you have not been charged. Your photographer will arrange payment with you.</p>
+              </div>
+              {payMethods.manualInstructions ? (
+                <p className="text-xs text-neutral-500 whitespace-pre-line">{payMethods.manualInstructions}</p>
+              ) : null}
+              <button className="btn-primary w-full" onClick={continueWithoutPayment}>
+                Continue
+              </button>
+            </>
+          )}
         </div>
       ) : null}
 
@@ -813,7 +831,10 @@ export function BookingFlow({
               {retainerCents > 0 ? (
                 <div className="flex justify-between">
                   <span className="text-neutral-500">Payment</span>
-                  <span className="text-amber-600">{money(retainerCents)} due, not yet paid</span>
+                  <span className="text-amber-600">
+                    {money(retainerCents)} due, not yet paid
+                    {payMethods.online && bookingId ? <a className="underline ml-2" href={`/pay/booking/${bookingId}`}>Pay now</a> : null}
+                  </span>
                 </div>
               ) : null}
             </div>

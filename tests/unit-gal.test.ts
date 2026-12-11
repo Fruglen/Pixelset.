@@ -234,3 +234,37 @@ test("preview sharpening: off keeps the old cache file, on gets its own", () => 
   assert.equal(renditionFile("p1", 1024, 85, "standard"), renditionFile("p1", 1024, 85));
   assert.notEqual(renditionFile("p1", 1024, 85, "light"), renditionFile("p1", 1024, 85));
 });
+
+test("mobile app: photo pick is capped at 200 and keeps the picked order", async () => {
+  const { appPhotoSelection, APP_PHOTO_CAP, cleanAppLink, socialLink } = await import("../src/lib/mobile-app");
+  const all = Array.from({ length: 260 }, (_, i) => ({ id: `p${i}` }));
+  assert.equal(appPhotoSelection(all, "").length, APP_PHOTO_CAP);
+  assert.deepEqual(appPhotoSelection(all, "p5,p2,gone,p5").map((p) => p.id), ["p5", "p2"]);
+  assert.equal(appPhotoSelection(all, all.map((p) => p.id).join(",")).length, APP_PHOTO_CAP);
+  assert.equal(cleanAppLink("yourstudio.com/book"), "https://yourstudio.com/book");
+  assert.equal(cleanAppLink("javascript:alert(1)"), "");
+  assert.equal(cleanAppLink("data:text/html,hi"), "");
+  assert.equal(socialLink("instagram", "@studio.name"), "https://www.instagram.com/studio.name");
+  assert.equal(socialLink("tiktok", "studio"), "https://www.tiktok.com/@studio");
+  assert.equal(socialLink("facebook", "bad name!"), "");
+});
+
+test("api v1: names, rename sync and page size are cleaned", async () => {
+  const { cleanName, renameKeepingExtension, pageLimit, ownerPhoto } = await import("../src/lib/api-v1");
+  assert.equal(cleanName("  Smith \n  Wedding  "), "Smith Wedding");
+  assert.equal(cleanName(42), "");
+  assert.equal(renameKeepingExtension("IMG_0001.jpg", "smith-0042"), "smith-0042.jpg");
+  assert.equal(renameKeepingExtension("IMG_0001.jpg", "smith-0042.tif"), "smith-0042.jpg");
+  assert.equal(renameKeepingExtension("IMG_0001.jpg", "../../etc/passwd"), ".._.._etc_passwd.jpg".replace(/^\.+/, ""));
+  assert.equal(renameKeepingExtension("IMG_0001.jpg", "   "), "");
+  assert.equal(pageLimit(null), 200);
+  assert.equal(pageLimit("9999"), 500);
+  assert.equal(pageLimit("-3"), 200);
+  const row = ownerPhoto({
+    id: "p1", setId: "s1", filename: "a.jpg", mediaType: "IMAGE", width: 10, height: 5, fileSize: 2048, storageKb: 2, order: 0,
+    isPrivate: false, starred: false, capturedAt: null, createdAt: new Date("2026-12-11T00:00:00Z"), replacedAt: null,
+  });
+  assert.equal(row.bytes, 2048);
+  assert.equal(row.previewUrl, "/api/preview/p1?w=1024");
+  assert.ok(!("url" in row), "the storage address is never returned");
+});

@@ -47,6 +47,7 @@ export default async function InvoiceEditPage({ params }: { params: { id: string
         quoteNumber: invoice.quote?.number ?? "",
         template: invoice.template,
         featuredPhotoUrl: invoice.featuredPhotoUrl,
+        paymentMethods: invoice.paymentMethods.split(",").map((m) => m.trim()).filter(Boolean),
         reminderSchedule: parseSchedule(invoice.reminderSchedule),
         remindersSent: parseSchedule(invoice.remindersSent),
         installments: invoice.installments.map((i) => ({

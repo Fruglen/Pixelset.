@@ -160,9 +160,19 @@ export type GalleryData = {
 function sizeLabel(t: ReturnType<typeof galleryT>["t"], s: string): string {
   if (s === "original") return t("sizeOriginal");
   if (s === "high3600") return t("sizeHigh", { px: 3600 });
+  // Download fix 2026-12-10: distinct tier names — 2048 is Medium, smaller
+  // web sizes keep the Web label.
+  if (s === "web2048") return t("sizeMedium", { px: 2048 });
   const m = s.match(/^web(\d+)$/);
   return m ? t("sizeWeb", { px: m[1] }) : s;
 }
+
+// Download fix 2026-12-10: output formats for resized image downloads.
+const DOWNLOAD_FORMATS: { id: "jpg" | "png" | "webp"; label: string }[] = [
+  { id: "jpg", label: "JPEG" },
+  { id: "png", label: "PNG" },
+  { id: "webp", label: "WebP" },
+];
 
 /** GLE-143: translated film-type label for a video, "" when it has none. */
 function filmLabel(t: ReturnType<typeof galleryT>["t"], p: GalleryPhoto): string {
@@ -210,6 +220,8 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   const [dlVariant, setDlVariant] = useState<"original" | "mobile">("original");
   const [pin, setPin] = useState("");
   const [dlSize, setDlSize] = useState(data.downloadSizes[0] ?? "original");
+  // Download fix 2026-12-10: format choice for resized image downloads.
+  const [dlFmt, setDlFmt] = useState<"jpg" | "png" | "webp">("jpg");
   const [dlError, setDlError] = useState("");
   const [dlBusy, setDlBusy] = useState(false);
   const [exclusiveOpen, setExclusiveOpen] = useState(false);
@@ -265,6 +277,14 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     }
   }, [data.id]);
   const iconsOnly = data.navStyle === "icons";
+  // Mobile fix 2026-12-10: the lightbox asks for a rendition sized to this
+  // screen (width × devicePixelRatio, snapped up by the preview route)
+  // instead of always 3200px — phones were downloading desktop-sized files.
+  const [lbWidth, setLbWidth] = useState(2048);
+  useEffect(() => {
+    const px = Math.ceil(window.innerWidth * Math.min(3, window.devicePixelRatio || 1));
+    setLbWidth(Math.max(1024, Math.min(3200, px)));
+  }, []);
   // GLE-145: the host the TV should type, read in the browser so SSR never guesses it.
   const [tvHost, setTvHost] = useState("");
   useEffect(() => setTvHost(window.location.host), []);
@@ -275,7 +295,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     } catch {}
   }
   useEffect(() => setDevice(detectDevice()), []);
-  const storeApi = useGalleryStore(data.slug, data.store, data.language);
+  const storeApi = useGalleryStore(data.slug, data.store, data.language, data.campaignOptIn ? t("optIn", { brand: data.brand }) : "");
 
   const viewerEmail = data.viewerEmail;
 
@@ -547,6 +567,9 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     const params = new URLSearchParams();
     params.set("slug", data.slug);
     params.set("size", dlSize);
+    // Format applies to single-photo downloads only; ZIPs stay JPEG so a
+    // Download All never asks the server to PNG-encode hundreds of files.
+    if (download?.photoId && dlSize !== "original" && dlFmt !== "jpg") params.set("fmt", dlFmt);
     if (data.pinEnabled && pinNeeded) params.set("pin", pin);
     if (data.isQuickShare) params.set("qs", data.quickShareToken);
     if (download?.photoId) params.set("photo", download.photoId);
@@ -634,6 +657,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     setPrepared(null);
     setDownload(null);
     setDlVariant("original");
+    setDlFmt("jpg");
     setDlError("");
     setDlNeedsEmail(false);
     setDlParts(null);
@@ -768,6 +792,21 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     else exitPlayAll(true);
   }
 
+  // Mobile fix 2026-12-10: preload the neighbouring renditions so Previous /
+  // Next (and a swipe) shows instantly instead of waiting on the network.
+  useEffect(() => {
+    if (lightboxIdx === null) return;
+    for (const j of [lightboxIdx + 1, lightboxIdx - 1]) {
+      const p = lbItems[j];
+      if (!p || p.mediaType === "VIDEO") continue;
+      const src = displaySrc(p, lbWidth);
+      if (src) {
+        const img = new window.Image();
+        img.src = src;
+      }
+    }
+  }, [lightboxIdx, lbItems, lbWidth]);
+
   // Keyboard navigation in lightbox
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -800,7 +839,27 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   // photo's original aspect ratio (portrait stays portrait, landscape stays landscape).
   // GLE-229 (E3): metrics — full-width grid, 5 columns on wide
   // screens, ~4px gutters at Regular spacing.
-  const colClass = data.thumbSize === "large" ? "columns-2 md:columns-3 xl:columns-4" : "columns-2 md:columns-4 xl:columns-5";
+  // G116: tablets get their own steps. Portrait tablets show 3 columns (2 for
+  // large thumbnails), landscape tablets 4 (3), and only wide screens go denser.
+  const colClass = data.thumbSize === "large" ? "columns-2 lg:columns-3 xl:columns-4" : "columns-2 md:columns-3 lg:columns-4 xl:columns-5";
+  // G116: swipe left or right in the photo viewer on touch screens.
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const onSwipeStart = (e: React.TouchEvent) => {
+    const tch = e.touches.length === 1 ? e.touches[0] : null;
+    swipeStart.current = tch ? { x: tch.clientX, y: tch.clientY } : null;
+  };
+  const onSwipeEnd = (e: React.TouchEvent) => {
+    const from = swipeStart.current;
+    swipeStart.current = null;
+    const tch = e.changedTouches[0];
+    if (!from || !tch) return;
+    const dx = tch.clientX - from.x;
+    const dy = tch.clientY - from.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    // films keep their own touch controls (seek bar)
+    if ((e.target as HTMLElement).closest("video, iframe, input, [role=slider]")) return;
+    setLightboxIdx((i) => (i === null ? null : dx < 0 ? Math.min(lbItems.length - 1, i + 1) : Math.max(0, i - 1)));
+  };
   const embedUrl = data.coverVideoUrl ? videoEmbedUrl(data.coverVideoUrl) : "";
   const current = lightboxIdx !== null ? lbItems[lightboxIdx] ?? null : null;
   const currentFilm = current ? filmLabel(t, current) : "";
@@ -873,7 +932,9 @@ export default function GalleryView({ data }: { data: GalleryData }) {
           PRINT STORE menu, cart with count badge, heart, download, share,
           play. Icons only. Set tabs move to a slim row under the header. */}
       <div className="sticky top-0 z-30 border-b bg-white" style={{ borderColor: "var(--g-muted)" }}>
-        <div className="px-4 md:px-8 flex items-center gap-5 h-16">
+        {/* Mobile fix 2026-12-10: tighter icon gaps on phones so the gallery
+            title keeps readable width next to the header actions. */}
+        <div className="px-4 md:px-8 flex items-center gap-3 md:gap-5 h-16">
           <div className="min-w-0">
             <p className="font-bold uppercase tracking-wide text-[15px] leading-tight truncate text-neutral-900">{data.name}</p>
             <p className="text-[11px] uppercase tracking-widest text-neutral-500 leading-tight truncate">{data.brand}</p>
@@ -1128,7 +1189,10 @@ export default function GalleryView({ data }: { data: GalleryData }) {
           owner tools as a compact row beside the back arrow. */}
       {current && (
         <div className="fixed inset-0 z-50 bg-white flex flex-col text-neutral-900" data-testid="lightbox">
-          <div className="flex items-center gap-1.5 px-3 h-14 shrink-0">
+          {/* Mobile fix 2026-12-10: the chrome row wraps on narrow screens
+              (owner tools plus the client icons do not fit one 390px row;
+              the fixed h-14 clipped them). Desktop still renders one row. */}
+          <div className="flex flex-wrap items-center gap-1.5 px-3 min-h-14 py-1 shrink-0">
             <button onClick={closeLightbox} className="p-2 text-neutral-700 hover:text-black" data-testid="lightbox-close" title={t("close")}>
               <ArrowLeftIcon className="h-5 w-5" />
             </button>
@@ -1238,7 +1302,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
             )}
           </div>
 
-          <div className="flex-1 relative flex items-center justify-center min-h-0 px-12 pb-2">
+          <div className="flex-1 relative flex items-center justify-center min-h-0 px-2 sm:px-12 pb-2" onTouchStart={onSwipeStart} onTouchEnd={onSwipeEnd}>
             {current.mediaType === "VIDEO" && !current.url ? (
               current.posterUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -1291,7 +1355,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
               </div>
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={displaySrc(current, 3200)} alt={current.filename} className="max-h-full max-w-full object-contain" />
+              <img src={displaySrc(current, lbWidth)} alt={current.filename} decoding="async" className="max-h-full max-w-full object-contain" />
             )}
             {data.watermark && current.mediaType === "VIDEO" && (
               <div className="watermark-overlay">
@@ -1300,7 +1364,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
             )}
             {lightboxIdx !== null && lightboxIdx > 0 && (
               <button
-                className="absolute left-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 text-4xl font-light px-2"
+                className="absolute left-0 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 text-4xl font-light min-h-[44px] min-w-[44px] px-2"
                 onClick={() => setLightboxIdx(lightboxIdx - 1)}
                 data-testid="lightbox-prev"
               >
@@ -1309,7 +1373,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
             )}
             {lightboxIdx !== null && lightboxIdx < lbItems.length - 1 && (
               <button
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 text-4xl font-light px-2"
+                className="absolute right-0 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-900 text-4xl font-light min-h-[44px] min-w-[44px] px-2"
                 onClick={() => setLightboxIdx(lightboxIdx + 1)}
                 data-testid="lightbox-next"
               >
@@ -1667,15 +1731,32 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                     return <p className="text-xs text-neutral-500">Size: {sizeLabel(t, data.singleSize)}</p>;
                   }
                   return (
-                    <div>
-                      <label className="label">{t("size")}</label>
-                      <select className="input" value={dlSize} onChange={(e) => setDlSize(e.target.value)}>
-                        {data.downloadSizes.map((s) => (
-                          <option key={s} value={s}>
-                            {sizeLabel(t, s)}
-                          </option>
-                        ))}
-                      </select>
+                    <div className="space-y-3">
+                      <div>
+                        <label className="label">{t("size")}</label>
+                        <select className="input" value={dlSize} onChange={(e) => setDlSize(e.target.value)}>
+                          {data.downloadSizes.map((s) => (
+                            <option key={s} value={s}>
+                              {sizeLabel(t, s)}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      {/* Download fix 2026-12-10: format choice for resized
+                          single-photo downloads; Original always keeps the
+                          untouched file and ZIPs stay JPEG. */}
+                      {dlSize !== "original" && !download.all && (
+                        <div data-testid="download-format">
+                          <label className="label">{t("formatLabel")}</label>
+                          <select className="input" value={dlFmt} onChange={(e) => setDlFmt(e.target.value as "jpg" | "png" | "webp")}>
+                            {DOWNLOAD_FORMATS.map((f) => (
+                              <option key={f.id} value={f.id}>
+                                {f.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
                     </div>
                   );
                 })()}
@@ -2222,6 +2303,11 @@ function GridItem({
     photo.width && photo.height && photo.width > 0 && photo.height > 0 ? photo.width / photo.height : null;
   const ratioStyle = ratio ? { aspectRatio: ratio } : undefined;
   const fillClass = ratio ? "h-full object-cover" : "";
+  // Width-parameterised rendition URLs (identical URLs mean the source cannot
+  // be resized, e.g. a Quick Share direct URL — then srcset is pointless).
+  const src640 = displaySrc(photo, 640);
+  const src1024 = displaySrc(photo, 1024);
+  const hasSrcSet = !!src640 && src640 !== src1024;
   return (
     <div
       className={`relative group cursor-pointer overflow-hidden break-inside-avoid ${
@@ -2283,11 +2369,23 @@ function GridItem({
         </div>
       ) : (
         <>
+          {/* Mobile fix 2026-12-10: srcset lets the browser pick the rendition
+              for its own column width and pixel density; decoding=async keeps
+              scrolling smooth while tiles decode. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={displaySrc(photo, data.thumbSize === "large" ? 1024 : 640)}
+            srcSet={hasSrcSet ? `${src640} 640w, ${src1024} 1024w, ${displaySrc(photo, 2048)} 2048w` : undefined}
+            sizes={
+              hasSrcSet
+                ? data.thumbSize === "large"
+                  ? "(max-width: 768px) 50vw, (max-width: 1280px) 34vw, 25vw"
+                  : "(max-width: 768px) 50vw, (max-width: 1280px) 25vw, 20vw"
+                : undefined
+            }
             alt={photo.filename}
             loading="lazy"
+            decoding="async"
             className={`w-full block ${ratio ? "object-cover" : ""}`}
             style={ratioStyle}
           />
@@ -2310,7 +2408,7 @@ function GridItem({
           photo.mediaType === "VIDEO"
             ? "top-0 bg-gradient-to-b" // keep the native video controls at the bottom usable
             : "bottom-0 bg-gradient-to-t"
-        } from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex justify-center gap-5 p-3 text-white text-lg`}
+        } from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex justify-center gap-5 p-3 text-white text-lg gal-thumb-actions`}
       >
         {onBuy && (
           <button

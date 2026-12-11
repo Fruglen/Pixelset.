@@ -362,6 +362,16 @@ export default async function GalleryPage({
   // Powered by footer on paid Client Gallery plans.
   const ownerPlan = await planFor(collection.userId);
 
+  // Download fix 2026-12-10: on plans that cap downloads (Original is served
+  // at 3600px), offering both Original and High Resolution gives the client
+  // the same file twice under two names — collapse them to High Resolution.
+  const capPx = GALLERY_LIMITS[ownerPlan.gallery].maxDownloadPx;
+  let clientSizes = (groupSizes ?? offeredSizes).slice();
+  if (capPx && clientSizes.includes("original")) {
+    clientSizes = clientSizes.filter((s) => s !== "original");
+    if (!clientSizes.includes("high3600")) clientSizes.unshift("high3600");
+  }
+
   // Final pass: store coupon banners (Coupon.showBanner) for the top of the gallery.
   const banners = quickPhotoIds
     ? []
@@ -460,7 +470,7 @@ export default async function GalleryPage({
     videoDownloadEnabled: collection.videoDownloadEnabled,
     pinEnabled: collection.pinEnabled,
     freeDownloadCap: collection.freeDownloadCap,
-    downloadSizes: groupSizes ?? offeredSizes,
+    downloadSizes: clientSizes,
     accessGroup: group ? { name: group.name, canDownload: group.canDownload } : null,
     hasAccessGroups: collection.accessGroups.length > 0,
     allowSingle: collection.allowSingle,

@@ -18,12 +18,14 @@ export function CollectionTabs({ id }: { id: string }) {
     { href: `${base}/activities`, label: "Activities", active: pathname === `${base}/activities` },
   ];
   return (
-    <nav className="flex gap-6 border-b border-neutral-200 mt-4">
+    // Mobile fix 2026-12-10: the tab row scrolls sideways instead of
+    // squeezing or wrapping on narrow screens.
+    <nav className="flex gap-6 border-b border-neutral-200 mt-4 overflow-x-auto">
       {tabs.map((t) => (
         <Link
           key={t.label}
           href={t.href}
-          className={`pb-2 text-sm ${t.active ? "tab-active" : "tab-inactive"}`}
+          className={`pb-2 text-sm whitespace-nowrap shrink-0 ${t.active ? "tab-active" : "tab-inactive"}`}
         >
           {t.label}
         </Link>
