@@ -66,7 +66,7 @@ async function checkExternal(url: string): Promise<{ ok: boolean; status: string
 export async function checkWebsiteLinks(websiteId: string, origin = ""): Promise<{ checked: number; broken: number; results: LinkResult[] }> {
   const site = await db.website.findUnique({
     where: { id: websiteId },
-    include: { pages: true, posts: true, redirects: true },
+    include: { pages: { where: { deletedAt: null } }, posts: true, redirects: true },
   });
   if (!site) return { checked: 0, broken: 0, results: [] };
   const pageSlugs = new Set(site.pages.map((p) => p.slug.replace(/^\/+|\/+$/g, "").toLowerCase()));

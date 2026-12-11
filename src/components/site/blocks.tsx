@@ -13,7 +13,9 @@ import { FreeformBlock } from "./freeform";
 import { loadSiteBooking } from "@/lib/site-booking";
 import { fetchInstagramFeed, instagramTokenFor } from "@/lib/instagram";
 import { sanitizeEmbed } from "@/lib/embed";
-import { parseDeviceLayouts } from "@/lib/blocks";
+import { parseDeviceLayouts, parseBlocks, collectImages } from "@/lib/blocks";
+import { childHref } from "@/lib/site-options";
+import { parseFormFields, safeRedirect } from "@/lib/contact-fields";
 import { paletteVars } from "@/lib/site-data";
 import { sitePaletteById } from "@/lib/website";
 
@@ -23,6 +25,10 @@ export interface SiteCtx {
   siteSlug: string;
   basePath: string;
   instagramToken?: string;
+  /** Website batch 2 (W18): the site's pages and the page being shown, so
+   *  the sub-page cards block can list a page's children. */
+  pages?: { id: string; title: string; slug: string; parentId?: string; blocks: string; type?: string }[];
+  pageId?: string;
 }
 
 // --- prop coercion helpers --------------------------------------------------
@@ -484,14 +490,32 @@ export async function RenderBlock({ block, ctx }: { block: Block; ctx: SiteCtx }
         </Section>
       );
 
-    case "faq":
+    case "faq": {
+      // W12: accordion (default), two open columns, or a plain list.
+      const layout = s(p.layout, "accordion");
+      const qa = items(p.items);
+      if (layout === "columns" || layout === "list") {
+        return (
+          <Section width={layout === "columns" ? "wide" : "narrow"}>
+            {s(p.heading) ? <h3 className="site-display text-2xl mb-8 text-center">{rt(s(p.heading))}</h3> : null}
+            <dl data-faq-layout={layout} className={layout === "columns" ? "grid gap-x-12 gap-y-8 md:grid-cols-2" : "space-y-7"}>
+              {qa.map((it, i) => (
+                <div key={i}>
+                  <dt className="font-medium">{rt(s(it.q))}</dt>
+                  <dd className="mt-2"><Paragraphs text={s(it.a)} className="site-subtle text-sm" /></dd>
+                </div>
+              ))}
+            </dl>
+          </Section>
+        );
+      }
       return (
         <Section width="narrow">
           {s(p.heading) ? <h3 className="site-display text-2xl mb-6 text-center">{rt(s(p.heading))}</h3> : null}
-          <div className="divide-y" style={{ borderColor: "color-mix(in srgb, var(--s-text) 12%, transparent)" }}>
-            {items(p.items).map((it, i) => (
+          <div data-faq-layout="accordion" className="divide-y" style={{ borderColor: "color-mix(in srgb, var(--s-text) 12%, transparent)" }}>
+            {qa.map((it, i) => (
               <details key={i} className="py-4 group">
-                <summary className="cursor-pointer list-none flex justify-between items-center gap-4">
+                <summary className="cursor-pointer list-none flex justify-between items-center gap-4 min-h-[44px]">
                   <span className="font-medium">{rt(s(it.q))}</span>
                   <span className="site-accent group-open:rotate-45 transition-transform">+</span>
                 </summary>
@@ -501,6 +525,7 @@ export async function RenderBlock({ block, ctx }: { block: Block; ctx: SiteCtx }
           </div>
         </Section>
       );
+    }
 
     case "logos":
       return (
@@ -527,11 +552,47 @@ export async function RenderBlock({ block, ctx }: { block: Block; ctx: SiteCtx }
         </section>
       );
 
-    case "testimonials":
+    case "testimonials": {
+      // W12: grid of cards (default), a swipeable carousel, or large stacked quotes.
+      const layout = s(p.layout, "grid");
+      const list = items(p.items);
+      if (layout === "carousel") {
+        return (
+          <Section>
+            <div data-testimonial-layout="carousel" className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-4 -mx-2 px-2" style={{ scrollbarWidth: "thin" }}>
+              {list.map((it, i) => (
+                <blockquote key={i} className="site-muted-bg p-8 snap-start shrink-0 w-[85%] md:w-[46%]">
+                  <p className="site-display text-lg leading-relaxed">&ldquo;{rt(s(it.quote))}&rdquo;</p>
+                  <footer className="mt-4 text-xs tracking-[0.15em] uppercase site-subtle">
+                    {rt(s(it.name))}{s(it.detail) ? ` · ${rt(s(it.detail))}` : ""}
+                  </footer>
+                </blockquote>
+              ))}
+            </div>
+            {list.length > 1 ? <p className="text-xs site-subtle text-center mt-2">Swipe for more</p> : null}
+          </Section>
+        );
+      }
+      if (layout === "stacked") {
+        return (
+          <Section width="regular">
+            <div data-testimonial-layout="stacked" className="space-y-14 text-center">
+              {list.map((it, i) => (
+                <blockquote key={i}>
+                  <p className="site-display text-2xl md:text-3xl leading-snug">&ldquo;{rt(s(it.quote))}&rdquo;</p>
+                  <footer className="mt-4 text-xs tracking-[0.2em] uppercase site-subtle">
+                    {rt(s(it.name))}{s(it.detail) ? ` · ${rt(s(it.detail))}` : ""}
+                  </footer>
+                </blockquote>
+              ))}
+            </div>
+          </Section>
+        );
+      }
       return (
         <Section>
-          <div className={`grid gap-8 ${COLS[s(p.cols, "2")] ?? COLS["2"]}`}>
-            {items(p.items).map((it, i) => (
+          <div data-testimonial-layout="grid" className={`grid gap-8 ${COLS[s(p.cols, "2")] ?? COLS["2"]}`}>
+            {list.map((it, i) => (
               <blockquote key={i} className="site-muted-bg p-8">
                 <p className="site-display text-lg leading-relaxed">&ldquo;{rt(s(it.quote))}&rdquo;</p>
                 <footer className="mt-4 text-xs tracking-[0.15em] uppercase site-subtle">
@@ -542,6 +603,46 @@ export async function RenderBlock({ block, ctx }: { block: Block; ctx: SiteCtx }
           </div>
         </Section>
       );
+    }
+
+    case "subpageCards": {
+      // W18: cards for this page's sub-pages (portfolio categories).
+      const all = ctx.pages ?? [];
+      const me = all.find((pg) => pg.id === ctx.pageId);
+      const kids = me ? all.filter((pg) => pg.parentId === me.id) : [];
+      if (!me || kids.length === 0) return null;
+      const style = s(p.style, "cover");
+      return (
+        <Section>
+          {s(p.heading) ? <h3 className="site-display text-2xl mb-6 text-center">{rt(s(p.heading))}</h3> : null}
+          {style === "list" ? (
+            <ul data-subpage-cards="list" className="divide-y max-w-xl mx-auto" style={{ borderColor: "color-mix(in srgb, var(--s-text) 12%, transparent)" }}>
+              {kids.map((k) => (
+                <li key={k.id}>
+                  <Link href={siteHref(ctx.basePath, "/" + childHref(me.slug, k.slug))} className="flex items-center justify-between py-4 min-h-[48px] site-display text-lg">
+                    {k.title}<span className="site-accent">&rarr;</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div data-subpage-cards="cover" className={`grid gap-5 grid-cols-1 sm:grid-cols-2 ${COLS[s(p.cols, "3")] ?? COLS["3"]}`}>
+              {kids.map((k) => {
+                const cover = collectImages(parseBlocks(k.blocks))[0];
+                return (
+                  <Link key={k.id} href={siteHref(ctx.basePath, "/" + childHref(me.slug, k.slug))} className="group block">
+                    <div className="aspect-[4/5] overflow-hidden site-muted-bg">
+                      {cover ? <img src={cover.url} alt={cover.alt || k.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" /> : null}
+                    </div>
+                    <p className="site-display text-lg mt-3">{k.title}</p>
+                  </Link>
+                );
+              })}
+            </div>
+          )}
+        </Section>
+      );
+    }
 
     case "testimonialSingle":
       return (
@@ -623,14 +724,28 @@ export async function RenderBlock({ block, ctx }: { block: Block; ctx: SiteCtx }
     }
 
     case "freeform":
-      return <FreeformBlock props={p} basePath={ctx.basePath} />;
+      return <FreeformBlock props={p} basePath={ctx.basePath} siteSlug={ctx.siteSlug} />;
 
     case "contactForm":
       return (
         <Section width="regular">
           {s(p.heading) ? <h2 className="site-display text-3xl text-center mb-3">{rt(s(p.heading))}</h2> : null}
           {s(p.intro) ? <p className="site-subtle text-center mb-8 max-w-xl mx-auto">{rt(s(p.intro))}</p> : null}
-          <ContactForm siteSlug={ctx.siteSlug} askPhone={flag(p.phone, false)} askSubject={flag(p.subject, true)} buttonLabel={s(p.buttonLabel, "Send message")} success={s(p.success, "Thank you, message received.")} />
+          <ContactForm
+            siteSlug={ctx.siteSlug}
+            askPhone={flag(p.phone, false)}
+            askSubject={flag(p.subject, true)}
+            buttonLabel={s(p.buttonLabel, "Send message")}
+            success={s(p.success, "Thank you, message received.")}
+            blockId={block.id}
+            fields={parseFormFields(p.fields)}
+            redirectHref={(() => {
+              const r = safeRedirect(p.redirectUrl);
+              return r.startsWith("/") ? siteHref(ctx.basePath, r) : r;
+            })()}
+            optIn={flag(p.optIn, false)}
+            optInLabel={s(p.optInLabel)}
+          />
         </Section>
       );
 

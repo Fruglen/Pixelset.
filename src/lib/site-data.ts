@@ -5,6 +5,8 @@ import { cookies, headers } from "next/headers";
 import { liveView, type SnapshotPage } from "./site-publish";
 import { sitePaletteById, siteFontById, spacingById, buttonShapeById, arrowById } from "./website";
 import { resolveSiteFonts } from "./fonts";
+import { planFor } from "./plans";
+import { canRemoveBadge } from "./site-options";
 
 export const DRAFT_COOKIE = "pxs_site_draft";
 export const HOST_ROUTED_HEADER = "x-pixora-site-host";
@@ -17,7 +19,7 @@ export async function getSiteBySlug(slug: string) {
   const row = await db.website.findUnique({
     where: { slug },
     include: {
-      pages: { orderBy: { order: "asc" } },
+      pages: { where: { deletedAt: null }, orderBy: { order: "asc" } },
       user: { select: { id: true, name: true, businessName: true, brandLogoUrl: true } },
     },
   });
@@ -33,12 +35,15 @@ export async function getSiteBySlug(slug: string) {
   // that prefix so the site works inside the existing domain's path.
   const prefix = forwardedPrefix(headers().get("x-forwarded-prefix"));
   const basePath = prefix || (hostRouted ? "" : `/site/${row.slug}`);
+  // Website batch 2 (W66): paid website plans may remove the Pixora badge.
+  const plan = await planFor(row.userId).catch(() => null);
+  const canHideBadge = !!plan && canRemoveBadge(plan.website);
   if (draftMode) {
-    return { website: { ...row, logoUrl: row.logoUrl || row.user.brandLogoUrl, pages: row.pages as SnapshotPage[] }, isOwner, draftMode, basePath };
+    return { website: { ...row, logoUrl: row.logoUrl || row.user.brandLogoUrl, pages: row.pages as SnapshotPage[] }, isOwner, draftMode, basePath, canHideBadge };
   }
   const live = liveView(row, row.pages);
   // Phase 5B platform: the account brand logo is the fallback when the site sets none.
-  return { website: { ...live.website, logoUrl: live.website.logoUrl || row.user.brandLogoUrl, pages: live.pages }, isOwner, draftMode, basePath };
+  return { website: { ...live.website, logoUrl: live.website.logoUrl || row.user.brandLogoUrl, pages: live.pages }, isOwner, draftMode, basePath, canHideBadge };
 }
 
 export function forwardedPrefix(raw: string | null | undefined): string {

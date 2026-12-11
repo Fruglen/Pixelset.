@@ -33,6 +33,7 @@ export type GalleryPhoto = {
   qs?: string; // GLE-116: Quick Share token, required on rendition URLs
   capturedAt?: string | null; // G69: EXIF capture time
   embedUrl?: string; // G15: YouTube/Vimeo player URL (mediaType EMBED)
+  sources?: { q: string; label: string; url: string }[]; // G12: film qualities, best first
   hidden?: boolean; // G32: hidden from guests by the client
 };
 
@@ -1169,7 +1170,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
       </div>
 
       {/* GLE-145: Watch on TV hint, only when the collection has films to play */}
-      {data.tvCode && playlist.length > 0 && (
+      {data.tvCode && (playlist.length > 0 || photos.length > 0) && (
         <p className="text-center text-xs opacity-60 px-4 pb-4" data-testid="tv-hint">
           <span className="uppercase tracking-widest text-[10px] mr-2">{t("watchOnTv")}</span>
           {t("watchOnTvHint", { url: `${tvHost || ""}/tv`, code: data.tvCode })}
@@ -1340,7 +1341,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                     data-testid="lightbox-video"
                   />
                 </div>
-                <PlayerControls videoRef={videoRef} mediaKey={current.id} />
+                <PlayerControls videoRef={videoRef} mediaKey={current.id} sources={current.sources} />
                 {currentChapters.length > 0 && chapterDuration > 0 && (
                   <ChapterNav chapters={currentChapters} duration={chapterDuration} time={videoTime} onSeek={seekTo} />
                 )}

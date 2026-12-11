@@ -21,3 +21,4 @@ next-env.d.ts
 prisma/fixbatch.db
 prisma/fixbatch.db-journal
 public/store-designs/
+.media-private/

@@ -7,7 +7,9 @@ import { NextRequest, NextResponse } from "next/server";
 // Edge middleware cannot run Prisma, so it asks /api/site/route (cached briefly).
 
 // GLE-145: /tv (the TV browser experience) is reachable on every host, like /g.
-const SHARED_PATHS = /^\/(_next|api|uploads|g|tv|book|pay|sign|quote|d|app|login|signup|favicon\.ico|robots\.txt)(\/|$)/;
+// Website batch 2 (W52): robots.txt is no longer shared, so a site's own
+// domain serves that site's robots.txt (/site/<slug>/robots.txt).
+const SHARED_PATHS = /^\/(_next|api|uploads|g|tv|book|pay|sign|quote|d|app|login|signup|favicon\.ico)(\/|$)/;
 const cache = new Map<string, { exp: number; data: RouteAnswer }>();
 type RouteAnswer = { action: "none" | "redirect" | "rewrite"; location?: string; path?: string; status?: number };
 

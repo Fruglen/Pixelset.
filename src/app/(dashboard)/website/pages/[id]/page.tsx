@@ -12,7 +12,7 @@ export default async function PageEditorPage({ params }: { params: { id: string 
   if (!user) redirect("/login");
   const website = await db.website.findUnique({ where: { userId: user.id } });
   if (!website) redirect("/website");
-  const page = await db.sitePage.findFirst({ where: { id: params.id, websiteId: website.id } });
+  const page = await db.sitePage.findFirst({ where: { id: params.id, websiteId: website.id, deletedAt: null } });
   if (!page) notFound();
   const sessionTypes = await db.sessionType.findMany({
     where: { userId: user.id },

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { parseBlocks } from "@/lib/blocks";
+import { parsePageOptions } from "@/lib/site-options";
 import { TEMPLATES, LANDING_PAGES, TEMPLATE_FAMILIES } from "@/lib/templates";
 import { SITE_PALETTES } from "@/lib/website";
 import { CreateWebsite, PagesList } from "./website-client";
@@ -16,7 +17,7 @@ export default async function WebsitePage() {
 
   const website = await db.website.findUnique({
     where: { userId: user.id },
-    include: { pages: { orderBy: { order: "asc" } } },
+    include: { pages: { where: { deletedAt: null }, orderBy: { order: "asc" } } },
   });
 
   if (!website) {
@@ -49,6 +50,8 @@ export default async function WebsitePage() {
     slug: p.slug,
     visible: p.visible,
     blockCount: parseBlocks(p.blocks).length,
+    parentId: p.parentId,
+    options: (({ hideHeader, hideFooter, noindex, shareImageUrl }) => ({ hideHeader, hideFooter, noindex, shareImageUrl }))(parsePageOptions(p.options)),
   }));
 
   return (

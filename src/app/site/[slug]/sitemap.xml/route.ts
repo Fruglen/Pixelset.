@@ -3,13 +3,14 @@ import { db } from "@/lib/db";
 import { liveView } from "@/lib/site-publish";
 import { subdomainUrl } from "@/lib/site-domains";
 import { forwardedPrefix } from "@/lib/site-data";
+import { childHref, parsePageOptions, parseSiteOptions } from "@/lib/site-options";
 
 // Per-site sitemap: /site/<slug>/sitemap.xml
 export async function GET(req: NextRequest, { params }: { params: { slug: string } }) {
   const website = await db.website.findUnique({
     where: { slug: params.slug },
     include: {
-      pages: { orderBy: { order: "asc" } },
+      pages: { where: { deletedAt: null }, orderBy: { order: "asc" } },
       posts: { where: { status: "PUBLISHED" }, orderBy: { publishedAt: "desc" } },
     },
   });
@@ -36,8 +37,17 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
   const live = liveView(website, website.pages);
   const lastmod = website.publishedAt ?? website.updatedAt;
   const urls: { loc: string; lastmod: Date }[] = [];
-  for (const page of live.pages.filter((p) => p.visible)) {
-    urls.push({ loc: page.slug ? `${base}/${page.slug}` : base, lastmod });
+  // Website batch 2 (W52): a site hidden from search engines lists nothing,
+  // pages hidden one by one are left out; sub-pages use /<parent>/<child>.
+  const siteOpts = parseSiteOptions(live.website.siteOptions);
+  if (siteOpts.hideFromSearch) {
+    return new NextResponse(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n</urlset>`, { headers: { "Content-Type": "application/xml" } });
+  }
+  const byId = new Map(live.pages.map((p) => [p.id, p]));
+  for (const page of live.pages.filter((p) => p.visible && !parsePageOptions(p.options ?? "{}").noindex)) {
+    const parent = page.parentId ? byId.get(page.parentId) : undefined;
+    const path = parent && parent.slug ? childHref(parent.slug, page.slug) : page.slug;
+    urls.push({ loc: path ? `${base}/${path}` : base, lastmod });
   }
   for (const post of website.posts) {
     urls.push({ loc: `${base}/blog/${post.slug}`, lastmod: post.updatedAt });

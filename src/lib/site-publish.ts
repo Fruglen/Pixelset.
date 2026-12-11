@@ -5,6 +5,7 @@
 // the draft and only go live when the photographer hits Publish.
 import { db } from "./db";
 import { siteExt, updateSiteExt, extDiffers, type SiteExt } from "./site-ext";
+import { parseSiteOptions } from "./site-options";
 
 export const DESIGN_KEYS = [
   "template",
@@ -21,6 +22,7 @@ export const DESIGN_KEYS = [
   "spacing",
   "buttonShape",
   "arrowStyle",
+  "siteOptions", // website batch 2: header/footer layout, favicon, share image, search, code
 ] as const;
 export type DesignKey = (typeof DESIGN_KEYS)[number];
 
@@ -35,6 +37,8 @@ export interface SnapshotPage {
   seoTitle: string;
   seoDescription: string;
   password?: string; // night build: per page password gate, "" or absent = off
+  parentId?: string; // website batch 2: dropdown / category parent page id
+  options?: string; // website batch 2: per page options JSON (see site-options.ts)
 }
 
 export interface SiteSnapshot {
@@ -64,6 +68,8 @@ function pickPage(p: SnapshotPage): SnapshotPage {
     seoTitle: p.seoTitle,
     seoDescription: p.seoDescription,
     password: String((p as unknown as Record<string, unknown>).password ?? ""),
+    parentId: String((p as unknown as Record<string, unknown>).parentId ?? ""),
+    options: String((p as unknown as Record<string, unknown>).options ?? "{}") || "{}",
   };
 }
 
@@ -73,7 +79,12 @@ export function parseSnapshot(json: string): SiteSnapshot | null {
     const s = JSON.parse(json);
     if (!s || s.version !== 1 || !Array.isArray(s.pages) || typeof s.design !== "object") return null;
     const snap = s as SiteSnapshot;
-    snap.pages = snap.pages.map((p) => ({ ...p, password: String((p as unknown as Record<string, unknown>).password ?? "") }));
+    snap.pages = snap.pages.map((p) => ({
+      ...p,
+      password: String((p as unknown as Record<string, unknown>).password ?? ""),
+      parentId: String((p as unknown as Record<string, unknown>).parentId ?? ""),
+      options: String((p as unknown as Record<string, unknown>).options ?? "{}") || "{}",
+    }));
     if (snap.ext) snap.ext = siteExt(snap.ext);
     return snap;
   } catch {
@@ -83,7 +94,8 @@ export function parseSnapshot(json: string): SiteSnapshot | null {
 
 export async function draftSnapshot(websiteId: string): Promise<SiteSnapshot> {
   const website = await db.website.findUniqueOrThrow({ where: { id: websiteId } });
-  const pages = await db.sitePage.findMany({ where: { websiteId }, orderBy: { order: "asc" } });
+  // Pages in the trash (deletedAt set) are not part of the site.
+  const pages = await db.sitePage.findMany({ where: { websiteId, deletedAt: null }, orderBy: { order: "asc" } });
   return { version: 1, design: pickDesign(website), pages: pages.map(pickPage), ext: siteExt(website) };
 }
 
@@ -101,10 +113,22 @@ export async function discardDraft(websiteId: string) {
   const website = await db.website.findUniqueOrThrow({ where: { id: websiteId } });
   const snap = parseSnapshot(website.publishedSnapshot);
   if (!snap) return false;
+  await loadSnapshotIntoDraft(websiteId, snap);
+  return true;
+}
+
+/** Replace the editable draft (design + pages) with a snapshot. Pages in the
+ *  trash stay there unless the snapshot brings the same page back. */
+export async function loadSnapshotIntoDraft(websiteId: string, snap: SiteSnapshot) {
+  const ids = snap.pages.map((p) => p.id);
+  const slugs = snap.pages.map((p) => p.slug);
+  const design: Record<string, string> = {};
+  for (const k of DESIGN_KEYS) if (typeof snap.design[k] === "string") design[k] = snap.design[k];
+  if (!design.siteOptions) delete design.siteOptions;
   await db.$transaction([
-    db.sitePage.deleteMany({ where: { websiteId } }),
+    db.sitePage.deleteMany({ where: { websiteId, OR: [{ deletedAt: null }, { id: { in: ids } }, { slug: { in: slugs } }] } }),
     ...snap.pages.map((p) => db.sitePage.create({ data: { ...pickPage(p), websiteId } })),
-    db.website.update({ where: { id: websiteId }, data: { ...snap.design } }),
+    db.website.update({ where: { id: websiteId }, data: design }),
   ]);
   if (snap.ext) {
     try {
@@ -121,6 +145,12 @@ export function diffSnapshots(live: SiteSnapshot | null, draft: SiteSnapshot): s
   if (!live) return ["Site has never been published"];
   const changes: string[] = [];
   for (const k of DESIGN_KEYS) {
+    if (k === "siteOptions") {
+      if (JSON.stringify(parseSiteOptions(live.design[k] ?? "")) !== JSON.stringify(parseSiteOptions(draft.design[k] ?? ""))) {
+        changes.push("Site options: header, footer, sharing, search or code");
+      }
+      continue;
+    }
     if ((live.design[k] ?? "") !== (draft.design[k] ?? "")) changes.push(k === "template" ? "Template" : `Design: ${k}`);
   }
   const liveById = new Map(live.pages.map((p) => [p.id, p]));

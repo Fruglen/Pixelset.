@@ -12,7 +12,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const website = await db.website.findUnique({ where: { userId: user.id } });
   if (!website) return NextResponse.json({ error: "No website yet" }, { status: 404 });
-  const page = await db.sitePage.findFirst({ where: { id: params.id, websiteId: website.id } });
+  const page = await db.sitePage.findFirst({ where: { id: params.id, websiteId: website.id, deletedAt: null } });
   if (!page) return NextResponse.json({ error: "Page not found" }, { status: 404 });
   const code = makeShareCode({ v: 1, kind: "page", title: page.title, blocks: parseBlocks(page.blocks) });
   return NextResponse.json({ code, title: page.title });

@@ -16,9 +16,24 @@ interface PostData {
   status: string;
   seoTitle: string;
   seoDescription: string;
+  category: string;
+  tags: string;
 }
 
-export function PostEditor({ post, siteSlug }: { post: PostData; siteSlug: string }) {
+// Website batch 2 (W43): writing help for the post body. Gemini when it is
+// connected; otherwise the rule based actions run and Rewrite/Expand explain
+// that they need AI.
+const BODY_ACTIONS = [
+  { id: "write", label: "Draft from the title" },
+  { id: "polish", label: "Fix and polish" },
+  { id: "shorten", label: "Shorten" },
+  { id: "friendly", label: "Friendlier" },
+  { id: "formal", label: "More formal" },
+  { id: "rewrite", label: "Rewrite" },
+  { id: "expand", label: "Expand" },
+];
+
+export function PostEditor({ post, siteSlug, categories = [], knownTags = [] }: { post: PostData; siteSlug: string; categories?: string[]; knownTags?: string[] }) {
   const router = useRouter();
   const [form, setForm] = useState(post);
   const [dirty, setDirty] = useState(false);
@@ -28,6 +43,43 @@ export function PostEditor({ post, siteSlug }: { post: PostData; siteSlug: strin
   function set<K extends keyof PostData>(key: K, value: PostData[K]) {
     setForm((f) => ({ ...f, [key]: value }));
     setDirty(true);
+  }
+
+  const [aiBusy, setAiBusy] = useState("");
+  const [aiNote, setAiNote] = useState("");
+  const [prevBody, setPrevBody] = useState<string | null>(null);
+  async function assist(action: string) {
+    const text = action === "write" ? [form.title, form.excerpt].filter(Boolean).join(". ") : form.body;
+    if (!text.trim()) return setAiNote(action === "write" ? "Give the post a title first." : "Write something first.");
+    if (action === "write" && form.body.trim() && !confirm("Replace the current body with a new draft? You can undo right after.")) return;
+    setAiBusy(action);
+    setAiNote("");
+    const res = await fetch("/api/website/ai-assist", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, text, kind: "blog" }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setAiBusy("");
+    if (!res.ok) return setAiNote(data.error ?? "That did not work");
+    setPrevBody(form.body);
+    set("body", String(data.text ?? form.body));
+    setAiNote(data.note ?? "Done. Review the new text, then save.");
+  }
+  async function suggestSeo() {
+    if (dirty) await save();
+    setAiBusy("seo");
+    const res = await fetch("/api/website/ai-seo", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ kind: "post", id: post.id }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setAiBusy("");
+    if (!res.ok) return setAiNote(data.error ?? "Could not suggest a listing");
+    setForm((f) => ({ ...f, seoTitle: data.title ?? f.seoTitle, seoDescription: data.description ?? f.seoDescription }));
+    setDirty(true);
+    setAiNote(data.note ?? "Suggested a search listing. Review it, then save.");
   }
 
   async function save(status?: string) {
@@ -90,6 +142,19 @@ export function PostEditor({ post, siteSlug }: { post: PostData; siteSlug: strin
             <input className="input" value={form.excerpt} onChange={(e) => set("excerpt", e.target.value)} />
           </div>
         </div>
+        <div className="grid md:grid-cols-2 gap-4">
+          <div>
+            <label className="label">Category</label>
+            <input className="input min-h-[44px]" list="post-categories" placeholder="e.g. Weddings" value={form.category} onChange={(e) => set("category", e.target.value)} />
+            <datalist id="post-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+          </div>
+          <div>
+            <label className="label">Tags (comma separated)</label>
+            <input className="input min-h-[44px]" list="post-tags" placeholder="e.g. barn, autumn, elopement" value={form.tags} onChange={(e) => set("tags", e.target.value)} />
+            <datalist id="post-tags">{knownTags.map((t) => <option key={t} value={t} />)}</datalist>
+          </div>
+        </div>
+        <p className="text-xs text-neutral-400 -mt-2">Visitors can filter your blog by category and tag. Each gets its own page, for example /blog/category/weddings.</p>
         <div className="grid md:grid-cols-2 gap-4 items-end">
           <div>
             <label className="label">Cover image URL</label>
@@ -111,6 +176,20 @@ export function PostEditor({ post, siteSlug }: { post: PostData; siteSlug: strin
             placeholder={"Write your post…\n\nBlank line starts a new paragraph.\n## A line starting with ## becomes a heading.\n> A line starting with > becomes a pull quote."}
           />
           <p className="text-xs text-neutral-400 mt-1">Formatting: blank line = paragraph · “## ” = heading · “&gt; ” = pull quote.</p>
+          <div className="mt-2 flex flex-wrap gap-1.5" data-post-ai>
+            <span className="text-xs text-neutral-500 self-center mr-1">Writing help:</span>
+            {BODY_ACTIONS.map((a) => (
+              <button key={a.id} type="button" className="text-xs border border-neutral-300 rounded-full px-3 min-h-[36px] hover:border-neutral-900 disabled:opacity-50" disabled={!!aiBusy} onClick={() => assist(a.id)}>
+                {aiBusy === a.id ? "Working…" : a.label}
+              </button>
+            ))}
+            {prevBody !== null ? (
+              <button type="button" className="text-xs underline text-neutral-500 min-h-[36px] px-1" onClick={() => { set("body", prevBody); setPrevBody(null); setAiNote("Undone."); }}>
+                Undo
+              </button>
+            ) : null}
+          </div>
+          {aiNote ? <p className="text-xs text-neutral-600 mt-1">{aiNote}</p> : null}
         </div>
         <div className="card p-4">
           <p className="label mb-3">Search engine listing</p>
@@ -123,6 +202,9 @@ export function PostEditor({ post, siteSlug }: { post: PostData; siteSlug: strin
               <label className="label">SEO description (defaults to the excerpt)</label>
               <textarea className="input" rows={2} value={form.seoDescription} onChange={(e) => set("seoDescription", e.target.value)} />
             </div>
+            <button type="button" className="btn-secondary min-h-[44px]" disabled={!!aiBusy} onClick={suggestSeo}>
+              {aiBusy === "seo" ? "Writing…" : "Suggest title and description"}
+            </button>
           </div>
         </div>
       </div>

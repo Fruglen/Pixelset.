@@ -14,6 +14,7 @@ import GalleryGate from "./gallery-gate";
 import GalleryView, { type GalleryData } from "./gallery-view";
 import { GALLERY_LIMITS, planFor } from "@/lib/plans";
 import { activeBannerCoupons } from "@/lib/store";
+import { qualityOptions, signedFilmUrl } from "@/lib/video-stream";
 import type { Metadata } from "next";
 
 export const dynamic = "force-dynamic";
@@ -199,6 +200,13 @@ export default async function GalleryPage({
     return qsParam && p.posterUrl.startsWith("/media/") ? `${p.posterUrl}?${qsParam}` : p.posterUrl;
   };
 
+  // G12: films play through signed /api/video links, one per quality, so the
+  // player can switch to the 720p data saver and AirPlay/Chromecast receivers
+  // (which never carry this visitor's cookies) can fetch the film. Uploads are
+  // already scaled to the plan's resolution, so the stored file is the top quality.
+  const filmSources = (p: { id: string; width: number | null; height: number | null; renditions: string }) =>
+    qualityOptions(p, true).map((o) => ({ q: o.q, label: o.label, url: signedFilmUrl(p.id, o.q) }));
+
   // Build visible photo data
   const hasExclusiveSets = collection.sets.some((s) => s.clientExclusive);
   const sets = collection.sets
@@ -228,7 +236,8 @@ export default async function GalleryPage({
           capturedAt: p.capturedAt ? p.capturedAt.toISOString() : null, // G69
           // GLE-115: visitors get the original only for videos they may view.
           // Image and RAW entries stay rendition URLs.
-          url: isOwner ? p.url : p.mediaType === "VIDEO" ? entitledVideoUrl(p) : visitorUrl(p, wm),
+          url: p.mediaType === "VIDEO" && !p.isExternal ? filmSources(p)[0].url : isOwner ? p.url : p.mediaType === "VIDEO" ? entitledVideoUrl(p) : visitorUrl(p, wm),
+          sources: p.mediaType === "VIDEO" && !p.isExternal ? filmSources(p) : undefined, // G12
           filename: p.filename,
           width: p.width,
           height: p.height,

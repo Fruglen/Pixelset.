@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
 
   const blocks = (payload.blocks ?? []).map((b) => ({ ...b, id: newBlockId() }));
   const title = payload.title || "Shared page";
-  const count = await db.sitePage.count({ where: { websiteId: website.id } });
+  const count = await db.sitePage.count({ where: { websiteId: website.id, deletedAt: null } });
   let slug = slugify(title) || "shared-page";
   let suffix = 2;
   // eslint-disable-next-line no-await-in-loop
