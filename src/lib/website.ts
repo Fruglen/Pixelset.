@@ -97,6 +97,7 @@ export const HEADER_STYLES = [
   { id: "center", name: "Center", desc: "Centered logo, navigation beneath" },
   { id: "stacked", name: "Stacked", desc: "Large centered logo over centered navigation" },
   { id: "minimal", name: "Minimal", desc: "Small logo, compact uppercase navigation" },
+  { id: "sidebar", name: "Sidebar", desc: "Logo and menu in a fixed column on the left (a top bar with a menu button on phones)" },
 ] as const;
 
 export const PAGE_TYPES = [

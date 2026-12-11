@@ -28,6 +28,9 @@ export default async function PreviewTemplatePage({ params }: { params: { templa
     blocks: JSON.stringify(p.blocks),
     seoTitle: "",
     seoDescription: "",
+    // Website batch 2: category sub-pages nest under their parent in the menu.
+    parentId: p.parentSlug ? `preview-${template.id}-${pages.findIndex((x) => x.slug === p.parentSlug)}` : "",
+    options: JSON.stringify(p.options ?? {}),
   }));
 
   const website: SiteWithPages = {
@@ -71,6 +74,8 @@ export default async function PreviewTemplatePage({ params }: { params: { templa
     customFonts: "[]",
     fontDisplay: "",
     fontBody: "",
+    siteOptions: "{}",
+    activeDraftId: "",
     pages: syntheticPages,
   };
 

@@ -574,6 +574,14 @@ model Website {
   customFonts String @default("[]")
   fontDisplay String @default("")
   fontBody String @default("")
+  // Website batch 2 (2026-12-11): site-wide options JSON (header/footer
+  // layout, favicon, share image, search visibility, right-click protection,
+  // badge, custom code). Part of the published snapshot like the design keys.
+  siteOptions   String @default("{}")
+  activeDraftId String @default("") // named draft version currently loaded in the editor
+  trash      SiteTrashItem[]
+  drafts     SiteDraft[]
+  pageViews  SitePageView[]
 }
 
 model SitePage {
@@ -592,6 +600,11 @@ model SitePage {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
   password       String   @default("")
+  // Website batch 2: dropdown / category nesting, per page options JSON
+  // (hide header/footer, noindex, share image) and the trash bin.
+  parentId       String    @default("")
+  options        String    @default("{}")
+  deletedAt      DateTime?
 
   @@unique([websiteId, slug])
 }
@@ -612,6 +625,8 @@ model BlogPost {
   seoDescription String    @default("")
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
+  category       String    @default("") // website batch 2: one category per post
+  tags           String    @default("") // website batch 2: csv of tags
 
   @@unique([websiteId, slug])
 }
@@ -640,6 +655,72 @@ model SiteMessage {
   meta      String   @default("") // e.g. preferred date / session type for booking
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
+  fields    String   @default("") // website batch 2: JSON [{label, value}] of custom form fields
+  optIn     Boolean  @default(false) // website batch 2: ticked the marketing opt-in box
+}
+
+// Website batch 2 (2026-12-11): deleted blocks wait here (deleted pages use
+// SitePage.deletedAt) until restored or removed for good.
+model SiteTrashItem {
+  id        String   @id @default(cuid())
+  websiteId String
+  website   Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  kind      String   @default("BLOCK")
+  pageId    String   @default("")
+  pageTitle String   @default("")
+  data      String   @default("{}") // the block JSON and its index on the page
+  createdAt DateTime @default(now())
+
+  @@index([websiteId, createdAt])
+}
+
+// Website batch 2: named draft versions of a whole site (design + pages).
+model SiteDraft {
+  id        String   @id @default(cuid())
+  websiteId String
+  website   Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  name      String
+  snapshot  String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([websiteId])
+}
+
+// Website batch 2: privacy friendly page views. No cookies; the visitor is a
+// salted hash of the request that changes every day, so nobody is tracked
+// across days and no IP address is stored.
+model SitePageView {
+  id        String   @id @default(cuid())
+  websiteId String
+  website   Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  day       String // YYYY-MM-DD (UTC)
+  path      String
+  referrer  String   @default("") // referring host only, "" = direct
+  visitor   String // daily hash
+  device    String   @default("") // desktop | mobile | tablet
+  createdAt DateTime @default(now())
+
+  @@index([websiteId, createdAt])
+}
+
+// Website batch 2: a standalone link-in-bio page for photographers who do
+// not run a Pixora website (served at /links/<slug>).
+model BioLinkPage {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  slug      String   @unique
+  title     String   @default("")
+  bio       String   @default("")
+  avatarUrl String   @default("")
+  theme     String   @default("light") // light | dark | warm | sage
+  buttonStyle String @default("pill") // pill | square | outline
+  links     String   @default("[]") // JSON [{label, url}]
+  socials   String   @default("{}") // JSON {instagram, facebook, tiktok, pinterest, email}
+  published Boolean  @default(true)
+  views     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Preset {

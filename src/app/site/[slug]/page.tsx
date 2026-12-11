@@ -5,6 +5,8 @@ import { SiteShell, SitePageBlocks } from "@/components/site/page-shell";
 import { siteExt } from "@/lib/site-ext";
 import { readSiteGate } from "@/lib/site-gate";
 import { GateScreen } from "@/components/site/gate-screen";
+import { headers } from "next/headers";
+import { originFromHeaders, siteHeadMetadata } from "@/lib/site-meta";
 
 export const dynamic = "force-dynamic";
 
@@ -12,16 +14,19 @@ export async function generateMetadata({ params }: { params: { slug: string } })
   const site = await getSiteBySlug(params.slug);
   if (!site) return { title: "Site not found" };
   const home = site.website.pages.find((p) => p.type === "HOME");
-  return {
+  return siteHeadMetadata({
+    website: site.website as unknown as Record<string, unknown>,
+    page: home,
     title: home?.seoTitle || site.website.logoText || site.website.slug,
     description: home?.seoDescription || site.website.tagline || undefined,
-  };
+    origin: originFromHeaders(headers()),
+  });
 }
 
 export default async function SiteHomePage({ params }: { params: { slug: string } }) {
   const site = await getSiteBySlug(params.slug);
   if (!site) notFound();
-  const { website, isOwner, draftMode, basePath } = site;
+  const { website, isOwner, draftMode, basePath, canHideBadge } = site;
   const home = website.pages.find((p) => p.type === "HOME") ?? website.pages[0];
   if (!home) notFound();
 
@@ -39,7 +44,7 @@ export default async function SiteHomePage({ params }: { params: { slug: string 
   }
 
   return (
-    <SiteShell website={website} isOwner={isOwner} draftMode={draftMode} basePath={basePath} activeSlug="">
+    <SiteShell website={website} isOwner={isOwner} draftMode={draftMode} basePath={basePath} activeSlug="" pageOptions={home.options} canHideBadge={canHideBadge}>
       <SitePageBlocks website={website} page={home} basePath={basePath} />
     </SiteShell>
   );

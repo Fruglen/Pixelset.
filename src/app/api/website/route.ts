@@ -7,6 +7,7 @@ import { createWebsiteForUser } from "@/lib/site-service";
 import { SITE_PALETTES, SITE_FONT_THEMES, HEADER_STYLES, SPACING_OPTIONS, BUTTON_SHAPES, ARROW_STYLES } from "@/lib/website";
 import { templateById } from "@/lib/templates";
 import { updateSiteExt, ANIMATION_STYLES, ANIMATION_SPEEDS, type SiteExt } from "@/lib/site-ext";
+import { mergeSiteOptionsPatch } from "@/lib/site-options-server";
 
 export async function POST(req: NextRequest) {
   const user = await getCurrentUser();
@@ -75,6 +76,14 @@ export async function PATCH(req: NextRequest) {
         { status: 503 }
       );
     }
+  }
+
+  // Website batch 2: site options (header/footer layout, favicon, sharing
+  // image, search visibility, image protection, badge, custom code).
+  if (body.siteOptions && typeof body.siteOptions === "object") {
+    const merged = await mergeSiteOptionsPatch(website, body.siteOptions as Record<string, unknown>);
+    if ("error" in merged) return NextResponse.json({ error: merged.error }, { status: merged.status });
+    data.siteOptions = merged.json;
   }
 
   const updated = await db.website.update({ where: { id: website.id }, data });
