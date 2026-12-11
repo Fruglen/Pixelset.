@@ -629,6 +629,14 @@ model StudioProfile {
   googleBusyJson String @default("")
   googleSyncAt DateTime?
   payoutSchedule String @default("WEEKLY")
+  // Studio builder (Dec 11): global block-off, calendar feed, Zoom, Meet, availability requests
+  calendarFeedToken     String    @default("")
+  zoomEmail             String    @default("")
+  zoomRefreshToken      String    @default("")
+  googleMeetLinks       Boolean   @default(false)
+  acceptAvailabilityRequests Boolean @default(false)
+  marketingOptInText    String    @default("")
+  customVariablesJson   String    @default("[]") // M60: [{ key, label, value }] usable as {{key}} in documents
 
 }
 
@@ -674,6 +682,12 @@ model SessionType {
   published       Boolean @default(true) // minis: publish flow gates the direct booking link
   showBookedSpots Boolean @default(true)
   waitlistEnabled Boolean @default(false)
+  // Studio builder (Dec 11)
+  scheduleId        String?
+  schedule          AvailabilitySchedule? @relation(fields: [scheduleId], references: [id], onDelete: SetNull)
+  waitlistCap       Int     @default(0) // 0 = no cap
+  waitlistHoldHours Int     @default(24) // how long a promoted waitlister has to claim the spot
+  waitlistAutoOffer Boolean @default(true)
 
   dates    MiniSessionDate[]
   addOns   SessionAddOn[]
@@ -733,6 +747,8 @@ model Contact {
   source  String @default("") // MANUAL | GALLERY | WEBSITE_FORM | LEAD_FORM | BOOKING | IMPORT
   // GLE-225: set when the contact unsubscribes from marketing email
   unsubscribedAt DateTime?
+  marketingOptIn   Boolean   @default(false)
+  marketingOptInAt DateTime?
 
   createdAt DateTime @default(now())
 
@@ -796,6 +812,10 @@ model Booking {
   couponCode String @default("")
   discountCents Int @default(0)
   googleEventId String @default("")
+  // Studio builder (Dec 11): waitlist offers
+  offeredAt      DateTime?
+  offerExpiresAt DateTime?
+  zoomMeetingId  String @default("")
 
 }
 
@@ -808,6 +828,9 @@ model ContractTemplate {
   brandLogoUrl   String @default("") // Phase 5B branding
   brandColor     String @default("")
   headerImageUrl String @default("")
+  // Studio builder (Dec 11)
+  requireBusinessSignature Boolean @default(false)
+  fieldsJson               String  @default("[]")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -854,6 +877,14 @@ model Contract {
   secondSignedAt        DateTime?
   secondSignerIp        String    @default("")
   secondSignerUserAgent String    @default("")
+
+  // Studio builder (Dec 11): business countersignature, fillable fields, custom variables
+  requireBusinessSignature Boolean   @default(false)
+  businessSignerName       String    @default("")
+  businessSignatureImage   String    @default("")
+  businessSignedAt         DateTime?
+  fieldsJson               String    @default("[]") // [{ id, label, type: text|date|initials|checkbox, required, signer: CLIENT|BUSINESS }]
+  fieldValues              String    @default("{}") // { fieldId: value }
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -969,6 +1000,9 @@ model Quote {
   acceptedAt DateTime?
   declinedAt DateTime?
   selection  String    @default("") // Phase 5B: JSON array of chosen item indexes
+  quantities  String    @default("") // Studio builder: JSON { itemIndex: qty } chosen by the client
+  cancelledAt DateTime?
+  cancelReason String   @default("")
 
   invoice Invoice?
 
@@ -991,6 +1025,10 @@ model Project {
   stage String @default("INQUIRY")
   order Int    @default(0)
   notes String @default("")
+  // Studio builder (Dec 11): custom stages, project types, archive
+  typeId     String?
+  type       ProjectType? @relation(fields: [typeId], references: [id], onDelete: SetNull)
+  archivedAt DateTime?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -1254,6 +1292,19 @@ model MobileApp {
   contactEmail String  @default("")
   contactPhone String  @default("")
   enabled      Boolean @default(true)
+  // Studio builder (Dec 11): stored look, cover, call to action, links, logo, chosen photos, domain
+  layout       String  @default("GRID") // GRID | MASONRY | STORY
+  theme        String  @default("LIGHT") // LIGHT | DARK
+  fontStyle    String  @default("CLASSIC") // CLASSIC | MODERN | SOFT
+  coverStyle   String  @default("FULL") // FULL | FRAMED | SPLIT | TEXT
+  coverPhotoId String  @default("")
+  ctaLabel     String  @default("")
+  ctaUrl       String  @default("")
+  socialJson   String  @default("{}") // { instagram, facebook, tiktok, website, pinterest, youtube }
+  logoUrl      String  @default("")
+  showBranding Boolean @default(true)
+  photoIdsJson String  @default("") // "" = whole collection (first 200); else JSON array of chosen photo ids (max 200)
+  customDomain String  @default("")
 
   createdAt DateTime @default(now())
 }
@@ -1662,4 +1713,107 @@ model SupportMessage {
   createdAt  DateTime  @default(now())
 
   @@index([status, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Studio builder (Dec 11) — scheduling, documents, CRM
+// ---------------------------------------------------------------------------
+
+// M12: one set of working hours shared by many session types.
+model AvailabilitySchedule {
+  id           String        @id @default(cuid())
+  userId       String
+  name         String
+  availability String        @default("") // same JSON as SessionType.availability
+  isDefault    Boolean       @default(false)
+  sessionTypes SessionType[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([userId])
+}
+
+// M11: time blocked off across every session type.
+model StudioBlockOff {
+  id        String   @id @default(cuid())
+  userId    String
+  label     String   @default("")
+  startsAt  DateTime
+  endsAt    DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+// M09: a client asks for a time outside the posted availability.
+model AvailabilityRequest {
+  id            String    @id @default(cuid())
+  userId        String
+  sessionTypeId String?
+  contactId     String?
+  name          String
+  email         String
+  phone         String    @default("")
+  preferredJson String    @default("[]") // [{ date, time }] up to 3 options
+  message       String    @default("")
+  status        String    @default("OPEN") // OPEN | ACCEPTED | DECLINED
+  bookingId     String    @default("")
+  respondedAt   DateTime?
+  createdAt     DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// M72: saved email templates a photographer writes and reuses.
+model StudioEmailTemplate {
+  id        String   @id @default(cuid())
+  userId    String
+  name      String
+  subject   String   @default("")
+  body      String   @default("")
+  category  String   @default("GENERAL")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// M75: the photographer's own project stages, optionally per project type.
+model ProjectStage {
+  id        String   @id @default(cuid())
+  userId    String
+  key       String // stored on Project.stage
+  label     String
+  color     String   @default("")
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, key])
+  @@index([userId])
+}
+
+model ProjectType {
+  id        String    @id @default(cuid())
+  userId    String
+  name      String
+  color     String    @default("")
+  order     Int       @default(0)
+  projects  Project[]
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+// M54: one public link anyone can fill in, many submissions.
+model QuestionnaireLink {
+  id              String   @id @default(cuid())
+  userId          String
+  questionnaireId String
+  token           String   @unique @default(cuid())
+  title           String   @default("")
+  active          Boolean  @default(true)
+  submissions     Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  @@index([userId])
 }
