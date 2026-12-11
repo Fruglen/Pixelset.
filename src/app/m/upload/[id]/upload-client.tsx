@@ -1,5 +1,6 @@
 "use client";
 
+import { HEIC_UNSUPPORTED, heicToJpeg, isHeic } from "@/lib/heic";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { UPLOAD_LIMITS_TEXT, clientLimitError, uploadOne, type QueueItem } from "@/lib/upload-client";
@@ -34,8 +35,18 @@ export default function MobileUploadClient({
         patch(items[i].key, { status: "error", error: pre });
         continue;
       }
+      // E05: iPhone HEIC photos go up as full-size JPEGs.
+      let file = list[i];
+      if (isHeic(file)) {
+        const jpg = await heicToJpeg(file);
+        if (!jpg) {
+          patch(items[i].key, { status: "error", error: HEIC_UNSUPPORTED });
+          continue;
+        }
+        file = jpg;
+      }
       patch(items[i].key, { status: "uploading" });
-      const err = await uploadOne(collection.id, setId, list[i], (pct) => patch(items[i].key, { progress: pct }));
+      const err = await uploadOne(collection.id, setId, file, (pct) => patch(items[i].key, { progress: pct }));
       patch(items[i].key, err ? { status: "error", error: err } : { status: "done", progress: 100 });
     }
     setBusy(false);
