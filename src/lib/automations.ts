@@ -267,7 +267,7 @@ async function targetsFor(userId: string, trigger: string, businessName: string)
       include: { installments: true, contact: true },
     });
     for (const inv of invoices) {
-      const eff = invoiceEffectiveStatus(inv.status, inv.installments);
+      const eff = invoiceEffectiveStatus(inv.status, inv.installments, inv.dueDate);
       if (eff === "PAID") continue;
       const unpaid = inv.installments.filter((i) => !i.paidAt).reduce((s, i) => s + i.amountCents, 0);
       const sentAt = inv.sentAt ?? inv.createdAt;

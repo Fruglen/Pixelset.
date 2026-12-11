@@ -34,7 +34,7 @@ async function invoicesFor(userId: string) {
   return invoices.map((inv) => {
     const items = parseItems(inv.items);
     const t = calcTotals(items, inv.taxRate, inv.discountType, inv.discountValue, inv.tipCents);
-    return { inv, items, t, customer: inv.contact?.name || inv.contact?.email || "Walk-in client", status: invoiceEffectiveStatus(inv.status, inv.installments) };
+    return { inv, items, t, customer: inv.contact?.name || inv.contact?.email || "Walk-in client", status: invoiceEffectiveStatus(inv.status, inv.installments, inv.dueDate) };
   });
 }
 

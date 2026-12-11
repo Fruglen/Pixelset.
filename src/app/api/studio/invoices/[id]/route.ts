@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { calcTotals, fmtMoney, logStudioMessage, parseItems } from "@/lib/studio";
+import { logStudioMessage, parseItems } from "@/lib/studio";
 import { permissionError } from "@/lib/team";
-import { absoluteUrl, deliveryNote, sendMail } from "@/lib/mailer";
-import { renderTemplate } from "@/lib/emails";
+import { absoluteUrl } from "@/lib/mailer";
+import { cleanCurrency, cleanTaxLines, cleanTerms, isInvoiceCurrency, parseFieldValues, splitLocalDateTime, termsDueDay, totalTaxRate } from "@/lib/invoice-math";
+import { dueDateFromDay, invoiceMoney, sendInvoice, zonedLabel } from "@/lib/invoices";
+import { dateInZone, zonedTimeToUtc } from "@/lib/utils";
 
 async function own(id: string) {
   const user = await getCurrentUser();
@@ -37,14 +39,49 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     data.reminderSchedule = JSON.stringify(offsets);
   }
   if (Array.isArray(body.items)) data.items = JSON.stringify(parseItems(JSON.stringify(body.items)));
-  if (body.taxRate !== undefined) {
+  // Tax: a list of named rates (taxRate keeps their sum so every total in the
+  // app agrees). A plain taxRate with no list is still accepted.
+  if (Array.isArray(body.taxLines)) {
+    const lines = cleanTaxLines(body.taxLines);
+    if (totalTaxRate(lines) > 100) return NextResponse.json({ error: "The tax rates add up to more than 100%." }, { status: 400 });
+    data.taxLines = JSON.stringify(lines);
+    data.taxRate = totalTaxRate(lines);
+  } else if (body.taxRate !== undefined) {
     const r = Number(body.taxRate);
-    if (!isNaN(r) && r >= 0 && r <= 100) data.taxRate = r;
+    if (!isNaN(r) && r >= 0 && r <= 100) {
+      data.taxRate = r;
+      data.taxLines = "[]";
+    }
+  }
+  // Currency: fixed once money has been taken, so a paid amount never changes meaning.
+  if (body.currency !== undefined && cleanCurrency(body.currency) !== cleanCurrency(invoice.currency)) {
+    if (!isInvoiceCurrency(body.currency)) return NextResponse.json({ error: "Choose one of the listed currencies." }, { status: 400 });
+    const moneyIn = invoice.status === "PAID" || invoice.installments.some((i) => i.paidAt) || invoice.creditCents > 0;
+    if (moneyIn) return NextResponse.json({ error: "A payment was already made on this invoice, so its currency can't change." }, { status: 400 });
+    data.currency = cleanCurrency(body.currency);
+  }
+  // Payment terms: "" = a set due date, otherwise the due date is counted from the day it is sent.
+  const zone = ctx.user.timezone || "America/Chicago";
+  if (body.paymentTerms !== undefined) {
+    const terms = cleanTerms(body.paymentTerms);
+    data.paymentTerms = terms;
+    if (terms && invoice.status === "DRAFT") {
+      const day = termsDueDay(terms, dateInZone(new Date(), zone));
+      if (day) data.dueDate = dueDateFromDay(day);
+    }
+  }
+  // This invoice's own values for the studio's header fields (PO number and so on).
+  if (body.headerFields && typeof body.headerFields === "object" && !Array.isArray(body.headerFields)) {
+    data.headerFields = JSON.stringify(parseFieldValues(JSON.stringify(body.headerFields)));
   }
   if (["NONE", "PERCENT", "FIXED"].includes(body.discountType)) data.discountType = body.discountType;
   if (body.discountValue !== undefined) data.discountValue = Math.max(0, Math.round(Number(body.discountValue) || 0));
   if (body.tipCents !== undefined) data.tipCents = Math.max(0, Math.round(Number(body.tipCents) || 0));
-  if (body.dueDate !== undefined) data.dueDate = body.dueDate ? new Date(`${body.dueDate}T23:59:59`) : null;
+  if (body.dueDate !== undefined && !(data.paymentTerms && invoice.status === "DRAFT")) {
+    data.dueDate = body.dueDate ? dueDateFromDay(String(body.dueDate)) : null;
+  }
+  // A new due date starts its reminders over.
+  if (data.dueDate !== undefined && (data.dueDate as Date | null)?.getTime() !== invoice.dueDate?.getTime()) data.remindersSent = "[]";
   if (body.contactId !== undefined) {
     if (!body.contactId) data.contactId = null;
     else {
@@ -64,11 +101,14 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     for (const inst of body.installments) {
       const due = inst.dueDate ? new Date(`${inst.dueDate}T23:59:59`) : new Date();
       const prevPaid = paidByOrder.get(order);
+      const prev = invoice.installments.find((i) => i.order === order);
       await db.invoiceInstallment.create({
         data: {
           invoiceId: invoice.id,
           label: typeof inst.label === "string" ? inst.label : `Payment ${order + 1}`,
           dueDate: isNaN(due.getTime()) ? new Date() : due,
+          // Reminders already emailed for a payment stay recorded while its due date is unchanged.
+          remindersSent: prev && prev.dueDate.getTime() === due.getTime() ? prev.remindersSent : "[]",
           amountCents: Math.max(0, Math.round(Number(inst.amountCents) || 0)),
           paidAt: inst.paid === true ? prevPaid?.paidAt ?? new Date() : null,
           paymentMethod: inst.paid === true ? prevPaid?.paymentMethod ?? "manual" : "",
@@ -80,42 +120,23 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
 
   // Actions
-  if (body.action === "send" && invoice.status === "DRAFT") {
-    data.status = "SENT";
-    data.sentAt = new Date();
-    const businessName = ctx.user.businessName || ctx.user.name;
-    const totals = calcTotals(parseItems(invoice.items), invoice.taxRate, invoice.discountType, invoice.discountValue);
-
-    // GLE-195: Use INVOICE_SENT template
-    const t = await renderTemplate(ctx.user.id, "INVOICE_SENT", {
-      client_name: invoice.contact?.name || "there",
-      invoice_number: invoice.number,
-      invoice_title: invoice.title ? ` (${invoice.title})` : "",
-      invoice_amount: fmtMoney(totals.total),
-      payment_link: absoluteUrl(`/pay/${invoice.token}`),
-      due_date: invoice.dueDate
-        ? `\nDue date: ${invoice.dueDate.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}\n`
-        : "",
-      business_name: businessName,
-    });
-
-    const mail = await sendMail({
-      userId: ctx.user.id,
-      to: invoice.contact?.email ?? "",
-      subject: t.subject,
-      text: t.body,
-    });
-    await logStudioMessage(ctx.user.id, {
-      kind: "EMAIL",
-      email: invoice.contact?.email ?? "",
-      name: invoice.contact?.name ?? "",
-      subject: `Invoice ${invoice.number} sent`,
-      body: `Invoice ${invoice.number} was emailed to ${invoice.contact?.name || "the client"} with a payment link (/pay/${invoice.token}).`,
-      meta: [invoice.contact?.email ? `To ${invoice.contact.email}` : "", deliveryNote(mail)]
-        .filter(Boolean)
-        .join(" · "),
-    });
+  // Schedule the send for a date and time on the studio's own clock. The
+  // cron route (or the next time Studio is opened) sends it when the time comes.
+  let scheduledNote = "";
+  if (body.action === "schedule") {
+    if (invoice.status !== "DRAFT") return NextResponse.json({ error: "This invoice was already sent." }, { status: 400 });
+    const when = splitLocalDateTime(body.scheduledSendLocal);
+    if (!when) return NextResponse.json({ error: "Pick the date and time to send this invoice." }, { status: 400 });
+    const at = zonedTimeToUtc(when.date, when.time, zone);
+    if (at.getTime() <= Date.now() + 60_000) return NextResponse.json({ error: "Pick a time in the future, or send the invoice now." }, { status: 400 });
+    if (at.getTime() > Date.now() + 366 * 86_400_000) return NextResponse.json({ error: "Pick a time within the next year." }, { status: 400 });
+    const contactId = data.contactId !== undefined ? (data.contactId as string | null) : invoice.contactId;
+    const contact = contactId ? await db.contact.findFirst({ where: { id: contactId, userId: ctx.user.id } }) : null;
+    if (!contact?.email) return NextResponse.json({ error: "Choose a client with an email address first, so there is someone to send it to." }, { status: 400 });
+    data.scheduledSendAt = at;
+    scheduledNote = zonedLabel(at, zone);
   }
+  if (body.action === "unschedule" && invoice.status === "DRAFT") data.scheduledSendAt = null;
   if (body.action === "markPaid") {
     const denied = await permissionError("payments");
     if (denied) return NextResponse.json({ error: denied }, { status: 403 });
@@ -173,6 +194,14 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   await db.invoice.update({ where: { id: invoice.id }, data });
 
+  // Send now: after the save, so the email carries what was just typed.
+  if (body.action === "send" && invoice.status === "DRAFT") {
+    const sent = await sendInvoice(invoice.id);
+    if ("error" in sent) return NextResponse.json({ error: sent.error }, { status: 400 });
+    return NextResponse.json({ ok: true, sent: true, delivered: sent.delivered, note: sent.note });
+  }
+  if (scheduledNote) return NextResponse.json({ ok: true, scheduled: true, scheduledFor: scheduledNote, schedulerConnected: Boolean(process.env.CRON_SECRET) });
+
   // Recompute whether the invoice is fully paid after schedule edits.
   const fresh = await db.invoice.findUnique({ where: { id: invoice.id }, include: { installments: true } });
   if (fresh && fresh.status === "SENT" && fresh.installments.length > 0 && fresh.installments.every((i) => i.paidAt)) {
@@ -196,12 +225,6 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
   const ctx = await own(params.id);
   if (!ctx) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const { invoice } = ctx;
-  const totals = calcTotals(
-    parseItems(invoice.items),
-    invoice.taxRate,
-    invoice.discountType,
-    invoice.discountValue,
-    invoice.tipCents
-  );
-  return NextResponse.json({ totals });
+  const totals = invoiceMoney(invoice);
+  return NextResponse.json({ totals, currency: totals.currency });
 }

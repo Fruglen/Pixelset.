@@ -73,7 +73,7 @@ export default async function StudioHomePage() {
   let overdueCount = 0;
 
   for (const inv of invoices) {
-    const status = invoiceEffectiveStatus(inv.status, inv.installments);
+    const status = invoiceEffectiveStatus(inv.status, inv.installments, inv.dueDate);
     for (const inst of inv.installments) {
       if (inst.paidAt) {
         totalReceived += inst.amountCents;
@@ -112,7 +112,7 @@ export default async function StudioHomePage() {
     number: inv.number,
     contact: inv.contact?.name ?? "No contact",
     total: inv.installments.reduce((s, i) => s + i.amountCents, 0),
-    status: invoiceEffectiveStatus(inv.status, inv.installments),
+    status: invoiceEffectiveStatus(inv.status, inv.installments, inv.dueDate),
     date: inv.createdAt,
   }));
 

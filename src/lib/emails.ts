@@ -250,6 +250,26 @@ Thank you!
 {{business_name}}`,
     tokens: ["{{client_name}}", "{{invoice_number}}", "{{invoice_title}}", "{{invoice_amount}}", "{{payment_link}}", "{{due_date}}", "{{business_name}}"],
   },
+  {
+    key: "INVOICE_RECEIPT",
+    name: "Invoice payment receipt",
+    description: "Sent to the client each time a payment on an invoice goes through, with the tax shown.",
+    subject: "Receipt for your payment on invoice {{invoice_number}}",
+    body: `Hi {{client_name}},
+
+Thank you. We received {{amount_paid}} on {{paid_date}} ({{payment_label}}, paid by {{payment_method}}).
+
+Invoice {{invoice_number}}
+{{money_summary}}
+
+{{balance_left}}
+
+View or print your receipt: {{receipt_link}}
+
+{{business_name}}
+{{business_details}}`,
+    tokens: ["{{client_name}}", "{{invoice_number}}", "{{amount_paid}}", "{{paid_date}}", "{{payment_label}}", "{{payment_method}}", "{{money_summary}}", "{{balance_left}}", "{{receipt_link}}", "{{business_details}}", "{{business_name}}"],
+  },
 ];
 
 // Run 3 wave A (GLE-211): the rest of the Client Gallery email template set,

@@ -262,6 +262,10 @@ export function StudioSettings({
             <label className="label">Default tax rate (%)</label>
             <input className="input" value={form.defaultTaxRate} onChange={(e) => setForm({ ...form, defaultTaxRate: e.target.value })} />
           </div>
+          <p className="text-xs text-neutral-500 sm:col-span-2">
+            Named tax rates, invoice currency, payment terms and your own invoice header fields are in{" "}
+            <a href="/studio/invoices/settings" className="underline">Invoice settings</a>.
+          </p>
         </div>
         <div>
           <label className="label">Address</label>

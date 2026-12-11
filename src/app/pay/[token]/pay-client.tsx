@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 
-function money(cents: number) {
-  return `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import { currencySymbol, fmtCurrency } from "@/lib/invoice-math";
 
 interface Inst {
   id: string;
@@ -24,7 +22,9 @@ export function PayClient({
   installments,
   payMethods,
   tipsEnabled = true,
+  currency = "USD",
 }: {
+  currency?: string;
   tipsEnabled?: boolean;
   token: string;
   status: string;
@@ -39,6 +39,7 @@ export function PayClient({
   };
 }) {
   // GLE-134: only a connected processor can take a payment on this page.
+  const money = (cents: number) => fmtCurrency(cents, currency);
   const canCard = payMethods.stripe && !!payMethods.live?.stripeLive;
   const canPaypal = payMethods.paypal && !!payMethods.live?.paypalLive;
   const canPayOnline = canCard || canPaypal;
@@ -207,7 +208,8 @@ export function PayClient({
               </div>
               <input
                 className="input w-28"
-                placeholder="Custom $"
+                placeholder={`Custom ${currencySymbol(currency)}`}
+                aria-label={`Tip amount in ${currency}`}
                 inputMode="decimal"
                 value={tip}
                 onChange={(e) => setTip(e.target.value)}

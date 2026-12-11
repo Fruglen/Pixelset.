@@ -84,7 +84,7 @@ export async function GET(req: NextRequest) {
           title: inv.title,
           client: inv.contact?.name ?? "",
           clientEmail: inv.contact?.email ?? "",
-          status: invoiceEffectiveStatus(inv.status, inv.installments),
+          status: invoiceEffectiveStatus(inv.status, inv.installments, inv.dueDate),
           issued: inv.issueDate.toISOString().slice(0, 10),
           due: inv.dueDate ? inv.dueDate.toISOString().slice(0, 10) : "",
           total: fmtMoney(total),

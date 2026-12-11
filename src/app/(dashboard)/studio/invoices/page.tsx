@@ -40,11 +40,13 @@ export default async function InvoicesPage({ searchParams }: { searchParams: { n
           number: i.number,
           title: i.title,
           contactName: i.contact?.name ?? "",
-          status: invoiceEffectiveStatus(i.status, i.installments),
+          status: invoiceEffectiveStatus(i.status, i.installments, i.dueDate),
           totalCents: totals.total,
           paidCents: i.status === "PAID" && i.installments.length === 0 ? totals.total : paid,
           installments: i.installments.length,
           dueDate: i.dueDate?.toISOString() ?? "",
+          currency: i.currency,
+          scheduled: i.status === "DRAFT" && !!i.scheduledSendAt,
         };
       })}
       quotes={quotes.map((q) => {

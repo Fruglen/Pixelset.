@@ -57,7 +57,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
   const invoiceRows = invoices.map((i) => {
     const t = calcTotals(parseItems(i.items), i.taxRate, i.discountType, i.discountValue, i.tipCents);
     const paid = i.installments.filter((x) => x.paidAt).reduce((n, x) => n + x.amountCents, 0) || (i.status === "PAID" ? t.total : 0);
-    return { ...i, total: t.total, paid, eff: invoiceEffectiveStatus(i.status, i.installments) };
+    return { ...i, total: t.total, paid, eff: invoiceEffectiveStatus(i.status, i.installments, i.dueDate) };
   });
   const totalBilled = invoiceRows.reduce((n, i) => n + i.total, 0);
   const totalPaid = invoiceRows.reduce((n, i) => n + i.paid, 0) + bookings.filter((b) => b.paymentStatus !== "UNPAID").reduce((n, b) => n + b.retainerCents, 0);

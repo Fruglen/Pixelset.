@@ -1,18 +1,20 @@
 import { db } from "./db";
 import { slugify } from "./utils";
+import { discountCents, fmtCurrency, taxableBaseCents } from "./invoice-math";
 
 // ---------------------------------------------------------------- money
 
-export function fmtMoney(cents: number): string {
-  const sign = cents < 0 ? "-" : "";
-  const abs = Math.abs(cents);
-  return `${sign}$${(abs / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** Money as text. Pass an invoice's currency to show its own symbol (USD when left out). */
+export function fmtMoney(cents: number, currency = "USD"): string {
+  return fmtCurrency(cents, currency);
 }
 
 export interface LineItem {
   description: string;
   qty: number;
   unitCents: number;
+  /** Invoices: false = this line is not taxed. Missing means taxed. */
+  taxable?: boolean;
 }
 
 export function parseItems(json: string): LineItem[] {
@@ -23,6 +25,7 @@ export function parseItems(json: string): LineItem[] {
       description: String(it.description ?? ""),
       qty: Math.max(0, Number(it.qty) || 0),
       unitCents: Math.round(Number(it.unitCents) || 0),
+      ...(it.taxable === false ? { taxable: false } : {}),
     }));
   } catch {
     return [];
@@ -116,15 +119,13 @@ export function calcTotals(
   discountValue: number,
   tipCents = 0
 ): Totals {
+  // Same rules as invoiceTotals() in invoice-math.ts: lines marked not taxable
+  // are left out of the tax, and taxRate is the sum of the invoice's rates.
   const subtotal = items.reduce((s, it) => s + Math.round(it.qty * it.unitCents), 0);
-  let discount = 0;
-  if (discountType === "PERCENT") discount = Math.round((subtotal * discountValue) / 100);
-  else if (discountType === "FIXED") discount = discountValue;
-  discount = Math.min(discount, subtotal);
-  const taxable = subtotal - discount;
-  const tax = Math.round((taxable * taxRate) / 100);
+  const discount = discountCents(subtotal, discountType, discountValue);
+  const tax = Math.round((taxableBaseCents(items, discount) * taxRate) / 100);
   const tip = tipCents;
-  return { subtotal, discount, tax, tip, total: taxable + tax + tip };
+  return { subtotal, discount, tax, tip, total: subtotal - discount + tax + tip };
 }
 
 // ---------------------------------------------------------------- invoice status
@@ -135,8 +136,12 @@ export interface InstallmentLike {
   paidAt: Date | null;
 }
 
-/** DRAFT | SENT | PARTIAL | OVERDUE | PAID */
-export function invoiceEffectiveStatus(status: string, installments: InstallmentLike[]): string {
+/**
+ * DRAFT | SENT | PARTIAL | OVERDUE | PAID | CANCELLED.
+ * Pass the invoice's own due date so an invoice with no payment schedule
+ * also turns overdue once that date has passed.
+ */
+export function invoiceEffectiveStatus(status: string, installments: InstallmentLike[], dueDate?: Date | null): string {
   if (status === "DRAFT") return "DRAFT";
   if (status === "CANCELLED") return "CANCELLED";
   if (status === "PAID") return "PAID";
@@ -145,6 +150,7 @@ export function invoiceEffectiveStatus(status: string, installments: Installment
   if (all > 0 && paid === all) return "PAID";
   const now = Date.now();
   if (installments.some((i) => !i.paidAt && i.dueDate.getTime() < now)) return "OVERDUE";
+  if (all === 0 && dueDate && dueDate.getTime() < now) return "OVERDUE";
   if (paid > 0) return "PARTIAL";
   return "SENT";
 }

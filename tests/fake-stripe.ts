@@ -81,7 +81,7 @@ export async function startFakeStripe(opts: { port?: number; webhookUrl?: string
   function priceOf(li: Obj): Obj {
     if (li.price) return prices.get(li.price) ?? { id: li.price, unit_amount: 0, recurring: { interval: "month" }, metadata: {} };
     const pd = li.price_data ?? {};
-    return { id: rid("price"), unit_amount: Number(pd.unit_amount) || 0, recurring: pd.recurring ?? null, metadata: {}, lookup_key: null };
+    return { id: rid("price"), unit_amount: Number(pd.unit_amount) || 0, currency: pd.currency, recurring: pd.recurring ?? null, metadata: {}, lookup_key: null };
   }
   function periodFor(sub: Obj) {
     const interval = sub.items.data[0]?.price?.recurring?.interval === "year" ? 365 : 30;
@@ -189,7 +189,7 @@ export async function startFakeStripe(opts: { port?: number; webhookUrl?: string
         status: "open",
         payment_status: "unpaid",
         amount_total: amount,
-        currency: "usd",
+        currency: String(lines[0]?.price?.currency || "usd").toLowerCase(),
         url: `${base}/pay/${id}`,
         success_url: params.success_url,
         cancel_url: params.cancel_url,

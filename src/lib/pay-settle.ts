@@ -59,9 +59,11 @@ export async function ledger(row: {
   processor?: string;
   processorRef?: string;
   status?: string;
+  currency?: string;
 }) {
   return db.studioPayment.create({
     data: {
+      currency: (row.currency || "USD").toUpperCase(),
       userId: row.userId,
       source: row.source,
       sourceId: row.sourceId,
@@ -239,6 +241,7 @@ export async function recordLedgerRefund(paymentId: string, amountCents: number,
     method: p.method,
     processor: p.processor,
     processorRef: refundId,
+    currency: p.currency,
   });
   // Keep the thing that was paid for in step.
   if (p.source === "BOOKING") {
