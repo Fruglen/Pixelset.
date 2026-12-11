@@ -2,6 +2,7 @@ import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { getStoreProfile } from "@/lib/store";
 import TaxesClient from "./taxes-client";
+import { stripeTaxReady } from "@/lib/store-tax";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,7 @@ export default async function StoreTaxesPage() {
   const rates = await db.taxRate.findMany({ where: { userId: user.id }, orderBy: [{ country: "asc" }, { region: "asc" }] });
   return (
     <TaxesClient
+      stripeTax={stripeTaxReady()}
       settings={{
         taxEnabled: profile.taxEnabled,
         taxMode: profile.taxMode,

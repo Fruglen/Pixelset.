@@ -24,6 +24,10 @@ export async function POST(req: NextRequest) {
       perItemCents: Number(data.perItemCents ?? 0),
       freeOverCents: Number(data.freeOverCents ?? 0),
       order: count,
+      kind: String(data.kind ?? "SHIP"),
+      pickupAddress: String(data.pickupAddress ?? ""),
+      pickupNote: String(data.pickupNote ?? ""),
+      countries: String(data.countries ?? ""),
     },
   });
   return NextResponse.json({ id: m.id });

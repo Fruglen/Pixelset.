@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import ProductExtras, { type ExtrasProduct } from "./product-extras";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RECOMMENDED_PRODUCTS, suggestedFor } from "@/lib/recommended-pricing";
@@ -51,6 +52,7 @@ type Product = {
   pickCount: number;
   variants: Variant[];
   frames: Frame[];
+  extras?: ExtrasProduct;
 };
 type Sheet = {
   id: string;
@@ -318,6 +320,7 @@ export default function SheetEditor({ sheet }: { sheet: Sheet }) {
                     ? `${p.allPhotos ? "All photos in the gallery" : p.pickCount > 0 ? `Download package, client picks ${p.pickCount} photos` : "Single photo download"} · 7-day download link`
                     : `${p.selfFulfilled ? "Self-fulfilled" : `Lab (${sheet.lab || "WHCC"})`} · shipping $${(p.shippingCents / 100).toFixed(2)}`}
                 </p>
+                {p.extras ? <ProductExtras product={p.extras} /> : null}
               </div>
             ))}
           </div>

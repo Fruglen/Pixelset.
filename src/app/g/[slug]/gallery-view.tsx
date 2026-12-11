@@ -294,7 +294,8 @@ export default function GalleryView({ data }: { data: GalleryData }) {
     } catch {}
   }
   useEffect(() => setDevice(detectDevice()), []);
-  const storeApi = useGalleryStore(data.slug, data.store, data.language, data.campaignOptIn ? t("optIn", { brand: data.brand }) : "");
+  const storePhotos = useMemo(() => data.sets.flatMap((st) => st.photos), [data.sets]);
+  const storeApi = useGalleryStore(data.slug, data.store, data.language, data.campaignOptIn ? t("optIn", { brand: data.brand }) : "", storePhotos);
 
   const viewerEmail = data.viewerEmail;
 

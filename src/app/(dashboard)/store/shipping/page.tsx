@@ -15,6 +15,7 @@ export default async function StoreShippingPage() {
   return (
     <ShippingClient
       currency={profile.currency}
+      shipCountries={profile.shipCountries}
       hasLab={sheets.some((s) => s.fulfillment === "LAB")}
       methods={methods.map((m) => ({
         id: m.id,
@@ -25,6 +26,10 @@ export default async function StoreShippingPage() {
         perItemCents: m.perItemCents,
         freeOverCents: m.freeOverCents,
         active: m.active,
+        kind: m.kind,
+        pickupAddress: m.pickupAddress,
+        pickupNote: m.pickupNote,
+        countries: m.countries,
       }))}
     />
   );

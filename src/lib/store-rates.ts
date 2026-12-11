@@ -85,7 +85,7 @@ export function resolveTax(settings: TaxSettings, rates: ManualRate[], country: 
   const whole = active.find((x) => x.country.toUpperCase() === c && !x.region);
   if (whole) return { ratePct: whole.ratePct, label: `${whole.name} (${whole.ratePct}%)` };
 
-  if (settings.taxMode === "AUTO") {
+  if (settings.taxMode === "AUTO" || settings.taxMode === "STRIPE") {
     const nexus = settings.taxNexus
       .split(",")
       .map((s) => s.trim().toUpperCase())
@@ -114,6 +114,10 @@ export interface ShippingMethodRow {
   perItemCents: number;
   freeOverCents: number;
   active: boolean;
+  kind?: string; // SHIP | PICKUP
+  pickupAddress?: string;
+  pickupNote?: string;
+  countries?: string; // csv of ISO codes; empty = every country the store ships to
 }
 
 export interface ShipLine {
@@ -130,6 +134,9 @@ export interface ShippingOption {
   name: string;
   speed: string;
   cents: number;
+  pickup?: boolean;
+  pickupAddress?: string;
+  pickupNote?: string;
 }
 
 export interface ShippingGroup {
@@ -139,6 +146,7 @@ export interface ShippingGroup {
   selectedId: string;
   selectedName: string;
   cents: number;
+  pickup?: boolean; // the chosen option is local pickup: no delivery address needed
 }
 
 export function methodRate(m: ShippingMethodRow, units: number, groupSubtotal: number): number {
@@ -154,15 +162,22 @@ export function methodRate(m: ShippingMethodRow, units: number, groupSubtotal: n
 export function quoteShipping(
   lines: ShipLine[],
   methods: ShippingMethodRow[],
-  selection: Record<string, string>
+  selection: Record<string, string>,
+  country = ""
 ): { groups: ShippingGroup[]; total: number } {
+  const c = country.toUpperCase();
+  const serves = (m: ShippingMethodRow) => {
+    if (m.kind === "PICKUP") return true; // pickup is offered wherever the buyer says they live
+    const list = (m.countries || "").split(",").map((x) => x.trim().toUpperCase()).filter(Boolean);
+    return list.length === 0 || !c || list.includes(c);
+  };
   const groups: ShippingGroup[] = [];
   for (const group of ["SELF", "LAB"] as const) {
     const gl = lines.filter((l) => !l.isDigital && (group === "SELF" ? l.selfFulfilled : !l.selfFulfilled));
     if (gl.length === 0) continue;
     const units = gl.reduce((s, l) => s + l.qty, 0);
     const sub = gl.reduce((s, l) => s + l.qty * l.unitCents, 0);
-    const available = methods.filter((m) => m.active && (m.appliesTo === "ALL" || m.appliesTo === group));
+    const available = methods.filter((m) => m.active && (m.appliesTo === "ALL" || m.appliesTo === group) && serves(m));
     const label = group === "SELF" ? "Shipped by the studio" : "Shipped by the lab";
     if (available.length === 0) {
       const seen = new Set<string>();
@@ -175,9 +190,14 @@ export function quoteShipping(
       groups.push({ group, label, options: [], selectedId: "", selectedName: "Standard", cents: flat });
       continue;
     }
-    const options = available.map((m) => ({ id: m.id, name: m.name, speed: m.speed, cents: methodRate(m, units, sub) }));
-    const chosen = options.find((o) => o.id === selection[group]) ?? options[0];
-    groups.push({ group, label, options, selectedId: chosen.id, selectedName: chosen.name, cents: chosen.cents });
+    const options: ShippingOption[] = available.map((m) =>
+      m.kind === "PICKUP"
+        ? { id: m.id, name: m.name, speed: m.speed, cents: methodRate(m, units, sub), pickup: true, pickupAddress: m.pickupAddress || "", pickupNote: m.pickupNote || "" }
+        : { id: m.id, name: m.name, speed: m.speed, cents: methodRate(m, units, sub) }
+    );
+    // Delivery is the default; pickup is only used when the buyer picks it (or nothing else is offered).
+    const chosen = options.find((o) => o.id === selection[group]) ?? options.find((o) => !o.pickup) ?? options[0];
+    groups.push({ group, label, options, selectedId: chosen.id, selectedName: chosen.name, cents: chosen.cents, pickup: !!chosen.pickup });
   }
   return { groups, total: groups.reduce((s, g) => s + g.cents, 0) };
 }

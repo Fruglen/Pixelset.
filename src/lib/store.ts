@@ -1,5 +1,6 @@
 import { randomBytes } from "crypto";
 import { db } from "./db";
+import { couponAvailability, couponOutcome, type CouponRule } from "./store-rules";
 
 // ---------------------------------------------------------------- catalog
 
@@ -82,12 +83,10 @@ export interface CheckoutTotals {
  */
 export function computeCheckout(opts: {
   lines: PricedLine[];
-  coupon: {
-    type: string;
-    value: number;
-    minSpendCents: number;
-  } | null;
+  coupon: CouponRule | null;
   couponError?: string;
+  productNames?: Record<string, string>; // for coupon messages that name a product
+  taxCentsOverride?: number | null; // S49: tax worked out by Stripe Tax for this address
   taxEnabled: boolean;
   taxRate: number;
   giftCardBalance: number | null;
@@ -104,28 +103,20 @@ export function computeCheckout(opts: {
   let couponError = opts.couponError ?? "";
   let freeProductName = "";
   if (opts.coupon && !couponError) {
-    if (subtotal < opts.coupon.minSpendCents) {
-      couponError = `Coupon requires a minimum spend of $${(opts.coupon.minSpendCents / 100).toFixed(2)}`;
-    } else if (opts.coupon.type === "PERCENT") {
-      discount = Math.round((subtotal * opts.coupon.value) / 100);
-    } else if (opts.coupon.type === "FIXED") {
-      discount = Math.min(opts.coupon.value, subtotal);
-    } else if (opts.coupon.type === "FREE_SHIPPING") {
-      discount = 0;
-      shipping = 0;
-    } else if (opts.coupon.type === "FREE_PRODUCT") {
-      // Cheapest single unit in the cart is free.
-      const cheapest = [...opts.lines].sort((a, b) => a.unitCents - b.unitCents)[0];
-      if (cheapest) {
-        discount = cheapest.unitCents;
-        freeProductName = `${cheapest.productName}${cheapest.variantName ? ` (${cheapest.variantName})` : ""}`;
-      }
-    }
+    const o = couponOutcome(opts.lines, opts.coupon, opts.productNames ?? {});
+    couponError = o.error;
+    discount = o.discount;
+    freeProductName = o.freeProductName;
+    if (o.freeShipping) shipping = 0;
   }
   discount = Math.min(discount, subtotal);
 
   const taxable = subtotal - discount;
-  const tax = opts.taxEnabled ? Math.round(((taxable + (opts.taxShipping ? shipping : 0)) * opts.taxRate) / 100) : 0;
+  const tax = !opts.taxEnabled
+    ? 0
+    : opts.taxCentsOverride != null
+      ? Math.max(0, Math.round(opts.taxCentsOverride))
+      : Math.round(((taxable + (opts.taxShipping ? shipping : 0)) * opts.taxRate) / 100);
   const preGift = taxable + shipping + tax;
 
   let giftCard = 0;
@@ -162,18 +153,22 @@ export function giftCardCode(): string {
   return `GC-${pick()}-${pick()}`;
 }
 
-/** Validate a coupon code for a user at checkout time. Returns the coupon or an error. */
-export async function resolveCoupon(userId: string, code: string) {
+/**
+ * Validate a coupon code at checkout time: active, inside its dates, under its
+ * limits, and allowed in this gallery (price sheet and per-gallery limit).
+ */
+export async function resolveCoupon(userId: string, code: string, ctx: { collectionId?: string | null; priceSheetId?: string | null } = {}) {
   if (!code.trim()) return { coupon: null, error: "" };
   const coupon = await db.coupon.findUnique({
     where: { userId_code: { userId, code: code.trim().toUpperCase() } },
   });
   if (!coupon) return { coupon: null, error: "Unknown coupon code" };
-  if (!coupon.active) return { coupon: null, error: "This coupon is no longer active" };
-  if (coupon.expiresAt && coupon.expiresAt.getTime() < Date.now())
-    return { coupon: null, error: "This coupon has expired" };
-  if (coupon.useLimit !== null && coupon.useCount >= coupon.useLimit)
-    return { coupon: null, error: "This coupon has reached its use limit" };
+  const usesInCollection =
+    coupon.perCollectionLimit && ctx.collectionId
+      ? await db.order.count({ where: { userId, collectionId: ctx.collectionId, couponCode: coupon.code, status: { not: "CANCELLED" } } })
+      : 0;
+  const error = couponAvailability(coupon, { priceSheetId: ctx.priceSheetId, usesInCollection });
+  if (error) return { coupon: null, error };
   return { coupon, error: "" };
 }
 
@@ -192,6 +187,7 @@ export async function activeBannerCoupons(userId: string) {
   });
   return coupons
     .filter((c) => !c.expiresAt || c.expiresAt > now)
+    .filter((c) => !c.startsAt || c.startsAt <= now)
     .filter((c) => c.useLimit == null || c.useLimit === 0 || c.useCount < c.useLimit)
     .map((c) => ({
       id: c.id,

@@ -45,6 +45,17 @@ export default async function PriceSheetEditorPage({ params }: { params: { id: s
             labCostCents: v.labCostCents,
           })),
           frames: parseFrames(p.frameOptions),
+          extras: {
+            id: p.id,
+            name: p.name,
+            category: p.category,
+            selfFulfilled: p.selfFulfilled,
+            photoSlots: p.photoSlots,
+            layoutIds: p.layoutIds,
+            mockupScene: p.mockupScene,
+            labSku: p.labSku,
+            variants: p.variants.map((v) => ({ id: v.id, name: v.name, labSku: v.labSku, labOptions: v.labOptions })),
+          },
         })),
       }}
     />

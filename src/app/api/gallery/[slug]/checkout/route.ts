@@ -20,6 +20,12 @@ import { settleOrderMaths } from "@/lib/order-maths";
 import { effectiveVariantPriceCents, parsePackageItems } from "@/lib/store-pricing";
 import { minimumOrderShortfall, printCreditLimitCents } from "@/lib/pay-math";
 import { orderPayOptions, startOrderCardCheckout, startOrderPayPal } from "@/lib/order-checkout";
+import { holdUntil } from "@/lib/lab";
+import { readShipTo, shipCountryList, shipToProblem, shipToText, shipsTo, countryName } from "@/lib/store-rules";
+import { stripeTaxQuote, stripeTaxReady } from "@/lib/store-tax";
+import { chargeSetup } from "@/lib/pay-settle";
+import { cleanDesignData, designProblem, layoutsForProduct, needsDesign, type DesignData } from "@/lib/store-layouts";
+import { ensurePrintFile } from "@/lib/store-designs";
 
 // Public gallery checkout. POST { lines, customer, couponCode, giftCardCode, paymentMethod, confirm }
 // confirm=false → totals preview; confirm=true → create the order.
@@ -61,7 +67,11 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   const photoIds = Array.from(
     new Set(
       rawLines
-        .flatMap((l: { photoId?: unknown; photoIds?: unknown }) => [l.photoId, ...(Array.isArray(l.photoIds) ? l.photoIds.slice(0, 200) : [])])
+        .flatMap((l: { photoId?: unknown; photoIds?: unknown; design?: { data?: { slots?: unknown } } }) => [
+          l.photoId,
+          ...(Array.isArray(l.photoIds) ? l.photoIds.slice(0, 200) : []),
+          ...(Array.isArray(l.design?.data?.slots) ? (l.design?.data?.slots as unknown[]).slice(0, 12) : []),
+        ])
         .map((x: unknown) => String(x ?? ""))
         .filter(Boolean)
     )
@@ -70,6 +80,8 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   const photoById = new Map(photos.map((p) => [p.id, p]));
 
   const lines: PricedLine[] = [];
+  // Store build (S17, S18): cards and multi-photo products carry a design.
+  const designs = new Map<number, { layoutId: string; kind: string; data: DesignData; productId: string; variantId: string }>();
   // "Pick N" download packages: the photos the client chose beyond the first
   // ride along as extra download items at $0 (the package line has the price).
   const pickedExtras: { productId: string; productName: string; variantName: string; photoId: string; photoUrl: string; photoName: string }[] = [];
@@ -130,6 +142,37 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
       for (const ph of rest) {
         pickedExtras.push({ productId: product.id, productName: product.name, variantName: variant.name, photoId: ph.id, photoUrl: ph.url, photoName: ph.filename });
       }
+      continue;
+    }
+    // Cards and multi-photo products: the client's saved design decides the photos.
+    if (needsDesign(product)) {
+      const layouts = layoutsForProduct(product);
+      const layout = layouts.find((l) => l.id === String(raw.design?.layoutId ?? "")) ?? null;
+      if (!layout) return NextResponse.json({ error: `Design your ${product.name} before checking out` }, { status: 400 });
+      const data = cleanDesignData(raw.design?.data, layout);
+      const todo = designProblem(data, layout);
+      if (todo) return NextResponse.json({ error: `${product.name}: ${todo.toLowerCase()} to finish your design` }, { status: 400 });
+      const used = data.slots.map((id) => photoById.get(id));
+      if (used.some((ph) => !ph || ph.isPrivate)) return NextResponse.json({ error: "A photo in your design is not available" }, { status: 400 });
+      const head = used[0]!;
+      // Cards are sold in sets: the size option's pack count is part of its name ("Set of 25").
+      const dQty = Math.min(50, Math.max(1, Math.round(Number(raw.qty) || 1)));
+      designs.set(lines.length, { layoutId: layout.id, kind: layout.kind, data, productId: product.id, variantId: variant.id });
+      lines.push({
+        productId: product.id,
+        productName: product.name,
+        variantName: variant.name,
+        category: product.category,
+        photoId: head.id,
+        photoUrl: head.url,
+        photoName: used.length > 1 ? `${layout.name} design, ${used.length} photos` : `${layout.name} design`,
+        qty: dQty,
+        unitCents: effectiveVariantPriceCents(product, variant, storeProfile.rounding),
+        shippingCents: product.shippingCents,
+        isDigital: false,
+        selfFulfilled: product.selfFulfilled,
+        frameName: "",
+      });
       continue;
     }
     const photo = photoById.get(String(raw.photoId ?? ""));
@@ -204,7 +247,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
 
   const couponCode = typeof body.couponCode === "string" ? body.couponCode : "";
   const giftCode = typeof body.giftCardCode === "string" ? body.giftCardCode : "";
-  const { coupon, error: couponError } = await resolveCoupon(collection.userId, couponCode);
+  const { coupon, error: couponError } = await resolveCoupon(collection.userId, couponCode, { collectionId: collection.id, priceSheetId: collection.priceSheetId });
   const resolvedGift = await resolveGiftCard(collection.userId, giftCode);
   const giftCard = resolvedGift.giftCard;
   let giftCardError = resolvedGift.error;
@@ -215,24 +258,76 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     db.taxRate.findMany({ where: { userId: collection.userId, active: true } }),
   ]);
   const selection = body.shipping && typeof body.shipping === "object" ? (body.shipping as Record<string, string>) : {};
+  // Store build (S46): a real address form. Country and region come from it
+  // when given, so shipping methods, tax and the lab all see the same place.
+  const customerNameEarly = typeof body.customerName === "string" ? body.customerName.trim() : "";
+  const shipTo = readShipTo(body.shipTo, customerNameEarly);
+  const country = shipTo.country || (typeof body.country === "string" ? body.country.trim().toUpperCase().slice(0, 2) : "");
+  const region = shipTo.region || (typeof body.region === "string" ? body.region.trim().toUpperCase().slice(0, 10) : "");
   const shippingQuote = quoteShipping(
     lines.map((l) => ({ ...l, selfFulfilled: l.selfFulfilled !== false })),
     methods,
-    selection
+    selection,
+    country
   );
-  const country = typeof body.country === "string" ? body.country.trim().toUpperCase().slice(0, 10) : "";
-  const region = typeof body.region === "string" ? body.region.trim().toUpperCase().slice(0, 10) : "";
-  const tax = resolveTax(storeProfile, manualRates, country, region);
+  const physicalGroups = shippingQuote.groups;
+  // S47: the order is collected in person when every shipped group uses a pickup option.
+  const pickup = physicalGroups.length > 0 && physicalGroups.every((g) => g.pickup);
+  const shipCountryError =
+    physicalGroups.length > 0 && !pickup && country && !shipsTo(storeProfile.shipCountries, country)
+      ? `Sorry, this store does not ship to ${countryName(country)}.${physicalGroups.some((g) => g.options.some((o) => o.pickup)) ? " You can choose pickup instead." : ""}`
+      : "";
+  let tax = resolveTax(storeProfile, manualRates, country, region);
 
-  const checkoutInput = {
+  const productNames = Object.fromEntries(collection.priceSheet.products.map((p) => [p.id, p.name]));
+  const baseInput = {
     lines,
     coupon,
     couponError,
+    productNames,
     taxEnabled: storeProfile.taxEnabled,
     taxRate: tax.ratePct,
     shippingCents: shippingQuote.total,
     taxShipping: storeProfile.taxShipping,
   };
+  // Store build (S49): with automatic tax switched on and Stripe Tax connected,
+  // Stripe works out the exact tax for the delivery address. If it cannot
+  // (no address yet, Stripe unreachable) the built-in rate table is used and
+  // the order records which one applied.
+  let taxSource = storeProfile.taxEnabled ? (storeProfile.taxMode === "MANUAL" ? "MANUAL" : "TABLE") : "";
+  let taxCalcId = "";
+  let taxCentsOverride: number | null = null;
+  let taxNote = "";
+  if (storeProfile.taxEnabled && storeProfile.taxMode === "STRIPE") {
+    if (!stripeTaxReady()) taxNote = "Automatic tax through Stripe is not connected yet, so the built-in rates are used.";
+    else if (country) {
+      const first = computeCheckout({ ...baseInput, giftCardBalance: null });
+      const goods = first.subtotal;
+      let left = first.discount;
+      const quoteLines = lines.map((l, i) => {
+        const gross = l.qty * l.unitCents;
+        const off = i === lines.length - 1 ? left : goods > 0 ? Math.min(left, Math.round((first.discount * gross) / goods)) : 0;
+        left -= off;
+        return { reference: `${i + 1} ${l.productName}`, amountCents: Math.max(0, gross - off), digital: l.isDigital };
+      });
+      const setup = await chargeSetup(collection.userId);
+      const quoted = await stripeTaxQuote({
+        currency: storeProfile.currency,
+        lines: quoteLines,
+        shippingCents: first.shipping,
+        address: pickup ? { country, region } : { line1: shipTo.line1, city: shipTo.city, region, postal: shipTo.postal, country },
+        stripeAccount: setup.stripeAccount || undefined,
+      });
+      if ("error" in quoted) taxNote = "";
+      else {
+        taxCentsOverride = quoted.taxCents;
+        taxCalcId = quoted.calcId;
+        taxSource = "STRIPE";
+        tax = { ...tax, label: quoted.label, ratePct: quoted.ratePct };
+      }
+    }
+  }
+  const checkoutInput = { ...baseInput, taxRate: tax.ratePct, taxCentsOverride };
   // Print credits only pay for printed products (never downloads, shipping or tax).
   let giftBalance = giftCard ? giftCard.balanceCents : null;
   if (giftCard && giftCard.kind === "PRINT_CREDIT") {
@@ -262,6 +357,11 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
     shippingGroups: shippingQuote.groups,
     taxLabel: tax.label,
     taxRatePct: tax.ratePct,
+    taxSource,
+    taxNote,
+    pickup,
+    shipCountries: shipCountryList(storeProfile.shipCountries),
+    shipCountryError,
     paymentMethods,
     onlinePaymentEnabled,
     paymentsMode: pay.mode,
@@ -283,12 +383,24 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
 
   const customerName = typeof body.customerName === "string" ? body.customerName.trim() : "";
   const customerEmail = typeof body.customerEmail === "string" ? body.customerEmail.trim().toLowerCase() : "";
-  const shippingAddress = typeof body.shippingAddress === "string" ? body.shippingAddress.trim() : "";
+  const hasPhysicalEarly = lines.some((l) => !l.isDigital) || extraItems.some((e) => !e.isDigital);
+  const structured = Boolean(body.shipTo && typeof body.shipTo === "object");
+  if (hasPhysicalEarly && !pickup && structured) {
+    const problem = shipToProblem(shipTo);
+    if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+  }
+  if (shipCountryError) return NextResponse.json({ error: shipCountryError }, { status: 400 });
+  const pickupOption = pickup ? physicalGroups.flatMap((g) => g.options).find((o) => o.pickup && physicalGroups.some((g) => g.selectedId === o.id)) : undefined;
+  const shippingAddress = pickup
+    ? `Pickup${pickupOption?.pickupAddress ? `: ${pickupOption.pickupAddress}` : ""}`
+    : structured
+      ? shipToText(shipTo)
+      : typeof body.shippingAddress === "string" ? body.shippingAddress.trim() : "";
   if (!customerName || !/.+@.+\..+/.test(customerEmail)) {
     return NextResponse.json({ error: "Please enter your name and a valid email" }, { status: 400 });
   }
   const hasPhysical = lines.some((l) => !l.isDigital) || extraItems.some((e) => !e.isDigital);
-  if (storeProfile.taxEnabled && storeProfile.taxMode === "AUTO" && !country) {
+  if (storeProfile.taxEnabled && storeProfile.taxMode !== "MANUAL" && !country) {
     return NextResponse.json({ error: "Please choose your country and state or province for tax" }, { status: 400 });
   }
   // The client only chooses HOW to pay, from the methods that are really
@@ -336,10 +448,17 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
       shippingCountry: country,
       shippingRegion: region,
       taxLabel: totals.tax > 0 ? tax.label : "",
+      taxSource: totals.tax > 0 || taxSource === "STRIPE" ? taxSource : "",
+      taxCalcId,
+      shipTo: structured && !pickup ? JSON.stringify(shipTo) : "",
+      pickup,
+      // S27: lab items wait this long after the order so the photographer can review or retouch first.
+      labHoldUntil: labCount > 0 ? holdUntil(new Date(), storeProfile.orderDelayHours) : null,
       fulfillment,
       items: {
         create: [
-          ...lines.map((l) => ({
+          ...lines.map((l, i) => ({
+            photoIds: designs.get(i)?.data.slots.join(",") ?? "",
             productId: l.productId,
             productName: l.productName,
             variantName: l.variantName,
@@ -379,6 +498,21 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   // processor fee, plan commission on the pre-discount subtotal, payout).
   await settleOrderMaths(order.id);
 
+  // Save each design and make its print file, so the lab (or the studio)
+  // prints exactly what the client approved.
+  for (const [i, d] of Array.from(designs.entries())) {
+    const item = order.items[i];
+    if (!item) continue;
+    const saved = await db.storeDesign.create({
+      data: { userId: collection.userId, collectionId: collection.id, productId: d.productId, variantId: d.variantId, kind: d.kind, layoutId: d.layoutId, dataJson: JSON.stringify(d.data) },
+    });
+    const printFileUrl = await ensurePrintFile(saved.id, item.variantName);
+    await db.orderItem.update({ where: { id: item.id }, data: { designId: saved.id, printFileUrl } });
+  }
+
+  if (!awaiting && taxCalcId) {
+    await import("@/lib/store-tax").then((m) => m.recordStripeTax(order.id)).catch(() => "");
+  }
   if (coupon) {
     await db.coupon.update({ where: { id: coupon.id }, data: { useCount: { increment: 1 } } });
   }
@@ -395,6 +529,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   if (labCount > 0) {
     const labOrder = await createLabOrder(order.id);
     if (labOrder && !awaiting) {
+      // Honours the review hold: stays queued until the hold ends, then goes by itself.
       const result = await sendLabOrder(labOrder.id);
       labNote = result.detail;
     } else if (labOrder) {
@@ -486,6 +621,8 @@ ${businessName}`,
     totals,
     ...meta,
     paymentMethod,
+    pickupAddress: pickupOption?.pickupAddress ?? "",
+    pickupNote: pickupOption?.pickupNote ?? "",
     awaitingPayment: awaiting,
     offlineInstructions: awaiting && chosen === "offline" ? storeProfile.offlineInstructions : "",
     emailDelivered: confirmationMail.sent,

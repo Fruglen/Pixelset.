@@ -29,14 +29,14 @@ type Profile = {
 
 export default function StoreSettingsClient({
   profile,
-  labKeyPresent,
-  webhookPresent,
+  labCard,
   payments,
 }: {
+  labCard?: React.ReactNode;
   profile: Profile;
   payments: { label: string; mode: "test" | "live" | null; cardReady: boolean; paypalReady: boolean };
-  labKeyPresent: boolean;
-  webhookPresent: boolean;
+  labKeyPresent?: boolean;
+  webhookPresent?: boolean;
 }) {
   const router = useRouter();
   const [storeOpen, setStoreOpen] = useState(profile.storeOpen);
@@ -49,11 +49,7 @@ export default function StoreSettingsClient({
   const [offlineInstructions, setOfflineInstructions] = useState(profile.offlineInstructions);
   const [digitalLicense, setDigitalLicense] = useState(profile.digitalLicense);
   const [termsOfSale, setTermsOfSale] = useState(profile.termsOfSale);
-  const [labEnabled, setLabEnabled] = useState(profile.labEnabled);
-  const [labName, setLabName] = useState(profile.labName);
-  const [labEmail, setLabEmail] = useState(profile.labEmail);
-  const [labEndpoint, setLabEndpoint] = useState(profile.labEndpoint);
-  const [whiteLabelPackaging, setWhiteLabelPackaging] = useState(profile.whiteLabelPackaging);
+    const [whiteLabelPackaging, setWhiteLabelPackaging] = useState(profile.whiteLabelPackaging);
   const [orderDelayHours, setOrderDelayHours] = useState(profile.orderDelayHours);
   const [maintainMarkup, setMaintainMarkup] = useState(profile.maintainMarkup);
   const [rounding, setRounding] = useState(profile.rounding);
@@ -80,10 +76,6 @@ export default function StoreSettingsClient({
         offlineInstructions,
         digitalLicense,
         termsOfSale,
-        labEnabled,
-        labName,
-        labEmail,
-        labEndpoint,
         whiteLabelPackaging,
         orderDelayHours,
         maintainMarkup,
@@ -198,19 +190,18 @@ export default function StoreSettingsClient({
         <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
           Order Delay — {orderDelayHours} {orderDelayHours === 1 ? "Hour" : "Hours"}
         </h2>
-        <div className="flex items-center gap-2 max-w-48">
-          <input
-            type="number"
-            min={0}
-            max={168}
-            className="input"
-            value={orderDelayHours}
-            onChange={(e) => setOrderDelayHours(Math.min(168, Math.max(0, Math.round(Number(e.target.value) || 0))))}
-          />
-          <span className="text-sm text-neutral-500">hours</span>
-        </div>
+        <label className="sr-only" htmlFor="order-delay">Review time</label>
+        <select id="order-delay" className="input max-w-xs" value={orderDelayHours} onChange={(e) => setOrderDelayHours(Number(e.target.value))} data-testid="order-delay">
+          {[0, 6, 12, 24, 48, 72, 168].map((h) => (
+            <option key={h} value={h}>
+              {h === 0 ? "No wait: send to the lab straight away" : h < 24 ? `${h} hours` : h === 24 ? "1 day" : h === 168 ? "1 week" : `${h / 24} days`}
+            </option>
+          ))}
+          {![0, 6, 12, 24, 48, 72, 168].includes(orderDelayHours) && <option value={orderDelayHours}>{orderDelayHours} hours</option>}
+        </select>
         <p className="text-xs text-neutral-400">
-          How long a new paid order waits before you start fulfilling it, so clients have time to ask for changes.
+          How long a paid lab order waits before it is sent to the lab. Use the time to swap in a retouched photo or fix a crop. When it ends
+          the order goes by itself; you can also send it sooner or hold it longer from the order page.
         </p>
       </div>
 
@@ -263,58 +254,7 @@ export default function StoreSettingsClient({
         <textarea className="input h-28" value={digitalLicense} onChange={(e) => setDigitalLicense(e.target.value)} />
       </div>
 
-      <div className="card p-5 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Lab Fulfillment</h2>
-          <span className="text-xs px-2 py-1 rounded-full bg-neutral-100 text-neutral-600">Planned</span>
-        </div>
-        <p className="text-sm text-neutral-500">
-          Automatic print lab fulfillment is planned but not yet available. The lab connection settings
-          below are saved with your store. For now, fulfill print orders yourself using the order details
-          and Lightroom copy list.
-        </p>
-        <fieldset disabled className="space-y-3 opacity-60">
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={labEnabled} onChange={(e) => setLabEnabled(e.target.checked)} />
-          Enable sending lab orders to the lab API
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="label">Lab name</label>
-            <input className="input" value={labName} onChange={(e) => setLabName(e.target.value)} placeholder="WHCC" />
-          </div>
-          <div>
-            <label className="label">Lab account email</label>
-            <input className="input" value={labEmail} onChange={(e) => setLabEmail(e.target.value)} placeholder="account@yourstudio.com" />
-          </div>
-        </div>
-        <div>
-          <label className="label">Lab API endpoint</label>
-          <input className="input" value={labEndpoint} onChange={(e) => setLabEndpoint(e.target.value)} placeholder="https://api.whcc.com/orders" />
-        </div>
-        <p className="text-xs text-neutral-400">
-          Orders with lab products always generate a complete lab order payload. It is POSTed to the endpoint
-          only when the toggle is on, an endpoint is set, and the LAB_API_KEY environment variable exists
-          {labKeyPresent ? " (key detected)" : " (key not set)"}. Otherwise payloads stay queued on the order,
-          clearly marked as not sent.
-        </p>
-        <p className="text-xs text-neutral-400">
-          Lab status updates: the lab POSTs to <span className="font-mono">/api/store/lab-webhook</span> with the
-          LAB_WEBHOOK_SECRET bearer token{webhookPresent ? " (secret detected)" : ", which is not set, so the webhook is Not connected"}.
-          Until then, move lab orders through the timeline by hand on the order page.
-        </p>
-        <div className="border-t border-neutral-100 pt-3">
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={whiteLabelPackaging} onChange={(e) => setWhiteLabelPackaging(e.target.checked)} />
-            White label packaging
-          </label>
-          <p className="text-xs text-neutral-400 mt-1">
-            Lab shipments carry no Pixora or lab branding, only your studio name on the packing label. The
-            choice is written into every lab order payload.
-          </p>
-        </div>
-        </fieldset>
-      </div>
+      {labCard}
 
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex items-center gap-3">
