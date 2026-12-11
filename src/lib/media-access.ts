@@ -141,14 +141,16 @@ export async function canReadMediaKey(key: string, qsToken: string): Promise<boo
     }
   }
 
-  // Published website media, fonts and logos appear on logged-out public pages.
+  // Published website media, fonts and logos appear on logged-out public pages,
+  // and so does a published mobile gallery app's own logo (A11).
   if (root === "uploads" && (scope === "brand" || scope?.startsWith("site-"))) {
-    const [media, brandUser, site] = await Promise.all([
+    const [media, brandUser, site, app] = await Promise.all([
       db.siteMedia.findFirst({ where: { url: { in: urls } }, select: { id: true } }),
       db.user.findFirst({ where: { brandLogoUrl: { in: urls } }, select: { id: true } }),
       db.website.findFirst({ where: { logoUrl: { in: urls } }, select: { id: true } }),
+      db.mobileApp.findFirst({ where: { logoUrl: { in: urls }, enabled: true }, select: { id: true } }),
     ]);
-    if (media || brandUser || site) return true;
+    if (media || brandUser || site || app) return true;
   }
 
   return !!user;
