@@ -2,36 +2,151 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ------------------------------------------------------------------------
+   Pixora "Contact Sheet" theme. Tokens live in tailwind.config.ts; the guide
+   is docs/design-system.md. Fonts are self-hosted from /public/fonts (both
+   SIL Open Font License, licence texts sit next to the files).
+   ------------------------------------------------------------------------ */
+@font-face {
+  font-family: "Inter Tight";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/InterTight-Variable-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Inter Tight";
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/InterTight-Variable-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Inter Tight";
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url("/fonts/InterTight-Italic-Variable-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/IBMPlexMono-400-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/IBMPlexMono-400-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/IBMPlexMono-500-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/IBMPlexMono-500-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/IBMPlexMono-600-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/IBMPlexMono-600-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
+  /* Pixora chrome tokens, for the few places that need raw CSS. */
+  --px-paper: #ffffff;
+  --px-ink: #111111;
+  --px-red: #d7261e;
+  --px-rule: #e2e2e2;
+  --px-muted: #555555;
+  --px-sans: "Inter Tight", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+  --px-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Client gallery defaults; a gallery's own palette and fonts override these. */
   --g-bg: #ffffff;
-  --g-text: #1c1917;
-  --g-accent: #8a7357;
-  --g-muted: #f5f3f0;
-  --g-display: "EB Garamond", Georgia, serif;
-  --g-body: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  --g-text: #111111;
+  --g-accent: #111111;
+  --g-muted: #f4f4f4;
+  --g-display: var(--px-sans);
+  --g-body: var(--px-sans);
 }
 
 html {
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   @apply text-ink bg-white;
-  font-family: "Nunito Sans", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--px-sans);
 }
 
-/* Checkboxes, radios and range inputs take the product accent by default;
-   an explicit Tailwind accent-* utility on the element still wins. */
+::selection {
+  background: #111111;
+  color: #ffffff;
+}
+
+/* Checkboxes, radios and range inputs: a checked box is a pick, so it is red.
+   An explicit Tailwind accent-* utility on the element still wins. */
 input[type="checkbox"],
 input[type="radio"],
 input[type="range"] {
-  accent-color: #12a37f;
+  accent-color: #d7261e;
+}
+
+@layer base {
+  /* Headings set in the display face are heavy and tight, as on the sheets.
+     A weight or tracking utility on the element still wins. */
+  .font-display {
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  /* Pages that carry a photographer's own brand, palette or template keep
+     that brand's heading weight. */
+  :where(.branded, .doc-themed, .gallery-root, .site-root) .font-display {
+    font-weight: var(--brand-display-weight, 400);
+    letter-spacing: var(--brand-display-tracking, normal);
+  }
+  :focus-visible {
+    outline: 2px solid #111111;
+    outline-offset: 2px;
+  }
 }
 
 /* Dashboard type scale + gentle page-entry fade (dashboard shell only). */
 .dash h1 {
-  font-weight: 600;
-  letter-spacing: -0.011em;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+.dash h2 {
+  letter-spacing: -0.015em;
 }
 @keyframes pageEnter {
   from { opacity: 0; transform: translateY(4px); }
@@ -58,25 +173,160 @@ input[type="range"] {
 }
 
 .input {
-  @apply w-full rounded-md border border-neutral-300 px-3 py-2 text-sm outline-none transition-colors focus:border-brand-500 focus:ring-1 focus:ring-brand-500 bg-white text-ink;
+  @apply w-full rounded border border-neutral-300 px-3 py-2 text-sm outline-none transition-colors hover:border-neutral-400 focus:border-ink focus:ring-1 focus:ring-ink bg-white text-ink;
 }
 .btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply inline-flex items-center justify-center gap-2 rounded px-4 py-2 text-sm font-bold transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
 }
+/* Primary = ink black (the designs' "Download all", "New gallery"). */
 .btn-primary {
-  @apply btn bg-brand-500 text-white shadow-sm hover:bg-brand-600 active:bg-brand-700;
+  @apply btn bg-ink text-white hover:bg-neutral-700 active:bg-black;
 }
+/* Secondary = ink keyline (the designs' "Pick favorites"). */
 .btn-secondary {
-  @apply btn border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100 hover:border-neutral-400;
+  @apply btn border-[1.5px] border-ink bg-white text-ink hover:bg-neutral-100 active:bg-neutral-200;
+}
+/* Red button: only for the pick / the one action that must stand out. */
+.btn-accent {
+  @apply btn bg-brand-500 text-white hover:bg-brand-600 active:bg-brand-700;
 }
 .btn-danger {
-  @apply btn border border-red-200 bg-white text-red-600 hover:bg-red-50;
+  @apply btn border-[1.5px] border-brand-500 bg-white text-brand-600 hover:bg-brand-50;
 }
 .card {
-  @apply rounded-xl border border-neutral-200/80 bg-white shadow-soft transition-shadow duration-200;
+  @apply rounded border border-neutral-200 bg-white;
 }
 .label {
-  @apply block text-xs font-semibold uppercase tracking-wide text-neutral-500 mb-1;
+  @apply block font-mono text-[11px] font-medium uppercase tracking-frame text-neutral-500 mb-1;
+}
+
+/* Touch screens: buttons and fields are at least 44px tall. */
+@media (pointer: coarse) {
+  .btn,
+  .btn-primary,
+  .btn-secondary,
+  .btn-accent,
+  .btn-danger,
+  .input {
+    min-height: 44px;
+  }
+  textarea.input {
+    min-height: 88px;
+  }
+}
+
+/* ---- Contact sheet details (use these on any photo grid or list) ---- */
+/* Mono caption line: frame numbers, counts, dates, status ("248 FRAMES · SHARED"). */
+.frame-meta {
+  font-family: var(--px-mono);
+  font-size: 12px;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #555555;
+}
+/* Frame number under (or on) a photo: 001, 002 ... */
+.frame-no {
+  font-family: var(--px-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: #555555;
+  font-variant-numeric: tabular-nums;
+}
+.frame-no.is-picked,
+.is-picked > .frame-no {
+  color: #d7261e;
+  font-weight: 500;
+}
+/* Frame number sitting on top of the photo (dense grids). */
+.frame-tag {
+  font-family: var(--px-mono);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  background: #ffffff;
+  color: #111111;
+  padding: 3px 4px;
+}
+.frame-tag.is-picked {
+  background: #d7261e;
+  color: #ffffff;
+}
+/* Grease pencil ring around a picked / selected photo. */
+.pick-ring {
+  outline: 2px solid #d7261e;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+/* Same ring drawn inside the photo, for tight grids (client gallery masonry). */
+.pick-ring-inset {
+  outline: 2px solid #d7261e;
+  outline-offset: -2px;
+}
+/* Frame number under a client gallery photo. It takes the gallery's own text
+   colour (so it works on every palette, dark ones too); a pick turns red. */
+.gal-frame-no {
+  font-family: var(--px-mono);
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+  color: color-mix(in srgb, var(--g-text, #111111) 70%, transparent);
+}
+.gal-frame-no.is-picked {
+  color: #d7261e;
+  font-weight: 500;
+}
+/* Mono section heading ("NEEDS YOU · 3"). Add .is-alert for the red one. */
+.sheet-label {
+  font-family: var(--px-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #555555;
+}
+.sheet-label.is-alert {
+  color: #d7261e;
+}
+/* Hairline list row with a 44px+ tap height. */
+.sheet-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e2e2e2;
+}
+/* Active item in a sidebar: gray bar with the red pencil mark on the left. */
+.nav-active {
+  background: #f4f4f4;
+  color: #111111;
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 #d7261e;
+}
+/* Thin black rule (the strong divider, e.g. above the phone tab bar). */
+.rule-ink {
+  border-color: #111111;
+}
+/* Phone tab bar item: mono caps, active item underlined in red. */
+.tabbar-item {
+  font-family: var(--px-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #555555;
+}
+.tabbar-item.is-active {
+  color: #111111;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: #d7261e;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
 }
 /* Mobile fix 2026-12-10: hover-only per-photo actions are unreachable on
    touch screens, so devices without hover always show them. */
@@ -86,7 +336,7 @@ input[type="range"] {
   }
 }
 .tab-active {
-  @apply border-b-2 border-brand-500 text-neutral-900 font-medium;
+  @apply border-b-2 border-ink text-ink font-medium;
 }
 .tab-inactive {
   @apply border-b-2 border-transparent text-neutral-500 hover:text-neutral-800;
@@ -303,7 +553,7 @@ input[type="range"] {
    Pages that render with brandVars() + the "branded" class take the brand's
    button colour and heading font from Settings > Account > Brand. */
 .branded .btn-primary {
-  background-color: var(--brand-accent, #171717);
+  background-color: var(--brand-accent, #111111);
 }
 .branded .btn-primary:hover {
   filter: brightness(1.12);
@@ -342,7 +592,7 @@ input[type="range"] {
   }
   .print-header {
     display: block !important;
-    border-bottom: 2px solid #171717;
+    border-bottom: 2px solid #111111;
     padding-bottom: 10px;
     margin-bottom: 18px;
   }
@@ -352,7 +602,7 @@ input[type="range"] {
     bottom: 0;
     right: 0;
     font-size: 10px;
-    color: #737373;
+    color: #555555;
   }
   .print-avoid-break {
     break-inside: avoid;
@@ -428,7 +678,7 @@ input[type="range"] {
   .doc-themed,
   .doc-themed .bg-white {
     background-color: #fff !important;
-    color: #171717 !important;
+    color: #111111 !important;
   }
 }
 
@@ -489,24 +739,29 @@ input[type="range"] {
 
 
 /* ------------------------------------------------------------------------
-   Pixora public pages design system (landing, pricing, features, auth).
-   Scoped under .mkt so the dashboard and client galleries are untouched.
-   Palette: warm paper + ink, one bronze accent. Type: EB Garamond display,
-   Nunito Sans body (Georgia / Helvetica fallbacks when fonts are blocked).
+   Pixora public pages (landing, pricing, features, auth). Scoped under .mkt.
+   Contact Sheet: white paper, ink type, hairline rules, red for the pick.
+   Type: Inter Tight (heavy, tight headings), IBM Plex Mono for labels.
+   The --mk-serif name is kept so existing markup keeps working; it now
+   points at the display sans.
    ------------------------------------------------------------------------ */
 .mkt {
-  --mk-paper: #f7f4ef;
-  --mk-paper-2: #efe9e0;
-  --mk-ink: #1b1916;
-  --mk-ink-2: #3a3530;
-  --mk-muted: #6e665c;
-  --mk-line: #e2dbd0;
-  --mk-accent: #8a7357;
-  --mk-accent-deep: #6c5940;
-  --mk-danger: #a03a2c;
-  --mk-ok: #3f6b4a;
-  --mk-serif: "EB Garamond", Georgia, "Times New Roman", serif;
-  --mk-sans: "Nunito Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mk-paper: #ffffff;
+  --mk-paper-2: #f4f4f4;
+  --mk-ink: #111111;
+  --mk-ink-2: #333333;
+  --mk-muted: #555555;
+  --mk-line: #e2e2e2;
+  --mk-accent: #d7261e;
+  --mk-accent-deep: #bd1f18;
+  --mk-danger: #bd1f18;
+  --mk-ok: #1f7438;
+  --mk-on-ink: #ffffff;
+  --mk-on-ink-2: #cfcfcf;
+  --mk-on-ink-muted: #a3a3a3;
+  --mk-serif: var(--px-sans);
+  --mk-sans: var(--px-sans);
+  --mk-mono: var(--px-mono);
   --mk-ease: cubic-bezier(0.22, 1, 0.36, 1);
   background: var(--mk-paper);
   color: var(--mk-ink);
@@ -514,47 +769,49 @@ input[type="range"] {
   font-size: 16px;
   line-height: 1.6;
 }
-.mkt ::selection { background: #e6d9c6; color: var(--mk-ink); }
-.mkt .mk-serif { font-family: var(--mk-serif); font-weight: 400; letter-spacing: -0.01em; }
+.mkt ::selection { background: var(--mk-ink); color: #fff; }
+.mkt .mk-serif { font-family: var(--mk-serif); font-weight: 800; letter-spacing: -0.02em; }
 /* Type scale (fluid). */
-.mkt .mk-display { font-family: var(--mk-serif); font-size: clamp(2.6rem, 6.2vw, 5.4rem); line-height: 1.02; letter-spacing: -0.025em; font-weight: 400; }
-.mkt .mk-h2 { font-family: var(--mk-serif); font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.08; letter-spacing: -0.02em; font-weight: 400; }
-.mkt .mk-h3 { font-family: var(--mk-serif); font-size: clamp(1.4rem, 2.2vw, 1.75rem); line-height: 1.2; font-weight: 400; }
-.mkt .mk-lead { font-size: clamp(1.05rem, 1.4vw, 1.2rem); line-height: 1.65; color: var(--mk-ink-2); }
-.mkt .mk-eyebrow { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: var(--mk-accent-deep); }
+.mkt .mk-display { font-family: var(--mk-serif); font-size: clamp(2.6rem, 6.4vw, 5.6rem); line-height: 0.98; letter-spacing: -0.035em; font-weight: 800; }
+.mkt .mk-h2 { font-family: var(--mk-serif); font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.04; letter-spacing: -0.03em; font-weight: 800; }
+.mkt .mk-h3 { font-family: var(--mk-serif); font-size: clamp(1.3rem, 2.1vw, 1.6rem); line-height: 1.15; letter-spacing: -0.02em; font-weight: 800; }
+.mkt .mk-lead { font-size: clamp(1.05rem, 1.4vw, 1.2rem); line-height: 1.6; color: var(--mk-ink-2); }
+.mkt .mk-eyebrow { font-family: var(--mk-mono); font-size: 0.75rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mk-accent); }
+.mkt .mk-mono { font-family: var(--mk-mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; }
 .mkt .mk-muted { color: var(--mk-muted); }
 .mkt .mk-rule { height: 1px; background: var(--mk-line); }
 .mkt .mk-container { width: 100%; max-width: 1200px; margin: 0 auto; padding-left: 1.25rem; padding-right: 1.25rem; }
 @media (min-width: 768px) { .mkt .mk-container { padding-left: 2rem; padding-right: 2rem; } }
-.mkt .mk-section { padding-top: clamp(4.5rem, 9vw, 8rem); padding-bottom: clamp(4.5rem, 9vw, 8rem); }
+.mkt .mk-section { padding-top: clamp(4rem, 8vw, 7rem); padding-bottom: clamp(4rem, 8vw, 7rem); }
 
-/* Buttons */
-.mkt .mk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 46px; padding: 0 1.4rem; border-radius: 999px; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.01em; transition: background-color .25s var(--mk-ease), color .25s var(--mk-ease), border-color .25s var(--mk-ease), transform .25s var(--mk-ease); white-space: nowrap; }
+/* Buttons: square, ink first. */
+.mkt .mk-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 48px; padding: 0 1.4rem; border-radius: 2px; font-size: 0.95rem; font-weight: 700; letter-spacing: 0; transition: background-color .2s var(--mk-ease), color .2s var(--mk-ease), border-color .2s var(--mk-ease); white-space: nowrap; }
 .mkt .mk-btn:active { transform: translateY(1px); }
-.mkt .mk-btn:focus-visible, .mkt .mk-link:focus-visible, .mkt .mk-focus:focus-visible { outline: 2px solid var(--mk-accent); outline-offset: 3px; }
+.mkt .mk-btn:focus-visible, .mkt .mk-link:focus-visible, .mkt .mk-focus:focus-visible { outline: 2px solid var(--mk-ink); outline-offset: 3px; }
 .mkt .mk-btn-dark { background: var(--mk-ink); color: #fff; }
-.mkt .mk-btn-dark:hover { background: #34302b; }
+.mkt .mk-btn-dark:hover { background: var(--mk-accent); }
 .mkt .mk-btn-light { background: #fff; color: var(--mk-ink); }
 .mkt .mk-btn-light:hover { background: var(--mk-paper-2); }
-.mkt .mk-btn-ghost { border: 1px solid #cfc6b8; color: var(--mk-ink); background: transparent; }
-.mkt .mk-btn-ghost:hover { border-color: var(--mk-ink); }
+.mkt .mk-btn-ghost { border: 1.5px solid var(--mk-ink); color: var(--mk-ink); background: transparent; }
+.mkt .mk-btn-ghost:hover { background: var(--mk-ink); color: #fff; }
 .mkt .mk-btn[disabled] { opacity: .55; cursor: not-allowed; }
-.mkt .mk-link { text-decoration: underline; text-decoration-color: #c9bda9; text-underline-offset: 3px; transition: text-decoration-color .2s; }
-.mkt .mk-link:hover { text-decoration-color: currentColor; }
+.mkt .mk-link { text-decoration: underline; text-decoration-color: var(--mk-ink); text-decoration-thickness: 1px; text-underline-offset: 3px; transition: color .2s, text-decoration-color .2s; }
+.mkt .mk-link:hover { color: var(--mk-accent); text-decoration-color: var(--mk-accent); }
 
 /* Forms */
-.mkt .mk-field label { display: block; font-size: 0.82rem; font-weight: 700; color: var(--mk-ink-2); margin-bottom: 0.4rem; }
-.mkt .mk-input { width: 100%; min-height: 48px; border-radius: 12px; border: 1px solid #d6cdbf; background: #fff; padding: 0 0.95rem; font-size: 16px; color: var(--mk-ink); transition: border-color .2s, box-shadow .2s; }
-.mkt .mk-input::placeholder { color: #a59c8f; }
-.mkt .mk-input:hover { border-color: #bcb09e; }
-.mkt .mk-input:focus { outline: none; border-color: var(--mk-ink); box-shadow: 0 0 0 3px rgba(138,115,87,.22); }
-.mkt .mk-input[aria-invalid="true"] { border-color: var(--mk-danger); }
-.mkt .mk-input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px rgba(160,58,44,.18); }
+.mkt .mk-field label { display: block; font-family: var(--mk-mono); font-size: 0.72rem; font-weight: 500; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mk-muted); margin-bottom: 0.4rem; }
+.mkt .mk-input { width: 100%; min-height: 48px; border-radius: 2px; border: 1px solid #cfcfcf; background: #fff; padding: 0 0.95rem; font-size: 16px; color: var(--mk-ink); transition: border-color .2s, box-shadow .2s; }
+.mkt .mk-input::placeholder { color: #767676; }
+.mkt .mk-input:hover { border-color: #767676; }
+.mkt .mk-input:focus { outline: none; border-color: var(--mk-ink); box-shadow: 0 0 0 1px var(--mk-ink); }
+.mkt .mk-input[aria-invalid="true"] { border-color: var(--mk-accent); }
+.mkt .mk-input[aria-invalid="true"]:focus { box-shadow: 0 0 0 1px var(--mk-accent); }
 .mkt .mk-hint { font-size: 0.8rem; color: var(--mk-muted); margin-top: 0.35rem; }
 .mkt .mk-error-text { font-size: 0.8rem; color: var(--mk-danger); margin-top: 0.35rem; }
+.mkt .mk-alert { border: 1.5px solid var(--mk-accent); background: #fdf2f1; color: var(--mk-danger); border-radius: 2px; }
 
-/* Cards */
-.mkt .mk-card { background: #fff; border: 1px solid var(--mk-line); border-radius: 20px; }
+/* Cards: a ruled box, no shadow. */
+.mkt .mk-card { background: #fff; border: 1px solid var(--mk-line); border-radius: 4px; }
 
 /* Scroll reveal (progressive: content is visible without JS). */
 .mkt .mk-reveal { opacity: 1; transform: none; }

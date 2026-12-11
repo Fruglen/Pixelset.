@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { brandFor, type Brand } from "./brand";
+import { brandFor, displayWeightVars, type Brand } from "./brand";
 import { sitePaletteById } from "./website";
 import { fontFaceCss, googleFontsHref, resolveSiteFonts } from "./fonts";
 
@@ -49,13 +49,13 @@ export async function documentTheme(userId: string): Promise<DocTheme> {
     brand,
     paletteId: site ? palette.id : "none",
     fontThemeId: site?.fontTheme ?? "none",
-    bg: site ? palette.bg : "#faf9f7",
-    text: site ? palette.text : "#1c1c1c",
+    bg: site ? palette.bg : "#f4f4f4",
+    text: site ? palette.text : "#111111",
     // the document itself reads as paper: white on light palettes, the palette's raised tone on dark ones
     paper: site ? (dark ? palette.muted : "#ffffff") : "#ffffff",
-    paperText: site ? palette.text : "#1c1c1c",
+    paperText: site ? palette.text : "#111111",
     accent: brand.custom ? brand.color : site ? palette.accent : brand.color,
-    subtle: site ? palette.subtle : "#737373",
+    subtle: site ? palette.subtle : "#555555",
     display: brandFontChosen || !fonts ? brand.display : fonts.displayCss,
     body: fonts ? fonts.bodyCss : brand.body,
     dark,
@@ -70,6 +70,7 @@ export function docVars(t: DocTheme): Record<string, string> {
     ["--brand" as string]: t.brand.color,
     ["--brand-accent" as string]: t.accent,
     ["--brand-display" as string]: t.display,
+    ...displayWeightVars(t.display),
     ["--doc-bg" as string]: t.bg,
     ["--doc-text" as string]: t.text,
     ["--doc-paper" as string]: t.paper,
