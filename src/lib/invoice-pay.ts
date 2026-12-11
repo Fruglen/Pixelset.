@@ -1,15 +1,25 @@
 import { db } from "./db";
 import { calcTotals, fmtMoney, logStudioMessage, parseItems } from "./studio";
-import { recordPayment } from "./studio-flow";
+import { ledger, redeemGiftCard } from "./pay-settle";
+import { processorName } from "./processors";
 import { notify } from "./notify";
 
-// Night build: one code path for settling an invoice payment, used by the
-// recorded (demo) checkout, by the Stripe webhook when a live Checkout
-// session completes, and by the PayPal capture return. `live` payments carry
-// their processor reference in the inbox log line.
+// One code path for settling an invoice payment: the Stripe webhook when a
+// Checkout session completes, the PayPal capture return, and a payment fully
+// covered by a gift card. Safe to call twice for the same processor
+// reference (the second call changes nothing).
 export async function applyInvoicePayment(
   token: string,
-  opts: { installmentId?: string; method: string; tipCents?: number; live?: boolean; processorRef?: string }
+  opts: {
+    installmentId?: string;
+    method: string;
+    tipCents?: number;
+    live?: boolean;
+    processor?: string;
+    processorRef?: string;
+    giftCents?: number;
+    giftCardId?: string;
+  }
 ): Promise<{ ok: true; status: string; paidCents: number } | { error: string; status?: number }> {
   const invoice = await db.invoice.findUnique({
     where: { token },
@@ -17,6 +27,11 @@ export async function applyInvoicePayment(
   });
   if (!invoice) return { error: "Invoice not found", status: 404 };
   if (invoice.status === "DRAFT") return { error: "This invoice isn't open for payment yet.", status: 400 };
+  if (invoice.status === "CANCELLED") return { error: "This invoice was cancelled.", status: 400 };
+  if (opts.processorRef) {
+    const seen = await db.studioPayment.findFirst({ where: { userId: invoice.userId, source: "INVOICE", sourceId: invoice.id, processorRef: opts.processorRef } });
+    if (seen) return { ok: true, status: invoice.status === "PAID" ? "PAID" : "PARTIAL", paidCents: 0 };
+  }
   if (invoice.status === "PAID") return { ok: true, status: "PAID", paidCents: 0 };
 
   const method = opts.method;
@@ -29,7 +44,7 @@ export async function applyInvoicePayment(
     const inst = invoice.installments.find((i) => i.id === String(opts.installmentId ?? ""));
     if (!inst) return { error: "Pick a payment to make", status: 400 };
     if (inst.paidAt) return { error: "That instalment is already paid.", status: 400 };
-    await db.invoiceInstallment.update({ where: { id: inst.id }, data: { paidAt: now, paymentMethod: method } });
+    await db.invoiceInstallment.update({ where: { id: inst.id }, data: { paidAt: now, paymentMethod: method, processorRef: opts.processorRef ?? "", refundedCents: 0 } });
     paidCents = inst.amountCents;
     label = inst.label || `Payment ${inst.order + 1}`;
   } else {
@@ -38,8 +53,11 @@ export async function applyInvoicePayment(
     label = "Full balance";
   }
 
+  const gift = opts.giftCardId ? await redeemGiftCard(opts.giftCardId, Math.min(paidCents, Math.max(0, opts.giftCents ?? 0))) : 0;
   const data: Record<string, unknown> = {};
   if (tip > 0) data.tipCents = invoice.tipCents + tip;
+  if (gift > 0) data.creditCents = invoice.creditCents + gift;
+  if (opts.processorRef) data.processorRef = opts.processorRef;
   const fresh = await db.invoice.findUnique({ where: { id: invoice.id }, include: { installments: true } });
   const allPaid = !fresh || fresh.installments.length === 0 || fresh.installments.every((i) => i.paidAt);
   if (allPaid) {
@@ -53,21 +71,37 @@ export async function applyInvoicePayment(
     name: invoice.contact?.name ?? "",
     email: invoice.contact?.email ?? "",
     subject: `Payment received: ${fmtMoney(paidCents + tip)} on ${invoice.number}`,
-    body: `${invoice.contact?.name ?? "The client"} paid ${fmtMoney(paidCents)} (${label}) by ${method} on invoice ${invoice.number}${tip ? ` plus a ${fmtMoney(tip)} tip` : ""}.${allPaid ? " The invoice is now fully paid." : ""}`,
-    meta: opts.live ? `Paid via processor · ${method}${opts.processorRef ? ` · ${opts.processorRef}` : ""}` : `Mock payment · ${method}`,
+    body: `${invoice.contact?.name ?? "The client"} paid ${fmtMoney(paidCents)} (${label}) by ${method} on invoice ${invoice.number}${gift ? ` (${fmtMoney(gift)} of it by gift card)` : ""}${tip ? ` plus a ${fmtMoney(tip)} tip` : ""}.${allPaid ? " The invoice is now fully paid." : ""}`,
+    meta: opts.live ? `Paid via ${processorName(opts.processor) || "processor"} · ${method}${opts.processorRef ? ` · ${opts.processorRef}` : ""}` : `Recorded payment · ${method}`,
   });
 
-  await recordPayment({
-    userId: invoice.userId,
-    source: "INVOICE",
-    sourceId: invoice.id,
-    label: `${invoice.number}, ${label}`,
-    payerName: invoice.contact?.name,
-    payerEmail: invoice.contact?.email,
-    amountCents: paidCents,
-    tipCents: tip,
-    method,
-  });
+  if (paidCents - gift > 0 || tip > 0) {
+    await ledger({
+      userId: invoice.userId,
+      source: "INVOICE",
+      sourceId: invoice.id,
+      label: `${invoice.number}, ${label}`,
+      payerName: invoice.contact?.name,
+      payerEmail: invoice.contact?.email,
+      amountCents: paidCents - gift,
+      tipCents: tip,
+      method,
+      processor: opts.processor,
+      processorRef: opts.processorRef,
+    }).catch(() => undefined);
+  }
+  if (gift > 0) {
+    await ledger({
+      userId: invoice.userId,
+      source: "INVOICE",
+      sourceId: invoice.id,
+      label: `${invoice.number}, ${label} (gift card)`,
+      payerName: invoice.contact?.name,
+      payerEmail: invoice.contact?.email,
+      amountCents: gift,
+      method: "gift card",
+    }).catch(() => undefined);
+  }
   await notify(
     invoice.userId,
     "INVOICE_PAID",
@@ -79,16 +113,19 @@ export async function applyInvoicePayment(
 }
 
 /** Amount currently due for a pay page action (one instalment or full balance). */
-export async function invoiceAmountDue(token: string, installmentId?: string): Promise<{ invoice: NonNullable<Awaited<ReturnType<typeof loadInvoice>>>; dueCents: number } | { error: string }> {
+export async function invoiceAmountDue(token: string, installmentId?: string): Promise<{ invoice: NonNullable<Awaited<ReturnType<typeof loadInvoice>>>; dueCents: number; installmentId: string } | { error: string }> {
   const invoice = await loadInvoice(token);
   if (!invoice) return { error: "Invoice not found" };
+  if (invoice.status === "DRAFT") return { error: "This invoice isn't open for payment yet." };
+  if (invoice.status === "CANCELLED") return { error: "This invoice was cancelled. Nothing is due." };
+  if (invoice.status === "PAID") return { error: "This invoice is already paid." };
   if (invoice.installments.length > 0) {
-    const inst = invoice.installments.find((i) => i.id === String(installmentId ?? "")) ?? invoice.installments.find((i) => !i.paidAt);
+    const inst = invoice.installments.find((i) => i.id === String(installmentId ?? "") && !i.paidAt) ?? invoice.installments.find((i) => !i.paidAt);
     if (!inst) return { error: "Nothing left to pay on this invoice" };
-    return { invoice, dueCents: inst.amountCents };
+    return { invoice, dueCents: inst.amountCents, installmentId: inst.id };
   }
   const totals = calcTotals(parseItems(invoice.items), invoice.taxRate, invoice.discountType, invoice.discountValue, invoice.tipCents);
-  return { invoice, dueCents: totals.total };
+  return { invoice, dueCents: totals.total, installmentId: "" };
 }
 
 function loadInvoice(token: string) {

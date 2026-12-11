@@ -214,6 +214,7 @@ export async function resolveGiftCard(userId: string, code: string) {
   });
   if (!gc) return { giftCard: null, error: "Unknown gift card code" };
   if (!gc.active) return { giftCard: null, error: "This gift card is no longer active" };
+  if (gc.expiresAt && gc.expiresAt.getTime() < Date.now()) return { giftCard: null, error: "This code has expired" };
   if (gc.balanceCents <= 0) return { giftCard: null, error: "This gift card has no remaining balance" };
   return { giftCard: gc, error: "" };
 }

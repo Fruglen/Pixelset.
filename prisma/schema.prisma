@@ -630,6 +630,8 @@ model StudioProfile {
   googleSyncAt DateTime?
   payoutSchedule String @default("WEEKLY")
 
+  terminalLocationId String @default("") // payments worker: Stripe Terminal location for Tap to Pay
+  tipsEnabled Boolean @default(true)
 }
 
 model SessionType {
@@ -797,6 +799,11 @@ model Booking {
   discountCents Int @default(0)
   googleEventId String @default("")
 
+  // payments worker
+  tipCents Int @default(0)
+  giftCardCents Int @default(0)
+  paidCents Int @default(0)
+  processorRef String @default("")
 }
 
 model ContractTemplate {
@@ -930,6 +937,12 @@ model Invoice {
   updatedAt DateTime @updatedAt
   featuredPhotoUrl String @default("")
 
+  // payments worker
+  paymentMethods String @default("") // csv of card,paypal,manual; empty = studio default
+  cancelledAt DateTime?
+  creditCents Int @default(0) // paid by gift card
+  processorRef String @default("")
+  refundedCents Int @default(0)
 }
 
 model InvoiceInstallment {
@@ -942,6 +955,8 @@ model InvoiceInstallment {
   paidAt        DateTime?
   paymentMethod String    @default("")
   order         Int       @default(0)
+  processorRef String @default("") // payments worker
+  refundedCents Int @default(0)
 }
 
 model Quote {
@@ -1052,6 +1067,8 @@ model StoreProfile {
   maintainMarkup  Boolean @default(true)
   rounding        String  @default(".00") // .00 | .50 | .99 (markup-derived prices)
   giftCardSharing String  @default("Email") // Email | Link
+  minOrderCents Int @default(0) // payments worker: smallest order a client can place
+  paypalPayments Boolean @default(false)
 }
 
 model PriceSheet {
@@ -1092,6 +1109,8 @@ model Product {
   markupPct Float @default(0)
   packageItems String @default("")
 
+  allPhotos Boolean @default(false) // payments worker: digital product that unlocks every photo in the gallery
+  pickCount Int @default(0) // payments worker: digital package, client picks this many photos
 }
 
 model ProductVariant {
@@ -1142,6 +1161,8 @@ model GiftCard {
   createdAt DateTime @default(now())
 
   @@unique([userId, code])
+  kind String @default("GIFT") // GIFT (store, sessions, invoices) | PRINT_CREDIT (prints only)
+  expiresAt DateTime?
 }
 
 model Order {
@@ -1190,6 +1211,12 @@ model Order {
   commissionCents Int @default(0)
   payoutCents Int @default(0)
 
+  // payments worker: processor trail for card, wallet and PayPal payments
+  processor String @default("") // "" | stripe | paypal
+  stripeSessionId String @default("")
+  paymentRef String @default("") // Stripe payment intent or PayPal capture id
+  refundedCents Int @default(0)
+  paidAt DateTime?
 }
 
 // Phase 5A — lab fulfillment pipeline: one complete lab order payload per
@@ -1410,6 +1437,7 @@ model PaymentLink {
   createdAt   DateTime @default(now())
 
   @@index([userId])
+  allowTips Boolean @default(true) // payments worker
 }
 
 model StudioPayment {
@@ -1662,4 +1690,13 @@ model SupportMessage {
   createdAt  DateTime  @default(now())
 
   @@index([status, createdAt])
+}
+
+// payments worker: every Stripe webhook event we have handled, so a repeat
+// delivery of the same event never settles anything twice.
+model StripeEvent {
+  id        String   @id // Stripe event id (evt_...)
+  type      String
+  status    String   @default("DONE") // PROCESSING | DONE
+  createdAt DateTime @default(now())
 }

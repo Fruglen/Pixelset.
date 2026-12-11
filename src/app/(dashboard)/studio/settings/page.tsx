@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getStudioProfile } from "@/lib/studio";
-import { processorStatus } from "@/lib/processors";
+import { paymentsStatus, processorStatus } from "@/lib/processors";
 import { googleOAuthConfigured } from "@/lib/google-calendar";
 import { StudioSettings } from "./studio-settings";
 
@@ -36,6 +36,8 @@ export default async function StudioSettingsPage({
         showStripe: p.showStripe,
         showPaypal: p.showPaypal,
         showManual: p.showManual,
+        tipsEnabled: p.tipsEnabled,
+        terminalLocationId: p.terminalLocationId,
         googleCalendarSync: p.googleCalendarSync,
         googleEmail: p.googleEmail,
         googleSyncAt: p.googleSyncAt ? p.googleSyncAt.toISOString() : null,
@@ -43,6 +45,7 @@ export default async function StudioSettingsPage({
         googleConfigured: googleOAuthConfigured(),
       }}
       processors={processorStatus()}
+      payments={paymentsStatus()}
       googleNote={searchParams?.google ?? ""}
     />
   );
