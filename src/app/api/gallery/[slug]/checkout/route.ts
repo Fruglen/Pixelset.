@@ -26,6 +26,7 @@ import { stripeTaxQuote, stripeTaxReady } from "@/lib/store-tax";
 import { chargeSetup } from "@/lib/pay-settle";
 import { cleanDesignData, designProblem, layoutsForProduct, needsDesign, type DesignData } from "@/lib/store-layouts";
 import { ensurePrintFile } from "@/lib/store-designs";
+import { parsePolicies } from "@/lib/gallery-policies";
 
 // Public gallery checkout. POST { lines, customer, couponCode, giftCardCode, paymentMethod, confirm }
 // confirm=false → totals preview; confirm=true → create the order.
@@ -381,6 +382,13 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   if (totals.giftCardError) return NextResponse.json({ error: totals.giftCardError }, { status: 400 });
   if (minOrderError) return NextResponse.json({ error: minOrderError }, { status: 400 });
 
+  // Plans build (P18): when the studio asks clients to agree to its policies, the order is refused without the tick.
+  const studioPolicies = parsePolicies(collection.user.galleryPolicies);
+  if (studioPolicies.requireAccept && body.acceptPolicies !== true) {
+    return NextResponse.json({ error: "Please tick the box to agree to the terms and policies." }, { status: 400 });
+  }
+  const policyNote = studioPolicies.requireAccept ? `Agreed to the studio terms and policies on ${new Date().toISOString().slice(0, 16).replace("T", " ")} UTC.` : "";
+
   const customerName = typeof body.customerName === "string" ? body.customerName.trim() : "";
   const customerEmail = typeof body.customerEmail === "string" ? body.customerEmail.trim().toLowerCase() : "";
   const hasPhysicalEarly = lines.some((l) => !l.isDigital) || extraItems.some((e) => !e.isDigital);
@@ -443,6 +451,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
       couponCode: coupon ? coupon.code : "",
       giftCardCode: giftCard ? giftCard.code : "",
       paymentMethod,
+      notes: policyNote,
       paymentStatus: awaiting ? "AWAITING_PAYMENT" : "PAID",
       shippingMethod: shippingQuote.groups.map((g) => `${g.label}: ${g.selectedName}`).join("; "),
       shippingCountry: country,

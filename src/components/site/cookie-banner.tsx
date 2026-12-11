@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { recordCookieChoice } from "@/components/cookie-consent";
 
 // Night build (Website): configurable cookie consent banner. The choice is
 // kept in the visitor's local storage; the banner never shows again once
@@ -17,6 +18,8 @@ export function CookieBanner({ siteSlug, text }: { siteSlug: string; text: strin
   }, [key]);
   if (!visible) return null;
   function answer(v: string) {
+    // Plans build (P21): the answer is real. Analytics load only after Accept.
+    recordCookieChoice(v === "accepted");
     try {
       window.localStorage.setItem(key, v);
     } catch {

@@ -38,6 +38,13 @@ const en = {
   onTable: "Shown on a table.",
   photoCount: "{n} photos",
   taxStripe: "Tax worked out for your address",
+  policyTerms: "Terms of use",
+  policyPrivacy: "Privacy",
+  policyRefunds: "Refunds and reprints",
+  policyBack: "Back to the gallery",
+  policyAgree: "I agree to the terms and policies",
+  policyRead: "Read them",
+  policyMust: "Please tick the box to agree to the terms and policies.",
 };
 
 type Key = keyof typeof en;
@@ -78,6 +85,13 @@ const es: Partial<Record<Key, string>> = {
   onTable: "Sobre una mesa.",
   photoCount: "{n} fotos",
   taxStripe: "Impuesto calculado para tu dirección",
+  policyTerms: "Condiciones de uso",
+  policyPrivacy: "Privacidad",
+  policyRefunds: "Reembolsos y reimpresiones",
+  policyBack: "Volver a la galería",
+  policyAgree: "Acepto las condiciones y políticas",
+  policyRead: "Leerlas",
+  policyMust: "Marca la casilla para aceptar las condiciones y políticas.",
 };
 
 const fr: Partial<Record<Key, string>> = {
@@ -116,6 +130,13 @@ const fr: Partial<Record<Key, string>> = {
   onTable: "Sur une table.",
   photoCount: "{n} photos",
   taxStripe: "Taxe calculée pour votre adresse",
+  policyTerms: "Conditions d’utilisation",
+  policyPrivacy: "Confidentialité",
+  policyRefunds: "Remboursements et réimpressions",
+  policyBack: "Retour à la galerie",
+  policyAgree: "J’accepte les conditions et politiques",
+  policyRead: "Les lire",
+  policyMust: "Cochez la case pour accepter les conditions et politiques.",
 };
 
 const dicts: Record<string, Partial<Record<Key, string>>> = { en, es, fr };

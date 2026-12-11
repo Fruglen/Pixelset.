@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { L } from "@/components/dash-lang";
 import { NotificationBell } from "@/components/notification-bell";
 import {
   ChevronDownIcon,
@@ -36,6 +37,8 @@ const STORE_TABS = [
   { href: "/store/orders", label: "Orders" },
   { href: "/store/customers", label: "Customers" },
   { href: "/store/products", label: "Products" },
+  { href: "/store/previews", label: "Previews" },
+  { href: "/store/albums", label: "Albums" },
   { href: "/store/taxes", label: "Taxes" },
   { href: "/store/shipping", label: "Shipping" },
   { href: "/store/coupons", label: "Coupons" },
@@ -65,7 +68,7 @@ function ProductSwitcherStore() {
         aria-expanded={open}
       >
         <StoreIcon className="h-4 w-4 text-brand-600" />
-        <span>Store</span>
+        <span><L>Store</L></span>
         <ChevronDownIcon className="h-3.5 w-3.5 text-neutral-400" />
       </button>
       {open && (
@@ -79,7 +82,7 @@ function ProductSwitcherStore() {
                 href={p.href}
                 className={`flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-neutral-50 transition-colors ${isCurrent ? "font-medium text-neutral-900" : "text-neutral-600"}`}
               >
-                <Icon className={`h-4 w-4 ${isCurrent ? "text-brand-600" : "text-neutral-400"}`} /> {p.label}
+                <Icon className={`h-4 w-4 ${isCurrent ? "text-brand-600" : "text-neutral-400"}`} /> <L>{p.label}</L>
               </Link>
             );
           })}
@@ -110,7 +113,7 @@ function StoreTabs({ newOrders = 0 }: { newOrders?: number }) {
                 : "border-transparent text-neutral-500 hover:text-neutral-700"
             }`}
           >
-            {tab.label}
+            <L>{tab.label}</L>
             {tab.label === "Orders" && newOrders > 0 && (
               <span className="ml-1.5 inline-flex items-center justify-center text-[10px] bg-neutral-900 text-white rounded-full px-1.5 py-0.5 min-w-[18px]">
                 {newOrders}

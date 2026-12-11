@@ -36,6 +36,8 @@ export type StoreData = {
   taxRate: number;
   digitalLicense: string;
   termsOfSale: string;
+  policiesUrl?: string; // plans build (P18): the studio's terms and policies page
+  policiesRequired?: boolean;
 };
 
 type CartLine = {
@@ -674,6 +676,7 @@ function CheckoutDialog({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [joinList, setJoinList] = useState(false);
+  const [agreed, setAgreed] = useState(false);
   const x = storeExtraT(tr.lang);
   const [shipTo, setShipTo] = useState<ShipToForm>(emptyShipTo());
   const [shipCountries, setShipCountries] = useState<{ code: string; name: string }[]>([]);
@@ -765,6 +768,7 @@ function CheckoutDialog({
         customerEmail: email,
         paymentMethod: payMethod,
         ...extras,
+        acceptPolicies: agreed,
         confirm: true,
       }),
     });
@@ -994,6 +998,25 @@ function CheckoutDialog({
 
         {error && <p className="text-sm text-red-600">{error}</p>}
         {store.termsOfSale && <p className="text-[11px] text-neutral-400">{store.termsOfSale}</p>}
+        {store.policiesUrl ? (
+          store.policiesRequired ? (
+            <label className="flex items-start gap-3 min-h-[44px] text-sm" data-testid="policy-agree">
+              <input type="checkbox" className="mt-1" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} required />
+              <span>
+                {x("policyAgree")}.{" "}
+                <a className="underline" href={store.policiesUrl} target="_blank" rel="noreferrer">
+                  {x("policyRead")}
+                </a>
+              </span>
+            </label>
+          ) : (
+            <p className="text-xs text-neutral-500">
+              <a className="underline inline-flex items-center min-h-[44px]" href={store.policiesUrl} target="_blank" rel="noreferrer">
+                {x("policyTerms")}
+              </a>
+            </p>
+          )
+        ) : null}
         <button className="btn-primary w-full min-h-[44px]" disabled={busy || Boolean(minOrderError) || Boolean(shipCountryError)}>
           {(totals?.total ?? 1) > 0 && onlineOn && payMethod !== "offline" ? (busy ? t("payOpening") : t("payContinue")) : busy ? t("placingOrder") : t("placeOrder")}
         </button>

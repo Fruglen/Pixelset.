@@ -4,6 +4,7 @@ import Link from "next/link";
 import { SidebarFrame } from "./sidebar-frame";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { L } from "@/components/dash-lang";
 import { NotificationBell } from "@/components/notification-bell";
 import {
   ChevronDownIcon,
@@ -210,7 +211,7 @@ function ProductSwitcherStudio() {
         aria-expanded={open}
       >
         <StudioIcon className="h-4 w-4 text-brand-600" />
-        <span>Studio Manager</span>
+        <span><L>Studio Manager</L></span>
         <ChevronDownIcon className="h-3.5 w-3.5 text-neutral-400" />
       </button>
       {open && (
@@ -224,7 +225,7 @@ function ProductSwitcherStudio() {
                 href={p.href}
                 className={`flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-neutral-50 transition-colors ${isCurrent ? "font-medium text-neutral-900" : "text-neutral-600"}`}
               >
-                <Icon className={`h-4 w-4 ${isCurrent ? "text-brand-600" : "text-neutral-400"}`} /> {p.label}
+                <Icon className={`h-4 w-4 ${isCurrent ? "text-brand-600" : "text-neutral-400"}`} /> <L>{p.label}</L>
               </Link>
             );
           })}
@@ -267,7 +268,7 @@ function CreateMenu() {
               href={item.href}
               className="flex items-center px-4 py-2 text-sm text-neutral-600 hover:bg-neutral-50 transition-colors"
             >
-              {item.label}
+              <L>{item.label}</L>
             </Link>
           ))}
         </div>
@@ -305,7 +306,7 @@ function DocumentsDropdown({ unreadContracts = 0 }: { unreadContracts?: number }
                   isSubActive ? "text-neutral-900 font-medium" : "text-neutral-500 hover:text-neutral-700"
                 }`}
               >
-                {item.label}
+                <L>{item.label}</L>
               </Link>
             );
           })}
@@ -369,7 +370,7 @@ export function StudioShell({
                 }`}
               >
                 <Icon className={`h-5 w-5 ${isActive ? "text-neutral-700" : "text-neutral-400"}`} />
-                <span className="flex-1">{item.label}</span>
+                <span className="flex-1"><L>{item.label}</L></span>
                 {showBadge && (
                   <span className="inline-flex items-center justify-center text-[10px] bg-neutral-900 text-white rounded-full px-1.5 py-0.5 min-w-[18px]">
                     {unreadInbox}
@@ -393,7 +394,7 @@ export function StudioShell({
                 }`}
               >
                 <TemplatesIcon className={`h-5 w-5 ${isActive ? "text-neutral-700" : "text-neutral-400"}`} />
-                {STUDIO_TEMPLATES.label}
+                <L>{STUDIO_TEMPLATES.label}</L>
               </Link>
             );
           })()}
@@ -412,7 +413,7 @@ export function StudioShell({
                   }`}
                 >
                   <Icon className={`h-5 w-5 ${isActive ? "text-neutral-700" : "text-neutral-400"}`} />
-                  {item.label}
+                  <L>{item.label}</L>
                 </Link>
               );
             })}
@@ -434,7 +435,7 @@ export function StudioShell({
                 }`}
               >
                 <Icon className={`h-5 w-5 ${isActive ? "text-neutral-700" : "text-neutral-400"}`} />
-                {item.label}
+                <L>{item.label}</L>
               </Link>
             );
           })}

@@ -1,10 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verifyPassword } from "@/lib/auth";
-import { finishLogin } from "@/lib/finish-login";
-import { makeLoginTicket, twoStepOn } from "@/lib/two-step";
-import { clientIp, loginIpAllowed } from "@/lib/ip-guard";
 import { clearFailures, rateLimitKey, recordFailure, retryAfterSeconds, tooManyAttempts } from "@/lib/rate-limit";
+import { finishFirstStep } from "@/lib/sign-in";
 
 export async function POST(req: NextRequest) {
   const { email, password } = await req.json();
@@ -23,19 +21,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
   }
   clearFailures(attemptKey);
-  // Night build (Pricing lane): Studio Manager Volume plan IP whitelisting.
-  // Enforced only while a Volume plan is active and a list is saved.
-  if (!(await loginIpAllowed(user.id, clientIp(req.headers)))) {
-    return NextResponse.json(
-      { error: "This account only allows sign-in from approved IP addresses. Ask the account owner to add this address in Settings > Security." },
-      { status: 403 },
-    );
-  }
-  // P13: with two-step sign-in on, the password alone makes no session. The
-  // browser gets a 5 minute ticket to trade for one with a code.
-  if (twoStepOn(user)) {
-    return NextResponse.json({ twoStep: true, ticket: makeLoginTicket(user.id) });
-  }
-  await finishLogin(user);
+  // Night build (Pricing lane): Studio Manager Volume plan IP whitelisting,
+  // then (plans build, P13) the authenticator code when two-step sign-in is on.
+  const out = await finishFirstStep(user, req.headers);
+  if ("error" in out) return NextResponse.json({ error: out.error }, { status: out.status });
+  // No session yet when a code is still needed: the client asks for it next.
+  if ("twoFactor" in out) return NextResponse.json({ ok: false, twoFactor: true });
   return NextResponse.json({ ok: true });
 }

@@ -10,7 +10,7 @@ import { DASHBOARD_LANGUAGES } from "@/lib/dashboard-i18n";
 export function DashboardLanguage({ initial }: { initial: string }) {
   const router = useRouter();
   const { t } = useDashT();
-  const [locale, setLocale] = useState(["auto", "en", "es", "pt"].includes(initial) ? initial : "auto");
+  const [locale, setLocale] = useState(["auto", "en", "es", "pt", "fr"].includes(initial) ? initial : "auto");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");

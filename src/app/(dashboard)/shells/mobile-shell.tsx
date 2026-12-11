@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { L } from "@/components/dash-lang";
 import { NotificationBell } from "@/components/notification-bell";
 import { PIXORA_WORDMARK } from "@/lib/brand-assets";
 import {
@@ -59,7 +60,7 @@ function ProductSwitcherMobile() {
         aria-expanded={open}
       >
         <MobileIcon className="h-4 w-4 text-amber-500" />
-        <span>Mobile Gallery App</span>
+        <span><L>Mobile Gallery App</L></span>
         <ChevronDownIcon className="h-3.5 w-3.5 text-neutral-400" />
       </button>
       {open && (
@@ -73,7 +74,7 @@ function ProductSwitcherMobile() {
                 href={p.href}
                 className={`flex items-center gap-2.5 px-4 py-2 text-sm hover:bg-neutral-50 transition-colors ${isCurrent ? "font-medium text-neutral-900" : "text-neutral-600"}`}
               >
-                <Icon className={`h-4 w-4 ${isCurrent ? "text-amber-500" : "text-neutral-400"}`} /> {p.label}
+                <Icon className={`h-4 w-4 ${isCurrent ? "text-amber-500" : "text-neutral-400"}`} /> <L>{p.label}</L>
               </Link>
             );
           })}
@@ -98,7 +99,7 @@ function MobileTabs() {
               isActive ? "border-brand-500 text-neutral-900 font-medium" : "border-transparent text-neutral-500 hover:text-neutral-700"
             }`}
           >
-            {tab.label}
+            <L>{tab.label}</L>
           </Link>
         );
       })}

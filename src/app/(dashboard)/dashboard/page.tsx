@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { requirePageUser } from "@/lib/auth";
 import { formatDate, formatCurrency } from "@/lib/utils";
 import { getDashT } from "@/lib/dashboard-lang";
+import { L } from "@/components/dash-lang";
 import { calcTotals, parseItems } from "@/lib/studio";
 import {
   GalleryIcon,
@@ -300,12 +301,12 @@ export default async function SuiteHomeDashboard() {
     <div>
       {/* Welcome message */}
       <h1 className="text-2xl font-medium text-neutral-800 mb-10">
-        Welcome, {user.businessName || user.name}
+        <L>Welcome,</L> {user.businessName || user.name}
       </h1>
 
       {/* PRODUCTS section */}
       <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400 mb-6">
-        Products
+        <L>Products</L>
       </p>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 mb-14">
         {PRODUCTS.map((product) => {
@@ -315,7 +316,7 @@ export default async function SuiteHomeDashboard() {
               <Link href={product.links[0]?.href || "#"} className="block mb-3">
                 <IconComponent className="w-[92px] h-[92px] mx-auto" />
               </Link>
-              <h3 className="font-semibold text-sm text-neutral-800 mb-2">{product.name}</h3>
+              <h3 className="font-semibold text-sm text-neutral-800 mb-2"><L>{product.name}</L></h3>
               <div className="border-t border-neutral-100 pt-2 space-y-1">
                 {product.links.map((link) => (
                   <Link
@@ -323,7 +324,7 @@ export default async function SuiteHomeDashboard() {
                     href={link.href}
                     className="block text-sm text-neutral-500 hover:text-brand-600 transition-colors"
                   >
-                    {link.label}
+                    <L>{link.label}</L>
                   </Link>
                 ))}
               </div>
@@ -334,7 +335,7 @@ export default async function SuiteHomeDashboard() {
 
       {/* QUICK ACCESS section */}
       <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400 mb-6">
-        Quick Access
+        <L>Quick Access</L>
       </p>
       <div className="grid md:grid-cols-2 gap-6 mb-10">
         {/* Recent Collections panel */}
@@ -342,18 +343,18 @@ export default async function SuiteHomeDashboard() {
           <div className="flex items-center gap-2 mb-4">
             <GalleryIcon className="h-4 w-4 text-brand-600" />
             <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              Recent Collections
+              <L>Recent Collections</L>
             </span>
           </div>
           <div className="bg-white rounded-lg shadow-sm">
             {recentCollections.length === 0 ? (
               <div className="p-8 text-center">
-                <h4 className="font-semibold text-neutral-800 mb-1">Create your first Collection</h4>
+                <h4 className="font-semibold text-neutral-800 mb-1"><L>Create your first Collection</L></h4>
                 <p className="text-sm text-neutral-500 mb-4">
-                  Create your beautiful client gallery in 3 steps
+                  <L>Create your beautiful client gallery in 3 steps</L>
                 </p>
                 <Link href="/collections?new=1" className="btn-primary">
-                  Get Started
+                  <L>Get Started</L>
                 </Link>
               </div>
             ) : (
@@ -387,7 +388,7 @@ export default async function SuiteHomeDashboard() {
           <div className="flex items-center gap-2 mb-4">
             <StoreIcon className="h-4 w-4 text-rose-500" />
             <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              Recent Orders
+              <L>Recent Orders</L>
             </span>
           </div>
           <div className="bg-white rounded-lg shadow-sm">
@@ -422,13 +423,13 @@ export default async function SuiteHomeDashboard() {
           <div className="flex items-center gap-2 mb-4">
             <BellIcon className="h-4 w-4 text-neutral-500" />
             <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              Notifications
+              <L>Notifications</L>
             </span>
           </div>
           <div className="bg-white rounded-lg shadow-sm divide-y divide-neutral-100">
             {pastDueInvoices.length === 0 && recentActivity.length === 0 ? (
               <div className="p-6 text-center">
-                <p className="text-sm text-neutral-500">No new notifications.</p>
+                <p className="text-sm text-neutral-500"><L>No new notifications.</L></p>
               </div>
             ) : (
               <>
@@ -459,8 +460,8 @@ export default async function SuiteHomeDashboard() {
                     <div>
                       <p className="text-sm text-neutral-700">
                         {act.type === "VIEW" && "Gallery viewed"}
-                        {act.type === "DOWNLOAD" && "Photo downloaded"}
-                        {act.type === "FAVORITE" && "Photo favorited"}
+                        {act.type === "DOWNLOAD" && <L>Photo downloaded</L>}
+                        {act.type === "FAVORITE" && <L>Photo favorited</L>}
                         {act.clientEmail && ` by ${act.clientEmail}`}
                       </p>
                       <p className="text-xs text-neutral-400 mt-1">
@@ -479,7 +480,7 @@ export default async function SuiteHomeDashboard() {
           <div className="flex items-center gap-2 mb-4">
             <LinkIcon className="h-4 w-4 text-neutral-500" />
             <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              Quick Links
+              <L>Quick Links</L>
             </span>
           </div>
           <div className="bg-white rounded-lg shadow-sm divide-y divide-neutral-100">
@@ -493,8 +494,8 @@ export default async function SuiteHomeDashboard() {
                 >
                   <IconComp className="h-5 w-5 text-neutral-400 shrink-0" />
                   <div>
-                    <p className="text-sm font-medium text-neutral-700">{link.title}</p>
-                    <p className="text-xs text-neutral-400">{link.description}</p>
+                    <p className="text-sm font-medium text-neutral-700"><L>{link.title}</L></p>
+                    <p className="text-xs text-neutral-400"><L>{link.description}</L></p>
                   </div>
                 </Link>
               );
@@ -505,7 +506,7 @@ export default async function SuiteHomeDashboard() {
 
       {/* MORE FROM PIXORA promo card */}
       <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400 mb-6">
-        More from Pixora
+        <L>More from Pixora</L>
       </p>
       <div className="bg-[#f7f7f7] rounded-xl overflow-hidden">
         <div className="md:flex">

@@ -1,61 +1,91 @@
+import { rm } from "fs/promises";
+import path from "path";
 import { Prisma } from "@prisma/client";
 import { db } from "./db";
+import { parsePlan } from "./plans";
 import { hardDeleteCollection } from "./photo-trash";
+import { stripeRequest } from "./processors";
 import { deleteStored, isStoredUrl } from "./storage";
-import { ownershipWhere } from "./account-export";
+import { sendMail } from "./mailer";
 
-// P21 account build 2026-12-11: self-serve account deletion (the GDPR "right
-// to be forgotten"). Removes every gallery with its files, website media,
-// team member logins and every row the account owns, then the account.
+// Plans build 2026-12-11 (P21): a photographer can delete their own account,
+// by themselves, at once. Everything goes: galleries and every photo file,
+// website, clients, bookings, invoices, store, team logins. The paid plan is
+// cancelled with Stripe first so no later charge can happen. It cannot be
+// undone, which is why the screen offers the full export first and asks for
+// the password (and the two-step code when that is on).
 
-/** Models that hold a userId with no cascading relation to User. */
-export function looseUserModels(): string[] {
+/** Tables that hold an account's rows by a plain userId column (no database cascade). */
+function plainUserTables(): string[] {
   return Prisma.dmmf.datamodel.models
-    .filter((m) => m.fields.some((f) => f.name === "userId" && f.kind === "scalar"))
-    .filter((m) => !m.fields.some((f) => f.kind === "object" && f.type === "User" && f.relationFromFields?.includes("userId")))
+    .filter((m) => m.name !== "User" && m.fields.some((f) => f.name === "userId" && f.kind === "scalar") && !m.fields.some((f) => f.kind === "object" && f.type === "User"))
     .map((m) => m.name);
 }
 
-/** A reason deletion has to wait, or "" when it can go ahead. */
-export function deletionBlocker(subs: { status: string; stripeSubscriptionId: string; cancelAtPeriodEnd: boolean }[]): string {
-  const renewing = subs.some(
-    (s) => !!s.stripeSubscriptionId && (s.status === "ACTIVE" || s.status === "PAST_DUE") && !s.cancelAtPeriodEnd,
-  );
-  return renewing ? "Your paid plan is still set to renew. Cancel it in Settings > Plan first, so you aren't charged again, then come back here." : "";
+export interface DeleteReport {
+  ok: boolean;
+  error?: string;
+  galleries: number;
+  files: number;
+  planCancelled: boolean;
 }
 
-function accessor(name: string) {
-  return name.charAt(0).toLowerCase() + name.slice(1);
-}
+export async function deleteAccount(userId: string): Promise<DeleteReport> {
+  const user = await db.user.findUnique({ where: { id: userId } });
+  if (!user) return { ok: false, error: "Account not found", galleries: 0, files: 0, planCancelled: false };
+  if (user.teamOwnerId) return { ok: false, error: "Only the account owner can delete the account.", galleries: 0, files: 0, planCancelled: false };
 
-export async function deleteAccount(userId: string): Promise<{ galleries: number; files: number }> {
-  let files = 0;
-  // Lab order history rows point at their order by id only; find them before the orders go.
-  const labWhere = ownershipWhere("LabOrder", userId);
-  const labOrderIds = labWhere
-    ? (await db.labOrder.findMany({ where: labWhere as never, select: { id: true } }).catch(() => [])).map((o) => o.id)
-    : [];
-  // Galleries with their photos and files, trashed ones included.
-  const collections = await db.collection.findMany({ where: { userId }, select: { id: true } });
-  for (const c of collections) await hardDeleteCollection(c).catch(() => undefined);
-  // Website media files.
-  const media = await db.siteMedia.findMany({ where: { userId }, select: { url: true } }).catch(() => []);
-  for (const m of media) {
-    if (isStoredUrl(m.url)) {
-      await deleteStored(m.url).catch(() => undefined);
-      files++;
+  // 1. Stop the paid plan, so nothing is charged after today.
+  const billing = parsePlan(user.plan).billing;
+  let planCancelled = false;
+  if (billing.processor === "stripe" && billing.stripeSubscriptionId && billing.status === "ACTIVE") {
+    if (!process.env.STRIPE_SECRET_KEY) {
+      return { ok: false, error: "Your paid plan could not be cancelled because plan billing is not connected right now. Nothing was deleted. Please try again later.", galleries: 0, files: 0, planCancelled: false };
+    }
+    try {
+      await stripeRequest(`subscriptions/${encodeURIComponent(billing.stripeSubscriptionId)}`, {}, { method: "DELETE" });
+      planCancelled = true;
+    } catch {
+      return { ok: false, error: "Your paid plan could not be cancelled just now, so nothing was deleted. Please try again in a few minutes.", galleries: 0, files: 0, planCancelled: false };
     }
   }
-  await db.$transaction(async (tx) => {
-    const t = tx as unknown as Record<string, { deleteMany: (a: unknown) => Promise<unknown> }>;
-    for (const name of looseUserModels()) {
-      if (t[accessor(name)]) await t[accessor(name)].deleteMany({ where: { userId } });
-    }
-    if (labOrderIds.length) await tx.labOrderEvent.deleteMany({ where: { labOrderId: { in: labOrderIds } } });
-    await tx.referral.deleteMany({ where: { OR: [{ referrerId: userId }, { referredUserId: userId }] } });
-    // Team member logins belong to this studio and go with it.
-    await tx.user.deleteMany({ where: { teamOwnerId: userId } });
-    await tx.user.delete({ where: { id: userId } });
-  }, { timeout: 60_000, maxWait: 10_000 });
-  return { galleries: collections.length, files };
+
+  // 2. Photo files, gallery by gallery (local disk and cloud storage).
+  const collections = await db.collection.findMany({ where: { userId }, select: { id: true } });
+  for (const c of collections) await hardDeleteCollection(c).catch(() => undefined);
+
+  // 3. Other stored files: logos, watermarks, website media, print designs.
+  let files = 0;
+  const loose: string[] = [user.brandLogoUrl, user.watermarkImageUrl, user.galleryFaviconUrl].filter((u): u is string => !!u);
+  const media = await db.siteMedia.findMany({ where: { userId }, select: { url: true } }).catch(() => [] as { url: string }[]);
+  loose.push(...media.map((m) => m.url));
+  const designs = await db.storeDesign.findMany({ where: { userId }, select: { printFileUrl: true } }).catch(() => [] as { printFileUrl: string }[]);
+  loose.push(...designs.map((d) => d.printFileUrl).filter(Boolean));
+  for (const url of loose) {
+    if (!isStoredUrl(url)) continue;
+    await deleteStored(url).catch(() => undefined);
+    files++;
+  }
+  await rm(path.join(process.cwd(), "public", "store-designs", userId), { recursive: true, force: true }).catch(() => undefined);
+
+  // 4. Rows that do not cascade from the account row.
+  const client = db as unknown as Record<string, { deleteMany: (args: { where: { userId: string } }) => Promise<unknown> }>;
+  for (const model of plainUserTables()) {
+    const key = model.charAt(0).toLowerCase() + model.slice(1);
+    await client[key]?.deleteMany({ where: { userId } }).catch(() => undefined);
+  }
+  await db.referral.deleteMany({ where: { OR: [{ referrerId: userId }, { referredUserId: userId }] } }).catch(() => undefined);
+  await db.user.updateMany({ where: { referredById: userId }, data: { referredById: null } }).catch(() => undefined);
+
+  // 5. Team logins, then the account itself (everything else cascades).
+  await db.user.deleteMany({ where: { teamOwnerId: userId } });
+  await db.user.delete({ where: { id: userId } });
+
+  await sendMail({
+    to: user.email,
+    subject: "Your Pixora account has been deleted",
+    text: `Hi ${user.name || "there"},\n\nYour Pixora account and everything in it has been deleted, as you asked: ${collections.length} ${collections.length === 1 ? "gallery" : "galleries"} with their photos, your website, clients, bookings, invoices and store.${planCancelled ? " Your paid plan was cancelled and will not be charged again." : ""}\n\nIf this was not you, reply to this email straight away.\n\nPixora`,
+  }).catch(() => undefined);
+
+  return { ok: true, galleries: collections.length, files, planCancelled };
 }
