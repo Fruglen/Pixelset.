@@ -279,7 +279,9 @@ export async function runStudioReminders(userId: string) {
   const flows = await import("./invoices");
   const scheduledInvoices = await flows.runScheduledInvoiceSends(userId).catch(() => 0);
   const invoices = await flows.runInvoiceReminders(userId);
-  return { sessions, invoices, scheduledInvoices };
+  // P17: tell the photographer once when an invoice turns overdue.
+  const overdue = await (await import("./invoice-overdue")).alertOverdueInvoices(userId).catch(() => 0);
+  return { sessions, invoices, scheduledInvoices, overdue };
 }
 
 // ---------------------------------------------------------------- questionnaires
