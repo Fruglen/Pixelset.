@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
-import { logStudioMessage, parseItems, parseQuoteItems } from "@/lib/studio";
+import { logStudioMessage } from "@/lib/studio";
+import { normalizeQuoteItemsJson } from "@/lib/quote-qty";
 import { absoluteUrl, deliveryNote, sendMail } from "@/lib/mailer";
 
 async function own(id: string) {
@@ -21,7 +22,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   if (typeof body.title === "string") data.title = body.title.trim();
   if (typeof body.notes === "string") data.notes = body.notes;
-  if (Array.isArray(body.items)) data.items = JSON.stringify(parseQuoteItems(JSON.stringify(body.items)));
+  // M50: items keep their "client can change the quantity" rule (min / max).
+  const editable = quote.status === "DRAFT" || quote.status === "SENT";
+  if (Array.isArray(body.items) && editable) data.items = normalizeQuoteItemsJson(body.items);
   if (body.taxRate !== undefined) {
     const r = Number(body.taxRate);
     if (!isNaN(r) && r >= 0 && r <= 100) data.taxRate = r;
@@ -67,6 +70,55 @@ ${businessName}`,
   if (body.action === "revertToDraft" && quote.status === "SENT") {
     data.status = "DRAFT";
     data.sentAt = null;
+  }
+
+  // M51: explicit cancel with a reason. The client's page shows it as
+  // cancelled and can no longer accept. Reopening brings it back as a draft.
+  if (body.action === "cancel") {
+    if (quote.status === "ACCEPTED") {
+      return NextResponse.json({ error: "This quote was accepted, cancel or void its invoice instead." }, { status: 400 });
+    }
+    if (quote.status === "CANCELLED") return NextResponse.json({ ok: true });
+    const denied = await permissionError("send_documents");
+    if (denied) return NextResponse.json({ error: denied }, { status: 403 });
+    const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 500) : "";
+    const wasSent = quote.status === "SENT";
+    await db.quote.update({ where: { id: quote.id }, data: { status: "CANCELLED", cancelledAt: new Date(), cancelReason: reason } });
+    let meta = "";
+    if (wasSent && body.notifyClient === true && quote.contact?.email) {
+      const businessName = ctx.user.businessName || ctx.user.name;
+      const mail = await sendMail({
+        userId: ctx.user.id,
+        to: quote.contact.email,
+        subject: `Quote ${quote.number} from ${businessName} was cancelled`,
+        text: `Hi ${quote.contact.name || "there"},
+
+Quote ${quote.number}${quote.title ? ` (${quote.title})` : ""} has been cancelled${reason ? `: ${reason}` : "."}
+
+If you have questions, just reply to this email.
+
+${businessName}`,
+      });
+      meta = [`To ${quote.contact.email}`, deliveryNote(mail)].join(" · ");
+    }
+    await logStudioMessage(ctx.user.id, {
+      kind: meta ? "EMAIL" : "QUOTE",
+      email: quote.contact?.email ?? "",
+      name: quote.contact?.name ?? "",
+      subject: `Quote ${quote.number} cancelled`,
+      body: `Quote ${quote.number} was cancelled${reason ? `. Reason: ${reason}` : "."}${meta ? " The client was emailed." : ""}`,
+      meta,
+      read: true,
+    });
+    return NextResponse.json({ ok: true, status: "CANCELLED" });
+  }
+  if (body.action === "reopen") {
+    if (quote.status !== "CANCELLED") return NextResponse.json({ error: "Only a cancelled quote can be reopened." }, { status: 400 });
+    await db.quote.update({
+      where: { id: quote.id },
+      data: { status: "DRAFT", cancelledAt: null, cancelReason: "", sentAt: null, declinedAt: null, selection: "", quantities: "" },
+    });
+    return NextResponse.json({ ok: true, status: "DRAFT" });
   }
 
   await db.quote.update({ where: { id: quote.id }, data });

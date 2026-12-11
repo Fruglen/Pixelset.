@@ -2,7 +2,9 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { calcTotals, contractDerivedStatus, fmtMoney, invoiceEffectiveStatus, parseItems, STAGE_LABELS } from "@/lib/studio";
+import { calcTotals, contractDerivedStatus, fmtMoney, invoiceEffectiveStatus, parseItems } from "@/lib/studio";
+import { colorClasses, stageForProject, stageLabel } from "@/lib/project-stages";
+import { getProjectTypes, getStages } from "@/lib/project-stages-server";
 import { studioHistory } from "@/lib/studio-history";
 import { formatDate } from "@/lib/utils";
 import { ProjectControls } from "./project-controls";
@@ -16,9 +18,13 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
   if (!user) redirect("/login");
   const project = await db.project.findFirst({
     where: { id: params.id, userId: user.id },
-    include: { contact: true, booking: { include: { sessionType: true } } },
+    include: { contact: true, booking: { include: { sessionType: true } }, type: true },
   });
   if (!project) notFound();
+  // M75: the photographer's own stages and types.
+  const [stages, types] = await Promise.all([getStages(user.id), getProjectTypes(user.id)]);
+  const stageKey = stageForProject(stages, project.stage);
+  const stageColor = colorClasses(stages.find((s) => s.key === stageKey)?.color);
   const contact = project.contact;
   const cid = contact?.id ?? "__none__";
   const email = contact?.email ?? "";
@@ -74,8 +80,16 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
         <Link href="/studio/projects" className="text-sm text-neutral-500 hover:text-neutral-900">
           ← Projects
         </Link>
-        <span className="text-xs bg-neutral-100 text-neutral-700 rounded-full px-2.5 py-1">{STAGE_LABELS[project.stage] ?? project.stage}</span>
+        <span className="flex items-center gap-1.5">
+          {project.type ? <span className={`text-xs rounded-full px-2.5 py-1 ${colorClasses(project.type.color).chip}`}>{project.type.name}</span> : null}
+          <span className={`text-xs rounded-full px-2.5 py-1 ${stageColor.chip}`}>{stageLabel(stages, stageKey)}</span>
+        </span>
       </div>
+      {project.archivedAt ? (
+        <div className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Archived {formatDate(project.archivedAt)}. It is hidden from the board and your studio counts; restore it from the panel on this page.
+        </div>
+      ) : null}
       <div>
         <h1 className="font-display text-2xl">{project.name}</h1>
         <p className="text-sm text-neutral-500 mt-1">Created {formatDate(project.createdAt)}</p>
@@ -199,8 +213,20 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
             )}
           </section>
           <ProjectControls
-            project={{ id: project.id, name: project.name, stage: project.stage, notes: project.notes, contactId: project.contactId ?? "" }}
+            project={{
+              id: project.id,
+              name: project.name,
+              stage: stageKey,
+              notes: project.notes,
+              contactId: project.contactId ?? "",
+              typeId: project.typeId ?? "",
+              archived: Boolean(project.archivedAt),
+              email,
+              contactName: contact?.name ?? "",
+            }}
             contacts={contacts}
+            stages={stages.map((s) => ({ key: s.key, label: s.label }))}
+            types={types.map((t) => ({ id: t.id, name: t.name }))}
           />
         </div>
       </div>

@@ -1,5 +1,7 @@
 import { db } from "./db";
 import { appBaseUrl } from "./mailer";
+import { chooseVideoSource, isMeetLink, isStandInLink, syncBookingVideo, type VideoTypeLike } from "./video-meetings";
+import { zoomConfigured } from "./zoom";
 
 // Night build follow-up (Studio): two way Google Calendar sync.
 //
@@ -48,6 +50,9 @@ export function googleConnectUrl(state: string): string | null {
 interface GoogleProfileLike {
   googleRefreshToken: string;
   googleCalendarId: string;
+  // M30: Google Meet link per booking (and M29: Zoom wins when connected)
+  googleMeetLinks?: boolean;
+  zoomRefreshToken?: string;
 }
 
 async function tokenRequest(params: Record<string, string>): Promise<Record<string, unknown> | null> {
@@ -168,7 +173,59 @@ interface BookingLike {
   endsAt: Date;
   status: string;
   googleEventId: string;
+  meetingLink?: string;
   contact?: { name: string; email: string } | null;
+  sessionType?: VideoTypeLike | null;
+}
+
+/** M30: should this booking's Google event carry a new Google Meet conference? */
+export function wantsGoogleMeet(profile: GoogleProfileLike, booking: BookingLike): boolean {
+  const source = chooseVideoSource(booking.sessionType, {
+    zoomConnected: zoomConfigured() && !!profile.zoomRefreshToken,
+    meetOn: !!profile.googleMeetLinks,
+  });
+  if (source !== "MEET") return false;
+  // Keep a Meet link the booking already has; replace only a stand-in.
+  return isStandInLink(booking.meetingLink, booking.sessionType) || isMeetLink(booking.meetingLink);
+}
+
+/**
+ * The Google Calendar event body for a booking (pure, unit tested).
+ * With requestMeet the event asks Google for a Meet conference; the request id
+ * is fixed per booking, so asking again for the same event is ignored by
+ * Google instead of making a second conference.
+ */
+export function buildGoogleEventPayload(booking: BookingLike, opts: { requestMeet?: boolean } = {}): Record<string, unknown> {
+  const link = (booking.meetingLink ?? "").trim();
+  // A stand-in room is not worth showing when a Meet link is about to replace it.
+  const showLink = link && !(opts.requestMeet && isStandInLink(link, booking.sessionType));
+  const payload: Record<string, unknown> = {
+    summary: booking.contact?.name ? `${booking.title}, ${booking.contact.name}` : booking.title,
+    description: [
+      `Pixora booking${booking.contact?.email ? ` for ${booking.contact.email}` : ""}. Status: ${booking.status}.`,
+      showLink ? `Join: ${link}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
+    start: { dateTime: booking.startsAt.toISOString() },
+    end: { dateTime: booking.endsAt.toISOString() },
+  };
+  if (showLink) payload.location = link;
+  if (opts.requestMeet) {
+    payload.conferenceData = {
+      createRequest: { requestId: `pixora-${booking.id}`, conferenceSolutionKey: { type: "hangoutsMeet" } },
+    };
+  }
+  return payload;
+}
+
+/** The Meet join link from a Google event response, if Google made one. */
+export function meetLinkFromEvent(json: Record<string, unknown> | null): string {
+  if (!json) return "";
+  if (typeof json.hangoutLink === "string" && json.hangoutLink) return json.hangoutLink;
+  const conf = json.conferenceData as { entryPoints?: { entryPointType?: string; uri?: string }[] } | undefined;
+  const video = conf?.entryPoints?.find((e) => e.entryPointType === "video" && typeof e.uri === "string");
+  return video?.uri ?? "";
 }
 
 async function googleFetch(
@@ -190,29 +247,56 @@ async function googleFetch(
   }
 }
 
-/** Create or update the Google event for a booking. Returns the event id. */
+/**
+ * Create or update the Google event for a booking. Returns the event id and,
+ * when the booking gets a Google Meet conference (M30), its join link.
+ */
 export async function pushBookingEvent(
   profile: GoogleProfileLike,
   booking: BookingLike
-): Promise<{ eventId: string } | { error: string }> {
+): Promise<{ eventId: string; meetLink: string } | { error: string }> {
   const token = await accessTokenFor(profile);
   if (!token) return { error: "Google connection expired, reconnect in Studio Settings." };
   const calendarId = encodeURIComponent(profile.googleCalendarId || "primary");
-  const payload = {
-    summary: booking.contact?.name ? `${booking.title}, ${booking.contact.name}` : booking.title,
-    description: `Pixora booking${booking.contact?.email ? ` for ${booking.contact.email}` : ""}. Status: ${booking.status}.`,
-    start: { dateTime: booking.startsAt.toISOString() },
-    end: { dateTime: booking.endsAt.toISOString() },
-  };
+  const meet = wantsGoogleMeet(profile, booking);
   if (booking.googleEventId) {
-    const out = await googleFetch(token, `/calendars/${calendarId}/events/${encodeURIComponent(booking.googleEventId)}`, "PUT", payload);
-    if (out.ok) return { eventId: booking.googleEventId };
+    // Only ask for a conference when the booking still has a stand-in link.
+    const patchMeet = meet && isStandInLink(booking.meetingLink, booking.sessionType);
+    const out = await googleFetch(
+      token,
+      `/calendars/${calendarId}/events/${encodeURIComponent(booking.googleEventId)}?conferenceDataVersion=1`,
+      "PATCH",
+      buildGoogleEventPayload(booking, { requestMeet: patchMeet })
+    );
+    if (out.ok) return { eventId: booking.googleEventId, meetLink: meet ? meetLinkFromEvent(out.json) : "" };
     if (out.status !== 404 && out.status !== 410) return { error: `Google event update failed (${out.status}).` };
     // Event was deleted on Google's side: fall through and recreate it.
   }
-  const out = await googleFetch(token, `/calendars/${calendarId}/events`, "POST", payload);
-  if (out.ok && out.json?.id) return { eventId: String(out.json.id) };
+  const out = await googleFetch(
+    token,
+    `/calendars/${calendarId}/events?conferenceDataVersion=1`,
+    "POST",
+    buildGoogleEventPayload(booking, { requestMeet: meet })
+  );
+  if (out.ok && out.json?.id) return { eventId: String(out.json.id), meetLink: meet ? meetLinkFromEvent(out.json) : "" };
   return { error: `Google event create failed (${out.status}).` };
+}
+
+/** Save the event id and a new Meet link (only over a stand-in or an older Meet link). */
+async function saveGoogleResult(booking: BookingLike, out: { eventId: string; meetLink: string }): Promise<void> {
+  const eventChanged = out.eventId !== booking.googleEventId;
+  const current = booking.meetingLink ?? "";
+  const linkChanged =
+    !!out.meetLink && out.meetLink !== current && (isStandInLink(current, booking.sessionType) || isMeetLink(current));
+  if (linkChanged) {
+    // Written only if nobody changed the link meanwhile (a Zoom meeting wins).
+    const saved = await db.booking.updateMany({
+      where: { id: booking.id, meetingLink: current },
+      data: { meetingLink: out.meetLink, ...(eventChanged ? { googleEventId: out.eventId } : {}) },
+    });
+    if (saved.count > 0) return;
+  }
+  if (eventChanged) await db.booking.update({ where: { id: booking.id }, data: { googleEventId: out.eventId } });
 }
 
 export async function deleteBookingEvent(profile: GoogleProfileLike, booking: BookingLike): Promise<boolean> {
@@ -232,10 +316,14 @@ const SYNCED_STATUSES = ["CONFIRMED", "PENDING", "AWAITING_CLIENT", "COMPLETED"]
  * updated. Does nothing when sync is off or Google is not connected.
  */
 export async function syncBookingToGoogle(bookingId: string): Promise<{ synced: boolean; detail: string }> {
+  // M29: the booking's Zoom meeting follows it first (create on confirm, move
+  // on reschedule, delete on cancel), so the Google event carries the join
+  // link. Every place that mirrors a booking change already calls this.
+  await syncBookingVideo(bookingId, "sync");
   try {
     const booking = await db.booking.findUnique({
       where: { id: bookingId },
-      include: { contact: { select: { name: true, email: true } } },
+      include: { contact: { select: { name: true, email: true } }, sessionType: { select: { locationType: true, meetingLink: true, location: true } } },
     });
     if (!booking) return { synced: false, detail: "Booking not found" };
     const profile = await db.studioProfile.findUnique({ where: { userId: booking.userId } });
@@ -256,10 +344,8 @@ export async function syncBookingToGoogle(bookingId: string): Promise<{ synced: 
     }
     const out = await pushBookingEvent(profile, booking);
     if ("error" in out) return { synced: false, detail: out.error };
-    if (out.eventId !== booking.googleEventId) {
-      await db.booking.update({ where: { id: booking.id }, data: { googleEventId: out.eventId } });
-    }
-    return { synced: true, detail: "Mirrored to Google Calendar" };
+    await saveGoogleResult(booking, out);
+    return { synced: true, detail: out.meetLink ? "Mirrored to Google Calendar with a Google Meet link" : "Mirrored to Google Calendar" };
   } catch {
     return { synced: false, detail: "Google sync failed" };
   }
@@ -278,7 +364,7 @@ export async function syncAllBookingsToGoogle(
       status: { in: SYNCED_STATUSES },
       endsAt: { gt: new Date(Date.now() - 86_400_000) },
     },
-    include: { contact: { select: { name: true, email: true } } },
+    include: { contact: { select: { name: true, email: true } }, sessionType: { select: { locationType: true, meetingLink: true, location: true } } },
     orderBy: { startsAt: "asc" },
     take: 200,
   });
@@ -287,9 +373,7 @@ export async function syncAllBookingsToGoogle(
     const out = await pushBookingEvent(profile, b);
     if ("eventId" in out) {
       pushed++;
-      if (out.eventId !== b.googleEventId) {
-        await db.booking.update({ where: { id: b.id }, data: { googleEventId: out.eventId } });
-      }
+      await saveGoogleResult(b, out);
     }
   }
   const busy = await refreshGoogleBusy(profile);

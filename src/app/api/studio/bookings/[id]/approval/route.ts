@@ -6,6 +6,7 @@ import { logStudioMessage } from "@/lib/studio";
 import { syncBookingToGoogle } from "@/lib/google-calendar";
 import { sendBookingConfirmation, sendStudioEmail, sessionDateLabel } from "@/lib/studio-flow";
 import { absoluteUrl } from "@/lib/mailer";
+import { clientSignedContract } from "@/lib/client-steps";
 
 // Phase 5B platform: approve or decline a booking request held for manual
 // approval (Studio Manager Pro). Approving either confirms the booking, or,
@@ -48,7 +49,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   const outstanding: string[] = [];
   if (b.sessionType?.questionnaireId && !b.response) outstanding.push("answer the questionnaire");
-  if (b.contract && b.contract.status !== "SIGNED") outstanding.push("sign the contract");
+  // The client's part is done once they signed, even while your countersignature is pending.
+  if (b.contract && !clientSignedContract(b.contract)) outstanding.push("sign the contract");
   if (b.retainerCents > 0 && b.paymentStatus === "UNPAID") outstanding.push("pay the retainer");
   const status = outstanding.length ? "AWAITING_CLIENT" : "CONFIRMED";
   await db.booking.update({ where: { id: b.id }, data: { status, approvalState: "APPROVED" } });

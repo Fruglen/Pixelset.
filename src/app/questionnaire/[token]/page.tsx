@@ -3,6 +3,7 @@ import { brandFor, brandVars } from "@/lib/brand";
 import { BrandMark } from "@/components/brand-mark";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
+import { parseQuestionFields } from "@/lib/form-fields";
 import { QuestionnaireForm } from "./questionnaire-form";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export default async function PublicQuestionnairePage({ params }: { params: { to
   const q = await db.questionnaire.findUnique({ where: { id: r.questionnaireId } });
   const user = await db.user.findUnique({ where: { id: r.userId } });
   if (!q || !user) notFound();
-  const fields = JSON.parse(q.fields || "[]") as { id: string; type: string; label: string; options: string; required: boolean }[];
+  const fields = parseQuestionFields(q.fields);
   const brand = await brandFor(user.id);
   return (
     <div className="min-h-screen bg-[#faf9f7] text-ink py-12 px-4 branded" style={brandVars(brand)}>

@@ -1,16 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { QuestionFields, focusQuestion } from "@/components/question-fields";
+import { validateAnswers, type QuestionField } from "@/lib/form-fields";
 
-interface QField {
-  id: string;
-  type: string;
-  label: string;
-  options: string;
-  required: boolean;
-}
-
-export function LeadFormClient({ token, fields }: { token: string; fields: QField[] }) {
+export function LeadFormClient({ token, fields }: { token: string; fields: QuestionField[] }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -19,9 +13,19 @@ export function LeadFormClient({ token, fields }: { token: string; fields: QFiel
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [thanks, setThanks] = useState("");
+  const [badField, setBadField] = useState("");
 
   async function submit() {
     setError("");
+    setBadField("");
+    // M52: same validator as the server, so problems show at the question right away.
+    const check = validateAnswers(fields, answers);
+    if (!check.ok) {
+      setError(check.error);
+      setBadField(check.fieldId);
+      focusQuestion("lf", check.fieldId);
+      return;
+    }
     setBusy(true);
     const res = await fetch(`/api/f/${token}`, {
       method: "POST",
@@ -30,7 +34,14 @@ export function LeadFormClient({ token, fields }: { token: string; fields: QFiel
     });
     const out = await res.json().catch(() => ({}));
     setBusy(false);
-    if (!res.ok) return setError(out.error ?? "Could not send.");
+    if (!res.ok) {
+      setError(out.error ?? "Could not send.");
+      if (out.fieldId) {
+        setBadField(out.fieldId);
+        focusQuestion("lf", out.fieldId);
+      }
+      return;
+    }
     setThanks(out.thanks || "Thank you, we'll be in touch.");
   }
 
@@ -42,43 +53,20 @@ export function LeadFormClient({ token, fields }: { token: string; fields: QFiel
       <div className="grid sm:grid-cols-2 gap-4">
         <div>
           <label className="label">Name *</label>
-          <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
+          <input className="input min-h-[44px]" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
         </div>
         <div>
           <label className="label">Email *</label>
-          <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <input className="input min-h-[44px]" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div>
           <label className="label">Phone</label>
-          <input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} />
+          <input className="input min-h-[44px]" type="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
         </div>
       </div>
       <input className="hidden" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} aria-hidden />
-      {fields.map((f) => (
-        <div key={f.id}>
-          <label className="label">
-            {f.label}
-            {f.required ? " *" : ""}
-          </label>
-          {f.type === "textarea" ? (
-            <textarea className="input min-h-[90px]" value={answers[f.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [f.id]: e.target.value })} />
-          ) : f.type === "choice" ? (
-            <select className="input" value={answers[f.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [f.id]: e.target.value })}>
-              <option value="">Choose…</option>
-              {f.options
-                .split(",")
-                .map((o) => o.trim())
-                .filter(Boolean)
-                .map((o) => (
-                  <option key={o}>{o}</option>
-                ))}
-            </select>
-          ) : (
-            <input className="input" type={f.type === "date" ? "date" : "text"} value={answers[f.id] ?? ""} onChange={(e) => setAnswers({ ...answers, [f.id]: e.target.value })} />
-          )}
-        </div>
-      ))}
-      <button className="btn-primary" disabled={busy} onClick={submit}>
+      <QuestionFields fields={fields} answers={answers} onChange={setAnswers} errorFieldId={badField} errorText={error} idPrefix="lf" />
+      <button className="btn-primary min-h-[44px] w-full sm:w-auto" disabled={busy} onClick={submit}>
         {busy ? "Sending…" : "Send"}
       </button>
     </div>

@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
-import { logStudioMessage } from "@/lib/studio";
+import { logStudioMessage, renderSmartFields } from "@/lib/studio";
+import { formatDate } from "@/lib/utils";
+import { documentVariables } from "@/lib/document-variables";
+import { normalizeContractFields, parseContractFields, parseFieldValues, validateFieldValues } from "@/lib/contract-docs";
 import { absoluteUrl, deliveryNote, sendMail } from "@/lib/mailer";
 
 async function own(id: string) {
@@ -20,10 +23,14 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!ctx) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const { contract } = ctx;
   const body = await req.json();
-  const signed = !!contract.signedAt;
+  // The text is locked once anyone (client or you) has signed it.
+  const signed = !!contract.signedAt || !!contract.businessSignedAt;
 
   const data: Record<string, unknown> = {};
   if (!signed) {
+    // M58 / M59: countersignature requirement and fill-in field definitions
+    if (typeof body.requireBusinessSignature === "boolean") data.requireBusinessSignature = body.requireBusinessSignature;
+    if (Array.isArray(body.fields)) data.fieldsJson = JSON.stringify(normalizeContractFields(body.fields));
     if (typeof body.title === "string" && body.title.trim()) data.title = body.title.trim();
     if (typeof body.body === "string") data.body = body.body;
     for (const k of ["brandLogoUrl", "headerImageUrl"] as const) {
@@ -46,11 +53,35 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     }
   }
 
+  // M59: your own (BUSINESS) field values can be saved any time before you countersign.
+  if (body.businessFieldValues && typeof body.businessFieldValues === "object" && !contract.businessSignedAt) {
+    const fields = typeof data.fieldsJson === "string" ? parseContractFields(data.fieldsJson) : parseContractFields(contract.fieldsJson);
+    const check = validateFieldValues(fields, "BUSINESS", body.businessFieldValues, parseFieldValues(contract.fieldValues), { enforceRequired: false });
+    if (!check.ok) return NextResponse.json({ error: check.error, fieldId: check.fieldId }, { status: 400 });
+    data.fieldValues = JSON.stringify(check.values);
+  }
+
   // Actions
   if (body.action === "send" && contract.status === "DRAFT") {
     data.status = "SENT";
     data.sentAt = new Date();
     data.scheduledSendAt = null;
+    // M60: fill any variables still open (e.g. the client was picked after the contract was made).
+    if (!signed) {
+      const businessName = ctx.user.businessName || ctx.user.name;
+      const text = typeof data.body === "string" ? data.body : contract.body;
+      const contactId = typeof data.contactId === "string" ? data.contactId : data.contactId === null ? null : contract.contactId;
+      const contact = contactId ? await db.contact.findFirst({ where: { id: contactId, userId: ctx.user.id } }) : null;
+      data.body = renderSmartFields(text, {
+        client_name: contact?.name ?? "",
+        client_email: contact?.email ?? "",
+        client_phone: contact?.phone ?? "",
+        business_name: businessName,
+        photographer_name: ctx.user.name,
+        today: formatDate(new Date()),
+        ...(await documentVariables(ctx.user.id, contact)),
+      });
+    }
     const businessName = ctx.user.businessName || ctx.user.name;
     const mail = await sendMail({
       userId: ctx.user.id,

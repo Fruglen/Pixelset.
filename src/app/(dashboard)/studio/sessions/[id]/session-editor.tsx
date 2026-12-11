@@ -36,6 +36,11 @@ interface TypeData {
   published: boolean;
   showBookedSpots: boolean;
   waitlistEnabled: boolean;
+  // Studio builder: shared schedules (M12) and waitlist offers (M17)
+  scheduleId?: string;
+  waitlistCap?: number;
+  waitlistHoldHours?: number;
+  waitlistAutoOffer?: boolean;
 }
 
 interface AddOn {
@@ -75,8 +80,10 @@ export function SessionEditor({
   templates,
   questionnaires,
   studioPro = true,
+  schedules = [],
 }: {
   studioPro?: boolean;
+  schedules?: { id: string; name: string }[];
   bookingSlug: string;
   type: TypeData;
   addOns: AddOn[];
@@ -322,6 +329,41 @@ export function SessionEditor({
               />
               Waitlist when a slot is full
             </label>
+            {type.waitlistEnabled ? (
+              <div className="grid sm:grid-cols-3 gap-3 pl-6">
+                <label className="text-sm">
+                  <span className="label">Waitlist size per slot</span>
+                  <input
+                    className="input min-h-[44px]"
+                    type="number"
+                    min={0}
+                    max={500}
+                    defaultValue={type.waitlistCap ?? 0}
+                    onBlur={(e) => patch({ waitlistCap: Number(e.target.value) || 0 })}
+                  />
+                  <span className="text-xs text-neutral-500">0 means no limit</span>
+                </label>
+                <label className="text-sm">
+                  <span className="label">Hours to claim a freed spot</span>
+                  <input
+                    className="input min-h-[44px]"
+                    type="number"
+                    min={1}
+                    max={168}
+                    defaultValue={type.waitlistHoldHours ?? 24}
+                    onBlur={(e) => patch({ waitlistHoldHours: Number(e.target.value) || 24 })}
+                  />
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer text-sm min-h-[44px]">
+                  <input
+                    type="checkbox"
+                    checked={type.waitlistAutoOffer ?? true}
+                    onChange={(e) => patch({ waitlistAutoOffer: e.target.checked })}
+                  />
+                  Email the next person automatically when a spot opens
+                </label>
+              </div>
+            ) : null}
           </div>
         </div>
       ) : (
@@ -468,7 +510,30 @@ export function SessionEditor({
         </div>
       </section>
 
-      {!type.isMini ? <AvailabilityEditor value={type.availability} onSave={(json) => patch({ availability: json })} /> : null}
+      {!type.isMini ? (
+        <section className="card p-5 space-y-3">
+          <h2 className="font-display text-lg">Which hours does this session use?</h2>
+          <select
+            className="input min-h-[44px]"
+            value={type.scheduleId ?? ""}
+            onChange={(e) => patch({ scheduleId: e.target.value || null })}
+          >
+            <option value="">Its own hours (set below)</option>
+            {schedules.map((s) => (
+              <option key={s.id} value={s.id}>
+                Shared schedule: {s.name}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-neutral-500">
+            Shared schedules and days off live on the <a className="underline" href="/studio/availability">Availability</a> page. Days off
+            block every session type.
+          </p>
+        </section>
+      ) : null}
+      {!type.isMini && !type.scheduleId ? (
+        <AvailabilityEditor value={type.availability} onSave={(json) => patch({ availability: json })} />
+      ) : null}
 
       {/* reminders */}
       <section className="card p-5 space-y-3">

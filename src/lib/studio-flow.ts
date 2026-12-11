@@ -1,9 +1,10 @@
 import { db } from "./db";
 import { fmtMoney, invoiceEffectiveStatus, logStudioMessage } from "./studio";
 import { renderTemplate } from "./emails";
-import { absoluteUrl, deliveryNote, sendMail } from "./mailer";
+import { absoluteUrl, deliveryNote, sendMail, type MailAttachment } from "./mailer";
 import { formatDate } from "./utils";
 import { whereLabel } from "./availability";
+import { bookingInviteIcs, syncBookingVideo } from "./video-meetings";
 
 // Phase 5B: Studio Manager flows that send email (confirmations, reminders,
 // questionnaire requests) and record payments. Every send goes through
@@ -75,16 +76,19 @@ export async function sendStudioEmail(
   to: { email: string; name?: string },
   subject: string,
   text: string,
-  metaPrefix: string
+  metaPrefix: string,
+  // M70: files attached to the email; logBody is what the inbox copy shows
+  // (with download links) when it differs from the emailed text.
+  extra?: { attachments?: MailAttachment[]; logBody?: string }
 ): Promise<string> {
-  const mail = await sendMail({ userId, to: to.email, subject, text });
+  const mail = await sendMail({ userId, to: to.email, subject, text, attachments: extra?.attachments });
   const note = deliveryNote(mail);
   await logStudioMessage(userId, {
     kind: "EMAIL",
     name: to.name ?? "",
     email: to.email,
     subject,
-    body: text,
+    body: extra?.logBody ?? text,
     meta: `${metaPrefix} · ${note}`,
   });
   return note;
@@ -92,6 +96,8 @@ export async function sendStudioEmail(
 
 /** Booking confirmation email with time, location / meeting link / call details. */
 export async function sendBookingConfirmation(bookingId: string): Promise<string> {
+  // M29: a confirmed video-call booking gets its Zoom meeting before the email goes out.
+  await syncBookingVideo(bookingId, "ensure");
   const b = await db.booking.findUnique({ where: { id: bookingId }, include: { contact: true, sessionType: true } });
   if (!b || !b.contact?.email) return "No client email on file";
   const business = await businessNameFor(b.userId);
@@ -121,7 +127,34 @@ export async function sendBookingConfirmation(bookingId: string): Promise<string
     body = `${t.body}\n\n${b.sessionType.cancellationPolicy}`;
   }
 
-  return sendStudioEmail(b.userId, { email: b.contact.email, name: b.contact.name }, t.subject, body, metaLabel);
+  // M29: a custom template may leave out {{session_location}}; the join link always goes in.
+  if (!waitlisted && !requested && b.meetingLink && !body.includes(b.meetingLink)) {
+    body = `${body}\n\nJoin your video call: ${b.meetingLink}`;
+  }
+  // M29/M30: confirmed sessions carry a calendar file with the time and join link.
+  const invite =
+    !waitlisted && !requested && b.status === "CONFIRMED"
+      ? [
+          {
+            filename: "session.ics",
+            contentType: "text/calendar; charset=utf-8",
+            content: Buffer.from(
+              bookingInviteIcs({
+                id: b.id,
+                title: b.title,
+                startsAt: b.startsAt,
+                endsAt: b.endsAt,
+                businessName: business,
+                where,
+                meetingLink: b.meetingLink,
+                manageUrl: ctx.booking_link,
+              }),
+              "utf8"
+            ),
+          },
+        ]
+      : undefined;
+  return sendStudioEmail(b.userId, { email: b.contact.email, name: b.contact.name }, t.subject, body, metaLabel, invite ? { attachments: invite } : undefined);
 }
 
 /** Email the client a link to finish an Awaiting Client booking. */

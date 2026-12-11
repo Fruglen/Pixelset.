@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { safeFetchBytes } from "@/lib/safe-fetch";
 import { isStoredUrl, readStoredBytes } from "@/lib/storage";
+import { pickCover } from "@/lib/mobile-app-design";
 
 export const runtime = "nodejs";
 
@@ -16,18 +17,14 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
 
   const size = Math.min(1024, Math.max(48, Number(req.nextUrl.searchParams.get("size")) || 512));
   const collection = app.collection;
-  // Gallery build 2026-12-11 (A06): the app's own cover pick wins over the gallery cover.
-  const cover =
-    (app.coverPhotoId ? collection.photos.find((p) => p.id === app.coverPhotoId && !p.isPrivate) : undefined) ??
-    (collection.coverPhotoId
-      ? collection.photos.find((p) => p.id === collection.coverPhotoId)
-      : undefined) ?? collection.photos[0];
+  // A06: the app's own cover pick wins, then the gallery cover, then the first photo.
+  const cover = pickCover(collection.photos.filter((p) => !p.isPrivate), app.coverPhotoId, collection.coverPhotoId);
 
   const sharp = (await import("sharp")).default;
 
   let source: Buffer | null = null;
   if (cover) {
-    // A film or RAW file cannot be drawn directly: use its poster / preview image.
+    // Videos and RAW files use their poster/preview image.
     const src = cover.mediaType === "IMAGE" ? cover.url : cover.posterUrl;
     if (src) {
       if (!(cover.isExternal && cover.mediaType === "IMAGE") && isStoredUrl(src)) {
@@ -40,8 +37,12 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
 
   let png: Buffer | null = null;
   if (source) {
-    // An unreadable picture falls back to the letter icon instead of an error.
-    png = await sharp(source).rotate().resize(size, size, { fit: "cover" }).png().toBuffer().catch(() => null);
+    png = await sharp(source)
+      .rotate()
+      .resize(size, size, { fit: "cover" })
+      .png()
+      .toBuffer()
+      .catch(() => null); // not an image: fall back to the monogram
   }
   if (!png) {
     const letter = (app.appName.match(/[A-Za-z0-9\u00C0-\u024F]/)?.[0] ?? "P").toUpperCase();
