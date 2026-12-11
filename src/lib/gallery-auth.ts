@@ -215,3 +215,47 @@ export function ensureClientKey(): string {
   });
   return key;
 }
+
+// ---------------------------------------------------------------------------
+// Download tickets for the phone app. Android's download manager fetches files
+// without the app's cookies, so the app asks for a ticket while it holds the
+// gallery cookie and adds it to the /api/download address as `t`. A ticket
+// carries the same access as the cookie, is bound to one gallery, lasts ten
+// minutes, and its signature is domain-separated from the access cookie so
+// neither can be replayed as the other. /api/download still checks every rule.
+// ---------------------------------------------------------------------------
+
+export const DOWNLOAD_TICKET_TTL_SECONDS = 10 * 60;
+
+function signTicket(payload: string): string {
+  return createHmac("sha256", SECRET).update(`download-ticket:${payload}`).digest("hex");
+}
+
+export function issueDownloadTicket(collectionId: string, access: GalleryAccess, now = Date.now()): { ticket: string; expiresAt: string } {
+  const exp = now + DOWNLOAD_TICKET_TTL_SECONDS * 1000;
+  const payload = Buffer.from(JSON.stringify({ c: collectionId, exp, a: access }), "utf8").toString("base64url");
+  return { ticket: `${payload}.${signTicket(payload)}`, expiresAt: new Date(exp).toISOString() };
+}
+
+/** The access a ticket carries, or null when it is forged, expired or for another gallery. */
+export function readDownloadTicket(collectionId: string, ticket: string, now = Date.now()): GalleryAccess | null {
+  try {
+    const [payload, sig] = ticket.split(".");
+    if (!payload || !sig || !safeEqual(signTicket(payload), sig)) return null;
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (data.c !== collectionId || typeof data.exp !== "number" || data.exp < now) return null;
+    const a = data.a || {};
+    return {
+      pw: !!a.pw,
+      email: typeof a.email === "string" ? a.email : "",
+      name: typeof a.name === "string" ? a.name : "",
+      sets: Array.isArray(a.sets) ? a.sets.filter((s: unknown) => typeof s === "string") : [],
+      group: typeof a.group === "string" ? a.group : undefined,
+      lists: Array.isArray(a.lists) ? a.lists.filter((l: unknown) => typeof l === "string") : [],
+      verified: typeof a.verified === "string" ? a.verified : "",
+      tv: a.tv === true ? true : undefined,
+    };
+  } catch {
+    return null;
+  }
+}

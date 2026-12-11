@@ -226,6 +226,21 @@ request:
 /api/download?slug={slug}&list={listId}&size={sizeId}&pin={pin}
 ```
 
+#### Download tickets (for downloaders without cookies)
+
+Android's download manager, and any downloader that can't send the app's
+cookies, uses a ticket instead of the gallery cookie:
+
+`POST /api/v1/galleries/{slug}/download-ticket`
+
+Call it while the app holds the gallery cookie (after the password and email
+steps). The answer is `{ "ticket": "...", "expiresAt": "...", "ttlSeconds": 600 }`.
+Add `&t={ticket}` to any `/api/download` address above. The ticket works for
+that gallery only, lasts ten minutes, and carries the same access as the
+cookie; the PIN, allowed emails, sizes and per set switches are still checked.
+An expired or altered ticket gets `401` with `"ticketExpired": true`: ask for a
+new ticket and try again.
+
 Paid downloads are not part of this version: when a gallery sells its
 downloads the charge is taken in the web gallery.
 

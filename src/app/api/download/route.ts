@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { randomBytes } from "crypto";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
-import { readGalleryAccess, ensureClientKey, isEmailVerified, ownsFavoriteList } from "@/lib/gallery-auth";
+import { readGalleryAccess, ensureClientKey, isEmailVerified, ownsFavoriteList, readDownloadTicket } from "@/lib/gallery-auth";
 import { namedClientEmails, verificationMailAvailable } from "@/lib/gallery-verify";
 import { logActivity } from "@/lib/activity";
 import { DOWNLOAD_SIZES } from "@/lib/design";
@@ -50,7 +50,13 @@ export async function GET(req: NextRequest) {
 
   const viewer = await getCurrentUser();
   const isOwner = viewer?.id === collection.userId;
-  const access = readGalleryAccess(collection.id);
+  // Phone app: a short-lived download ticket (`t`) stands in for the gallery
+  // cookie, which Android's download manager does not send. A bad or expired
+  // ticket is refused rather than silently falling back.
+  const ticket = sp.get("t") || "";
+  const ticketAccess = ticket ? readDownloadTicket(collection.id, ticket) : null;
+  if (ticket && !ticketAccess) return err("This download link has expired. Open the gallery and try again.", 401, { ticketExpired: true });
+  const access = ticketAccess ?? readGalleryAccess(collection.id);
   const group = access.group ? await db.accessGroup.findFirst({ where: { id: access.group, collectionId: collection.id } }) : null;
 
   let quickPhotoIds: string[] | null = null;

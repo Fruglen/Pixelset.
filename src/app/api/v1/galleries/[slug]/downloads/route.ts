@@ -43,6 +43,9 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
         singlePhoto: `/api/download?slug=${slug}&photo={photoId}&size={sizeId}&pin={pin}`,
         wholeGallery: `/api/download?slug=${slug}&all=1&size={sizeId}&pin={pin}`,
         favoriteList: `/api/download?slug=${slug}&list={listId}&size={sizeId}&pin={pin}`,
+        // Phone apps whose downloader can't send cookies: POST this first, then
+        // add `&t={ticket}` to any address above. Tickets last ten minutes.
+        ticket: `/api/v1/galleries/${slug}/download-ticket`,
       },
     },
     { headers: { "Cache-Control": "private, no-store" } }
