@@ -69,7 +69,7 @@ export default function InstallPrompt({ appName = "this gallery" }: { appName?: 
       {deferred && (
         <div className="mb-3 rounded-xl bg-neutral-100 p-3 text-sm flex items-center gap-3">
           <span className="flex-1">Install {appName} on this device for one tap access.</span>
-          <button onClick={install} className="rounded-full bg-neutral-900 text-white px-4 py-1.5 text-xs font-medium">
+          <button onClick={install} className="rounded bg-neutral-900 text-white px-4 py-1.5 text-xs font-medium">
             Install
           </button>
         </div>

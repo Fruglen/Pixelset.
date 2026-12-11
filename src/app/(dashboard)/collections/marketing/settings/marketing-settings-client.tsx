@@ -97,7 +97,7 @@ export default function MarketingSettingsClient({ initial }: { initial: Initial 
         <button className="btn-primary" onClick={save} disabled={busy}>
           {busy ? "Saving…" : "Save"}
         </button>
-        {msg && <span className={`text-sm ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</span>}
+        {msg && <span className={`text-sm ${msg.ok ? "text-ok-600" : "text-red-600"}`}>{msg.text}</span>}
       </div>
     </div>
   );

@@ -89,7 +89,7 @@ export default function MobileUploadClient({
               <li key={q.key} className="text-xs">
                 <div className="flex justify-between gap-2">
                   <span className="truncate">{q.name}</span>
-                  <span className={q.status === "done" ? "text-emerald-600" : q.status === "error" ? "text-red-600" : "text-neutral-500"}>
+                  <span className={q.status === "done" ? "text-ok-600" : q.status === "error" ? "text-red-600" : "text-neutral-500"}>
                     {q.status === "done" ? "Uploaded" : q.status === "error" ? "Failed" : q.status === "uploading" ? `${q.progress}%` : "Waiting"}
                   </span>
                 </div>

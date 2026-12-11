@@ -59,7 +59,7 @@ export default async function CollectionLayout({
               <img src={coverThumb} alt="" className="h-10 w-14 object-cover rounded" />
             ) : null}
             <h1 className="font-display text-2xl break-words">{collection.name}</h1>
-            <span className="text-[11px] font-medium uppercase tracking-wide bg-neutral-100 text-neutral-600 rounded-full px-2 py-0.5 capitalize">
+            <span className="text-[11px] font-medium uppercase tracking-wide bg-neutral-100 text-neutral-600 rounded px-2 py-0.5 capitalize">
               {expired ? "Expired" : statusLabel}
             </span>
           </div>

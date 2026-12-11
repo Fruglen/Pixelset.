@@ -56,7 +56,7 @@ export default async function CoursesPage() {
                       </p>
                     </div>
                     <span
-                      className={`text-xs rounded-full px-2 py-0.5 border ${c.published ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-neutral-50 text-neutral-500 border-neutral-200"}`}
+                      className={`text-xs rounded px-2 py-0.5 border ${c.published ? "bg-ok-50 text-ok-700 border-ok-200" : "bg-neutral-50 text-neutral-500 border-neutral-200"}`}
                     >
                       {c.published ? "Live" : "Draft"}
                     </span>

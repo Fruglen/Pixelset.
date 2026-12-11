@@ -4,6 +4,8 @@ import { db } from "@/lib/db";
 import { invoiceEffectiveStatus, parseItems } from "@/lib/studio";
 import { InvoiceEditor } from "./invoice-editor";
 import { parseSchedule } from "@/lib/studio-flow";
+import { cleanCurrency, cleanTerms, parseFieldValues, parseOffsets, parseStudioFields, parseTaxLines } from "@/lib/invoice-math";
+import { deliveryState, storedDay, toZonedInput, zonedLabel } from "@/lib/invoices";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +20,12 @@ export default async function InvoiceEditPage({ params }: { params: { id: string
   if (!invoice) notFound();
 
   const contacts = await db.contact.findMany({ where: { userId: user.id }, orderBy: { name: "asc" } });
+  const zone = user.timezone || "America/Chicago";
+  const [profile, savedRates, delivery] = await Promise.all([
+    db.studioProfile.findUnique({ where: { userId: user.id }, select: { invoiceFieldsJson: true, taxId: true } }),
+    db.studioTaxRate.findMany({ where: { userId: user.id }, orderBy: [{ order: "asc" }, { createdAt: "asc" }] }),
+    deliveryState(user.id),
+  ]);
   // Photos the photographer can pick as the invoice's featured photo.
   const photos = await db.photo.findMany({
     where: { collection: { userId: user.id } },
@@ -33,10 +41,19 @@ export default async function InvoiceEditPage({ params }: { params: { id: string
         number: invoice.number,
         title: invoice.title,
         status: invoice.status,
-        effectiveStatus: invoiceEffectiveStatus(invoice.status, invoice.installments),
+        effectiveStatus: invoiceEffectiveStatus(invoice.status, invoice.installments, invoice.dueDate),
         token: invoice.token,
         contactId: invoice.contactId ?? "",
-        dueDate: invoice.dueDate ? invoice.dueDate.toISOString().slice(0, 10) : "",
+        dueDate: invoice.dueDate ? storedDay(invoice.dueDate) : "",
+        currency: cleanCurrency(invoice.currency),
+        taxLines: parseTaxLines(invoice.taxLines, invoice.taxRate),
+        paymentTerms: cleanTerms(invoice.paymentTerms),
+        scheduledSendLocal: invoice.scheduledSendAt ? toZonedInput(invoice.scheduledSendAt, zone) : "",
+        scheduledLabel: invoice.scheduledSendAt ? zonedLabel(invoice.scheduledSendAt, zone) : "",
+        sentLabel: invoice.sentAt ? zonedLabel(invoice.sentAt, zone) : "",
+        headerValues: parseFieldValues(invoice.headerFields),
+        moneyIn: invoice.status === "PAID" || invoice.creditCents > 0 || invoice.installments.some((i) => i.paidAt),
+        clientEmail: invoice.contact?.email ?? "",
         items: parseItems(invoice.items),
         taxRate: invoice.taxRate,
         discountType: invoice.discountType,
@@ -52,12 +69,18 @@ export default async function InvoiceEditPage({ params }: { params: { id: string
         remindersSent: parseSchedule(invoice.remindersSent),
         installments: invoice.installments.map((i) => ({
           label: i.label,
-          dueDate: i.dueDate.toISOString().slice(0, 10),
+          dueDate: storedDay(i.dueDate),
+          remindersSent: parseOffsets(i.remindersSent),
           amount: (i.amountCents / 100).toFixed(2),
           paid: !!i.paidAt,
         })),
       }}
-      contacts={contacts.map((c) => ({ id: c.id, name: c.name }))}
+      contacts={contacts.map((c) => ({ id: c.id, name: c.name, email: c.email }))}
+      studioFields={parseStudioFields(profile?.invoiceFieldsJson)}
+      legacyTaxId={profile?.taxId ?? ""}
+      savedRates={savedRates.map((r) => ({ id: r.id, name: r.name, ratePct: r.ratePct }))}
+      delivery={delivery}
+      timezone={zone}
       photos={photos.map((p) => ({
         id: p.id,
         url: p.url,

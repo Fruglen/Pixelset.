@@ -96,7 +96,7 @@ export default function HomepageClient({ initial, logoUrl, collections, options 
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-neutral-200 bg-white">
         <h1 className="text-lg font-semibold text-neutral-900">Homepage</h1>
         <div className="flex flex-wrap items-center gap-2">
-          {msg && <span className={`text-sm ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</span>}
+          {msg && <span className={`text-sm ${msg.ok ? "text-ok-600" : "text-red-600"}`}>{msg.text}</span>}
           {liveUrl ? (
             <a href={liveUrl} target="_blank" rel="noreferrer" className="btn-secondary">
               Preview

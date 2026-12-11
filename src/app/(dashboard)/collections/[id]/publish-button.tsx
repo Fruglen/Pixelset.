@@ -78,7 +78,7 @@ export default function PublishButton({
                 </p>
                 <ul className="text-xs space-y-1 max-h-60 overflow-y-auto">
                   {results.map((r) => (
-                    <li key={r.email} className={r.delivered ? "text-emerald-700" : r.error ? "text-red-600" : "text-neutral-600"}>
+                    <li key={r.email} className={r.delivered ? "text-ok-700" : r.error ? "text-red-600" : "text-neutral-600"}>
                       {r.email}: {r.delivered ? "Delivered via Resend" : r.error ? `Send failed, ${r.error}` : "Logged only, email not connected"}
                     </li>
                   ))}
@@ -91,7 +91,7 @@ export default function PublishButton({
               </div>
             ) : (
               <>
-                <p className={`text-xs rounded p-2 ${mailConnected ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-600"}`}>
+                <p className={`text-xs rounded p-2 ${mailConnected ? "bg-ok-50 text-ok-700" : "bg-neutral-100 text-neutral-600"}`}>
                   {mailConnected
                     ? "Email connected: each recipient gets the branded gallery email."
                     : "Email: Not connected. The collection is published and each notification is recorded in Activities, but no email is delivered until RESEND_API_KEY is set."}

@@ -51,7 +51,7 @@ export function DashboardLanguage({ initial }: { initial: string }) {
           <button className="btn-primary" disabled={busy}>
             {busy ? t("saving") : t("save")}
           </button>
-          {msg && <span className="text-sm text-emerald-700">{msg}</span>}
+          {msg && <span className="text-sm text-ok-700">{msg}</span>}
           {error && <span className="text-sm text-red-600">{error}</span>}
         </div>
       </section>

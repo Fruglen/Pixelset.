@@ -29,7 +29,7 @@ export default function HelpClient({ initialQuery }: { initialQuery: string }) {
             <button
               key={p}
               onClick={() => setProduct(p)}
-              className={`text-xs px-3 py-1 rounded-full border transition-colors ${
+              className={`text-xs px-3 py-1 rounded border transition-colors ${
                 product === p ? "border-brand-500 bg-brand-50 text-brand-800" : "border-neutral-200 text-neutral-600 hover:border-brand-300"
               }`}
             >

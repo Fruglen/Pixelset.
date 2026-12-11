@@ -517,7 +517,7 @@ export default function TvClient() {
           </form>
           <button
             type="button"
-            className="mt-12 rounded-full px-[clamp(2rem,4vw,4rem)] py-[clamp(0.9rem,1.6vw,1.6rem)] text-[clamp(1.2rem,2.2vw,2.2rem)] font-semibold bg-white text-black disabled:opacity-30 focus:outline-none focus:ring-[6px] focus:ring-white/80 focus:scale-105 transition-all"
+            className="mt-12 rounded px-[clamp(2rem,4vw,4rem)] py-[clamp(0.9rem,1.6vw,1.6rem)] text-[clamp(1.2rem,2.2vw,2.2rem)] font-semibold bg-white text-black disabled:opacity-30 focus:outline-none focus:ring-[6px] focus:ring-white/80 focus:scale-105 transition-all"
             disabled={!isTvCode(code) || busy}
             onClick={() => pair(null)}
             data-testid="tv-code-submit"
@@ -566,7 +566,7 @@ export default function TvClient() {
             />
             <button
               type="submit"
-              className="rounded-full px-[clamp(2rem,4vw,4rem)] py-[clamp(0.9rem,1.6vw,1.6rem)] text-[clamp(1.2rem,2.2vw,2.2rem)] font-semibold bg-white text-black disabled:opacity-30 focus:outline-none focus:ring-[6px] focus:ring-white/80 focus:scale-105 transition-all"
+              className="rounded px-[clamp(2rem,4vw,4rem)] py-[clamp(0.9rem,1.6vw,1.6rem)] text-[clamp(1.2rem,2.2vw,2.2rem)] font-semibold bg-white text-black disabled:opacity-30 focus:outline-none focus:ring-[6px] focus:ring-white/80 focus:scale-105 transition-all"
               disabled={busy}
             >
               {busy ? "Checking…" : "Unlock"}
@@ -604,7 +604,7 @@ export default function TvClient() {
               tabIndex={0}
               onFocus={() => setFocusIdx(-2)}
               onClick={() => startSlides(0)}
-              className="inline-flex items-center gap-4 rounded-full bg-white text-black px-[clamp(1.6rem,3vw,3rem)] py-[clamp(0.8rem,1.4vw,1.4rem)] text-[clamp(1.1rem,2vw,2rem)] font-semibold focus:outline-none focus:ring-[6px] focus:ring-white/80 focus:scale-105 transition-transform"
+              className="inline-flex items-center gap-4 rounded bg-white text-black px-[clamp(1.6rem,3vw,3rem)] py-[clamp(0.8rem,1.4vw,1.4rem)] text-[clamp(1.1rem,2vw,2rem)] font-semibold focus:outline-none focus:ring-[6px] focus:ring-white/80 focus:scale-105 transition-transform"
               data-testid="tv-slideshow"
             >
               <span aria-hidden="true">▶</span> Photo slideshow
@@ -617,7 +617,7 @@ export default function TvClient() {
               tabIndex={0}
               onFocus={() => setFocusIdx(-1)}
               onClick={() => startPlay(0)}
-              className="inline-flex items-center gap-4 rounded-full bg-white/15 text-white focus:bg-white focus:text-black px-[clamp(1.6rem,3vw,3rem)] py-[clamp(0.8rem,1.4vw,1.4rem)] text-[clamp(1.1rem,2vw,2rem)] font-semibold focus:outline-none focus:ring-[6px] focus:ring-white/80 focus:scale-105 transition-transform"
+              className="inline-flex items-center gap-4 rounded bg-white/15 text-white focus:bg-white focus:text-black px-[clamp(1.6rem,3vw,3rem)] py-[clamp(0.8rem,1.4vw,1.4rem)] text-[clamp(1.1rem,2vw,2rem)] font-semibold focus:outline-none focus:ring-[6px] focus:ring-white/80 focus:scale-105 transition-transform"
               data-testid="tv-play-all"
             >
               <span aria-hidden="true">▶</span> Play all films

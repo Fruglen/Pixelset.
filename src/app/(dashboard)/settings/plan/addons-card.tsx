@@ -155,7 +155,7 @@ export function AddOnsCard({
       <p className="text-sm mt-2">
         Add-ons total: <span className="font-medium">{money(total)} a month</span>
       </p>
-      {msg && <p className={`text-sm mt-1 ${msg === "Add-ons updated." ? "text-emerald-600" : "text-red-600"}`} role="status">{msg}</p>}
+      {msg && <p className={`text-sm mt-1 ${msg === "Add-ons updated." ? "text-ok-600" : "text-red-600"}`} role="status">{msg}</p>}
     </div>
   );
 }

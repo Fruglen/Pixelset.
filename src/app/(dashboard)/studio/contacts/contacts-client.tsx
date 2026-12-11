@@ -170,8 +170,8 @@ export function ContactsClient({
               <span
                 className={
                   c.state === "CLIENT"
-                    ? "text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 whitespace-nowrap"
-                    : "text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-700 whitespace-nowrap"
+                    ? "text-[10px] px-2 py-0.5 rounded bg-ok-100 text-ok-700 whitespace-nowrap"
+                    : "text-[10px] px-2 py-0.5 rounded bg-amber-100 text-amber-700 whitespace-nowrap"
                 }
               >
                 {c.state === "CLIENT" ? "Client" : "Lead"}
@@ -193,7 +193,7 @@ export function ContactsClient({
               </button>
               <div className="hidden sm:flex gap-1.5">
                 {c.subscribed ? (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700">subscribed</span>
+                  <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-ok-50 text-ok-700">subscribed</span>
                 ) : null}
                 {c.tags.map((t) => (
                   <span key={t} className="text-[10px] px-1.5 py-0.5 rounded-full bg-neutral-100 text-neutral-600">

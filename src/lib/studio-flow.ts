@@ -233,7 +233,7 @@ export async function runInvoiceReminders(userId: string): Promise<number> {
   const now = Date.now();
   let sent = 0;
   for (const inv of invoices) {
-    if (invoiceEffectiveStatus(inv.status, inv.installments) === "PAID") continue;
+    if (invoiceEffectiveStatus(inv.status, inv.installments, inv.dueDate) === "PAID") continue;
     if (!inv.contact?.email || !inv.dueDate) continue;
     const done = parseSchedule(inv.remindersSent);
     const due = new Date(inv.dueDate);
@@ -274,8 +274,12 @@ export async function runInvoiceReminders(userId: string): Promise<number> {
 /** All time based Studio sends. Runs lazily on dashboard loads and from the cron route. */
 export async function runStudioReminders(userId: string) {
   const sessions = await runSessionReminders(userId);
-  const invoices = await runInvoiceReminders(userId);
-  return { sessions, invoices };
+  // Invoices worker: scheduled invoice sends, then reminders around each due
+  // date (per payment when the invoice has a schedule). See lib/invoices.ts.
+  const flows = await import("./invoices");
+  const scheduledInvoices = await flows.runScheduledInvoiceSends(userId).catch(() => 0);
+  const invoices = await flows.runInvoiceReminders(userId);
+  return { sessions, invoices, scheduledInvoices };
 }
 
 // ---------------------------------------------------------------- questionnaires

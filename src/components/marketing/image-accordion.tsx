@@ -18,7 +18,7 @@ export type AccordionPanel = {
  *
  * Desktop: horizontal strip, hover/focus expands. Mobile: vertical stack,
  * tap expands. Everything around it stays quiet — Pixora paper/ink palette (ported from the production tree),
- * EB Garamond labels, one bronze accent rule on the open panel.
+ * Inter Tight labels, one red accent rule on the open panel.
  */
 export default function ImageAccordion({
   panels,
@@ -87,7 +87,7 @@ export default function ImageAccordion({
               <span className="block mk-serif text-2xl md:text-3xl text-white leading-tight">
                 {panel.label}
               </span>
-              <span className="mt-1 block text-[13px] italic text-white/85">{panel.caption}</span>
+              <span className="mt-1 block text-[13px] text-white/85">{panel.caption}</span>
             </span>
           </button>
         );

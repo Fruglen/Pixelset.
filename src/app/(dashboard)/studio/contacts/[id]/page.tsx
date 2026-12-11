@@ -63,7 +63,7 @@ export default async function ContactPage({ params }: { params: { id: string } }
         id: i.id,
         number: i.number,
         title: i.title,
-        status: invoiceEffectiveStatus(i.status, i.installments),
+        status: invoiceEffectiveStatus(i.status, i.installments, i.dueDate),
         createdAt: i.createdAt.toISOString(),
       }))}
       quotes={contact.quotes.map((q) => ({

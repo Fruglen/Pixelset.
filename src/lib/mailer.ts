@@ -63,9 +63,9 @@ function textToHtml(text: string): string {
     .replace(/>/g, "&gt;");
   const withLinks = escaped.replace(
     /(https?:\/\/[^\s<]+)/g,
-    '<a href="$1" style="color:#1c1c1c;">$1</a>'
+    '<a href="$1" style="color:#111111;">$1</a>'
   );
-  return `<div style="font-family: Georgia, 'Times New Roman', serif; color: #1c1c1c; line-height: 1.6; max-width: 560px; margin: 0 auto; padding: 24px;">${withLinks
+  return `<div style="font-family: 'Inter Tight','Helvetica Neue',Helvetica,Arial,sans-serif; color: #111111; line-height: 1.6; max-width: 560px; margin: 0 auto; padding: 24px;">${withLinks
     .split(/\n\n+/)
     .map((p) => `<p style="margin: 0 0 16px;">${p.replace(/\n/g, "<br/>")}</p>`)
     .join("")}</div>`;

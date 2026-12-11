@@ -52,6 +52,10 @@ export async function startClientPayment(opts: {
   cancelPath: string;
   metadata: Record<string, string>;
   email?: string;
+  /** Currency of the amount (invoices can be in CAD, EUR, GBP, AUD or NZD). USD when left out. */
+  currency?: string;
+  /** Smallest card payment in this currency, in cents (50 when left out). */
+  minChargeCents?: number;
 }): Promise<StartResult> {
   const due = Math.max(0, Math.round(opts.dueCents));
   if (due <= 0) return { error: "There is nothing to pay.", status: 400 };
@@ -93,8 +97,10 @@ export async function startClientPayment(opts: {
   };
 
   if (method === "card") {
-    if (split.chargeCents < 50) return { error: "Card payments need to be at least $0.50.", status: 400 };
+    const minCharge = opts.minChargeCents ?? 50;
+    if (split.chargeCents < minCharge) return { error: `Card payments need to be at least ${(minCharge / 100).toFixed(2)} ${(opts.currency || "USD").toUpperCase()}.`, status: 400 };
     const out = await createStripeCheckout({
+      currency: opts.currency,
       amountCents: split.chargeCents,
       description: opts.description,
       successUrl: `${opts.origin}${opts.successPath}`,
@@ -109,6 +115,7 @@ export async function startClientPayment(opts: {
   const customId = `${opts.kind}:${opts.metadata.invoiceToken || opts.metadata.bookingId || opts.metadata.linkId || ""}`.slice(0, 120);
   const back = new URLSearchParams({ m: signPayMeta({ ...metadata, customId, ok: opts.successPath, fail: opts.cancelPath }) });
   const out = await createPayPalOrder({
+    currency: opts.currency,
     amountCents: split.chargeCents,
     description: opts.description,
     returnUrl: `${opts.origin}/api/pay-return/paypal?${back.toString()}`,

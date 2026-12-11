@@ -85,14 +85,14 @@ export default async function OrdersPage({ searchParams }: { searchParams: { sta
         />
       </form>
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        <Link href={q ? `/store/orders?q=${encodeURIComponent(q)}` : "/store/orders"} className={`text-xs px-3 py-1.5 rounded-full border ${!filter ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}>
+        <Link href={q ? `/store/orders?q=${encodeURIComponent(q)}` : "/store/orders"} className={`text-xs px-3 py-1.5 rounded border ${!filter ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}>
           All Orders
         </Link>
         {statuses.map((s) => (
           <Link
             key={s}
             href={`/store/orders?status=${s}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
-            className={`text-xs px-3 py-1.5 rounded-full border ${filter === s ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}
+            className={`text-xs px-3 py-1.5 rounded border ${filter === s ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}
           >
             {s.charAt(0) + s.slice(1).toLowerCase()}
           </Link>
@@ -136,12 +136,12 @@ export default async function OrdersPage({ searchParams }: { searchParams: { sta
                 </p>
               </div>
               {o.paymentStatus === "AWAITING_PAYMENT" && (
-                <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 shrink-0">Awaiting payment</span>
+                <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded bg-amber-50 text-amber-700 shrink-0">Awaiting payment</span>
               )}
-              <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-full border border-neutral-200 text-neutral-500 shrink-0">
+              <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded border border-neutral-200 text-neutral-500 shrink-0">
                 {o.fulfillment}
               </span>
-              <span className={`text-[11px] uppercase tracking-wide px-2 py-1 rounded-full shrink-0 ${STATUS_STYLES[o.status] ?? ""}`}>
+              <span className={`text-[11px] uppercase tracking-wide px-2 py-1 rounded shrink-0 ${STATUS_STYLES[o.status] ?? ""}`}>
                 {o.status}
               </span>
               <p className="text-sm font-medium w-20 text-right shrink-0">{fmtMoney(o.totalCents + o.giftCardCents)}</p>

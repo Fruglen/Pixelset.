@@ -6,7 +6,6 @@ import { BrandMark } from "@/components/brand-mark";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import {
-  calcTotals,
   fmtMoney,
   getStudioProfile,
   invoiceEffectiveStatus,
@@ -16,6 +15,9 @@ import { formatDate } from "@/lib/utils";
 import { PayClient } from "./pay-client";
 import { invoiceTemplate } from "@/lib/invoice-templates";
 import { clientPaymentMethods } from "@/lib/processors";
+import { taxLabel } from "@/lib/invoice-math";
+import { headerLinesFor, invoiceMoney } from "@/lib/invoices";
+import { PrintButton } from "@/app/sign/[token]/print-button";
 
 export const dynamic = "force-dynamic";
 
@@ -36,8 +38,12 @@ export default async function PayPage({ params, searchParams }: { params: { toke
 
   const profile = await getStudioProfile(invoice.userId);
   const items = parseItems(invoice.items);
-  const totals = calcTotals(items, invoice.taxRate, invoice.discountType, invoice.discountValue, invoice.tipCents);
-  const status = invoiceEffectiveStatus(invoice.status, invoice.installments);
+  const totals = invoiceMoney(invoice);
+  const currency = totals.currency;
+  const money = (cents: number) => fmtMoney(cents, currency);
+  const headerLines = await headerLinesFor(invoice);
+  const anyUntaxed = totals.taxes.length > 0 && items.some((it) => it.taxable === false);
+  const status = invoiceEffectiveStatus(invoice.status, invoice.installments, invoice.dueDate);
   const business = invoice.user.businessName || invoice.user.name;
   // Payment methods the photographer allowed on this invoice (empty = all that are on).
   const allowedMethods = invoice.paymentMethods.split(",").map((m) => m.trim()).filter(Boolean);
@@ -47,7 +53,7 @@ export default async function PayPage({ params, searchParams }: { params: { toke
   // Fix batch 2026-11-20: site palette + font theme for the document
   const theme = await documentTheme(invoice.userId);
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-ink py-10 px-4 branded doc-themed print-area print-page-number" style={docVars(theme)} data-doc-palette={theme.paletteId} data-doc-font={theme.fontThemeId}>
+    <div className="min-h-screen bg-neutral-50 text-ink py-10 px-4 branded doc-themed print-area print-page-number" style={docVars(theme)} data-doc-palette={theme.paletteId} data-doc-font={theme.fontThemeId}>
       <DocThemeHead theme={theme} />
       <div className="max-w-2xl mx-auto">
         {/* Night build (Extras): repeated studio header on printed invoices */}
@@ -56,6 +62,7 @@ export default async function PayPage({ params, searchParams }: { params: { toke
           <p className="text-xs text-neutral-500">
             Invoice {invoice.number} · {invoice.title} · Printed {new Date().toLocaleDateString()}
           </p>
+          {headerLines.length ? <p className="text-xs text-neutral-500">{headerLines.map((l) => `${l.label}: ${l.value}`).join(" · ")}</p> : null}
         </div>
         {!modern ? <div className={`mb-3 ${minimal ? "[&>div]:items-start" : ""}`}><BrandMark brand={brand} align={minimal ? "left" : "center"} /></div> : null}
         {invoice.status === "DRAFT" ? (
@@ -73,9 +80,9 @@ export default async function PayPage({ params, searchParams }: { params: { toke
         ) : null}
         <p className={`text-sm mt-2 mb-8 ${minimal ? "" : "text-center"} ${modern ? "hidden" : ""}`}>
           <span
-            className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium ${
+            className={`inline-block px-2.5 py-0.5 rounded text-xs font-medium ${
               status === "PAID"
-                ? "bg-emerald-100 text-emerald-700"
+                ? "bg-ok-100 text-ok-700"
                 : status === "OVERDUE"
                   ? "bg-red-100 text-red-700"
                   : status === "PARTIAL"
@@ -97,11 +104,11 @@ export default async function PayPage({ params, searchParams }: { params: { toke
         ) : null}
         <div
           className={`text-sm ${
-            minimal ? "bg-white px-2 py-6" : modern ? "bg-white border border-neutral-200 shadow-sm rounded-md overflow-hidden" : "bg-white border border-neutral-200 shadow-sm rounded-sm px-8 py-10"
+            minimal ? "bg-white px-2 py-6" : modern ? "bg-white border border-neutral-200 shadow-sm rounded-md overflow-hidden" : "bg-white border border-neutral-200 shadow-sm rounded-sm px-4 py-8 sm:px-8 sm:py-10"
           }`}
         >
           {modern ? (
-            <div className="doc-on-accent bg-neutral-900 text-white px-8 py-8 flex items-end justify-between gap-6" style={{ background: theme.accent }}>
+            <div className="doc-on-accent bg-neutral-900 text-white px-4 py-6 sm:px-8 sm:py-8 flex items-end justify-between gap-6" style={{ background: theme.accent }}>
               <div>
                 {brand.logoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -115,16 +122,26 @@ export default async function PayPage({ params, searchParams }: { params: { toke
               </div>
               <div className="text-right">
                 <p className="text-xs uppercase tracking-wide text-neutral-400">{w.total}</p>
-                <p className="text-3xl font-display">{fmtMoney(totals.total)}</p>
+                <p className="text-3xl font-display">{money(totals.total)}</p>
               </div>
             </div>
           ) : null}
-          <div className={modern ? "px-8 py-8" : ""}>
+          <div className={modern ? "px-4 py-6 sm:px-8 sm:py-8" : ""}>
           <div className="flex justify-between gap-6 mb-8">
             <div>
               <p className="text-xs uppercase tracking-wide text-neutral-400 mb-1">{w.billedTo}</p>
               <p className="font-medium">{invoice.contact?.name ?? "-"}</p>
-              {invoice.contact?.email ? <p className="text-neutral-500">{invoice.contact.email}</p> : null}
+              {invoice.contact?.email ? <p className="text-neutral-500 break-all">{invoice.contact.email}</p> : null}
+              {headerLines.length ? (
+                <dl className="mt-3 text-xs text-neutral-500 space-y-0.5" data-header-lines={headerLines.length}>
+                  <dt className="uppercase tracking-wide text-neutral-400">{business}</dt>
+                  {headerLines.map((l, i) => (
+                    <dd key={i}>
+                      {l.label}: <span className="text-neutral-700">{l.value}</span>
+                    </dd>
+                  ))}
+                </dl>
+              ) : null}
             </div>
             <div className="text-right">
               {invoice.title ? <p className="font-medium">{invoice.title}</p> : null}
@@ -152,10 +169,13 @@ export default async function PayPage({ params, searchParams }: { params: { toke
             <tbody>
               {items.map((it, i) => (
                 <tr key={i} className={minimal ? "" : modern ? "border-b border-neutral-100 even:bg-neutral-50" : "border-b border-neutral-100"}>
-                  <td className="py-2.5">{it.description}</td>
+                  <td className="py-2.5">
+                    {it.description}
+                    {anyUntaxed && it.taxable === false ? <span className="block text-xs text-neutral-400">Not taxed</span> : null}
+                  </td>
                   <td className="py-2.5 text-right">{it.qty}</td>
-                  <td className="py-2.5 text-right">{fmtMoney(it.unitCents)}</td>
-                  <td className="py-2.5 text-right">{fmtMoney(Math.round(it.qty * it.unitCents))}</td>
+                  <td className="py-2.5 text-right">{money(it.unitCents)}</td>
+                  <td className="py-2.5 text-right">{money(Math.round(it.qty * it.unitCents))}</td>
                 </tr>
               ))}
             </tbody>
@@ -163,32 +183,32 @@ export default async function PayPage({ params, searchParams }: { params: { toke
           </div>
 
           <div className="flex justify-end mt-4">
-            <div className="w-56 space-y-1.5">
+            <div className="w-full max-w-[18rem] space-y-1.5">
               <div className="flex justify-between text-neutral-600">
                 <span>Subtotal</span>
-                <span>{fmtMoney(totals.subtotal)}</span>
+                <span>{money(totals.subtotal)}</span>
               </div>
               {totals.discount > 0 ? (
                 <div className="flex justify-between text-neutral-600">
                   <span>Discount</span>
-                  <span>-{fmtMoney(totals.discount)}</span>
+                  <span>-{money(totals.discount)}</span>
                 </div>
               ) : null}
-              {totals.tax > 0 ? (
-                <div className="flex justify-between text-neutral-600">
-                  <span>Tax ({invoice.taxRate}%)</span>
-                  <span>{fmtMoney(totals.tax)}</span>
+              {totals.taxes.map((t, i) => (
+                <div key={i} className="flex justify-between text-neutral-600" data-tax-row={t.name}>
+                  <span>{taxLabel(t)}</span>
+                  <span>{money(t.cents)}</span>
                 </div>
-              ) : null}
+              ))}
               {totals.tip > 0 ? (
                 <div className="flex justify-between text-neutral-600">
                   <span>Tip</span>
-                  <span>{fmtMoney(totals.tip)}</span>
+                  <span>{money(totals.tip)}</span>
                 </div>
               ) : null}
               <div className={`flex justify-between font-semibold pt-1.5 ${minimal ? "" : "border-t border-neutral-200"}`}>
-                <span>{w.total}</span>
-                <span>{fmtMoney(totals.total)}</span>
+                <span>{w.total} ({currency})</span>
+                <span data-invoice-total={totals.total}>{money(totals.total)}</span>
               </div>
             </div>
           </div>
@@ -203,7 +223,16 @@ export default async function PayPage({ params, searchParams }: { params: { toke
         </div>
 
         <div className={`mt-8 ${invoice.status === "DRAFT" ? "hidden" : ""}`}>
+          <div className="flex justify-center gap-2 mb-4 no-print">
+            <PrintButton />
+            {invoice.installments.some((i) => i.paidAt) || invoice.status === "PAID" ? (
+              <a href={`/pay/${params.token}/receipt`} className="btn-secondary min-h-[44px] inline-flex items-center">
+                View receipt
+              </a>
+            ) : null}
+          </div>
           <PayClient
+            currency={currency}
             token={params.token}
             status={status}
             totalCents={totals.total}

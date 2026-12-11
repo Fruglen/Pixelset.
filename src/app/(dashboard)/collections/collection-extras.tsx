@@ -78,11 +78,11 @@ export function CollectionExtras({ items, tag, onTag, now }: { items: ExtraItem[
         <div data-testid="tag-filter">
           {tags.length > 8 && <input className="input !w-56 mb-2" placeholder="Search tags" value={tagSearch} onChange={(e) => setTagSearch(e.target.value)} />}
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => onTag("")} className={`px-3 py-1.5 rounded-full text-xs border ${!tag ? "border-brand-600 bg-brand-50 text-brand-800" : "border-neutral-200 text-neutral-600"}`}>
+            <button onClick={() => onTag("")} className={`px-3 py-1.5 rounded text-xs border ${!tag ? "border-brand-600 bg-brand-50 text-brand-800" : "border-neutral-200 text-neutral-600"}`}>
               All tags
             </button>
             {shownTags.map(([t, n]) => (
-              <button key={t} onClick={() => onTag(tag === t ? "" : t)} className={`px-3 py-1.5 rounded-full text-xs border ${tag === t ? "border-brand-600 bg-brand-50 text-brand-800" : "border-neutral-200 text-neutral-600"}`}>
+              <button key={t} onClick={() => onTag(tag === t ? "" : t)} className={`px-3 py-1.5 rounded text-xs border ${tag === t ? "border-brand-600 bg-brand-50 text-brand-800" : "border-neutral-200 text-neutral-600"}`}>
                 {t} ({n})
               </button>
             ))}
@@ -139,7 +139,7 @@ function BulkShareDialog({ items, onClose }: { items: ExtraItem[]; onClose: () =
                 {results.map((r) => (
                   <li key={r.collectionId} className="py-2 text-sm">
                     <span className="font-medium">{r.name}</span> <span className="text-neutral-500">{r.email}</span>
-                    <span className={`ml-2 text-xs px-2 py-0.5 rounded-full ${r.status === "sent" ? "bg-emerald-50 text-emerald-700" : r.status === "skipped" || r.status === "failed" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"}`}>
+                    <span className={`ml-2 text-xs px-2 py-0.5 rounded ${r.status === "sent" ? "bg-ok-50 text-ok-700" : r.status === "skipped" || r.status === "failed" ? "bg-red-50 text-red-700" : "bg-amber-50 text-amber-700"}`}>
                       {r.status === "sent" ? "Sent" : r.status === "logged" ? "Recorded only" : r.status === "failed" ? "Failed" : "Skipped"}
                     </span>
                     {r.status !== "sent" && <p className="text-xs text-neutral-500">{r.detail}</p>}

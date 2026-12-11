@@ -46,16 +46,16 @@ export default async function OrderReceiptPage({
       : refunded
         ? { text: "Refunded", cls: "bg-neutral-200 text-neutral-700" }
         : partRefund
-          ? { text: "Paid, part refunded", cls: "bg-emerald-100 text-emerald-700" }
-          : { text: "Paid", cls: "bg-emerald-100 text-emerald-700" };
+          ? { text: "Paid, part refunded", cls: "bg-ok-100 text-ok-700" }
+          : { text: "Paid", cls: "bg-ok-100 text-ok-700" };
 
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-ink py-10 px-4 branded">
+    <div className="min-h-screen bg-neutral-50 text-ink py-10 px-4 branded">
       <div className="max-w-xl mx-auto">
         <div className="mb-4"><BrandMark brand={brand} align="center" /></div>
         <h1 className="font-display text-2xl text-center">{paid ? "Receipt" : "Order"} {order.number}</h1>
         <p className="text-center text-sm mt-2 mb-6">
-          <span className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium ${badge.cls}`}>{badge.text}</span>
+          <span className={`inline-block px-2.5 py-0.5 rounded text-xs font-medium ${badge.cls}`}>{badge.text}</span>
           <span className="text-neutral-500 ml-2">{formatDate(order.createdAt)}</span>
         </p>
 

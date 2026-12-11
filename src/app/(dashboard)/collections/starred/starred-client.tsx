@@ -130,7 +130,7 @@ function CollectionCard({ collection: c }: { collection: CollectionItem }) {
   const STATUS_STYLES: Record<string, string> = {
     DRAFT: "bg-neutral-100 text-neutral-600",
     PRERELEASE: "bg-amber-50 text-amber-700",
-    PUBLISHED: "bg-emerald-50 text-emerald-700",
+    PUBLISHED: "bg-ok-50 text-ok-700",
   };
 
   return (

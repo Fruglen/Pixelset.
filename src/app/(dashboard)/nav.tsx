@@ -123,7 +123,7 @@ const NAV: { href: string; label: DashKey; icon: IconType }[] = [
   { href: "/reports", label: "nav_reports", icon: ReportsIcon },
 ];
 
-const ACTIVE_LINK = "bg-brand-50 text-brand-800 font-medium border-r-2 border-brand-500";
+const ACTIVE_LINK = "nav-active";
 const IDLE_LINK = "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900 transition-colors";
 
 export function Sidebar({ supportInbox = false }: { supportInbox?: boolean }) {
@@ -243,7 +243,7 @@ function ProductSwitcher() {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex items-center gap-2 text-sm font-medium px-3 py-1.5 rounded-lg border border-neutral-200 hover:border-brand-400 hover:text-brand-800 transition-colors"
+        className="flex items-center gap-2 text-sm font-medium px-3 py-1.5 rounded border border-neutral-200 hover:border-ink hover:text-ink transition-colors"
         aria-haspopup="menu"
         aria-expanded={open}
         data-testid="product-switcher"
@@ -254,7 +254,7 @@ function ProductSwitcher() {
       </button>
       {open ? (
         <div role="menu" className="absolute left-0 mt-1 w-56 rounded-xl border border-neutral-200 bg-white shadow-lift py-1 z-50">
-          <Link href="/dashboard" className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-brand-50 transition-colors">
+          <Link href="/dashboard" className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-neutral-100 transition-colors">
             <DashboardIcon className="h-[18px] w-[18px] text-neutral-400" /> {t("allProducts")}
           </Link>
           {PRODUCTS.map((p) => {
@@ -263,7 +263,7 @@ function ProductSwitcher() {
               <Link
                 key={p.id}
                 href={p.home}
-                className={`flex items-center gap-2 px-3 py-2 text-sm hover:bg-brand-50 transition-colors ${product?.id === p.id ? "font-medium" : ""}`}
+                className={`flex items-center gap-2 px-3 py-2 text-sm hover:bg-neutral-100 transition-colors ${product?.id === p.id ? "font-medium" : ""}`}
               >
                 <PIcon className={`h-[18px] w-[18px] ${product?.id === p.id ? "text-brand-600" : "text-neutral-400"}`} /> {t(p.labelKey)}
                 {product?.id === p.id ? <span className="ml-auto text-xs font-medium text-brand-600">{t("current")}</span> : null}

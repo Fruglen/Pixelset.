@@ -154,15 +154,15 @@ export function campaignHtml(c: CampaignLook, opts: { business: string; address:
     .split(/\n\n+/)
     .map((p) => `<p style="margin:0 0 16px;">${p.replace(/\n/g, "<br/>")}</p>`)
     .join("");
-  return `<div style="font-family:Georgia,'Times New Roman',serif;color:#1c1c1c;line-height:1.6;max-width:560px;margin:0 auto;padding:24px;">${
-    cover ? `<img src="${esc(cover)}" alt="" style="display:block;width:100%;height:auto;border-radius:6px;margin:0 0 20px;"/>` : ""
+  return `<div style="font-family:'Inter Tight','Helvetica Neue',Helvetica,Arial,sans-serif;color:#111111;line-height:1.6;max-width:560px;margin:0 auto;padding:24px;">${
+    cover ? `<img src="${esc(cover)}" alt="" style="display:block;width:100%;height:auto;border-radius:2px;margin:0 0 20px;"/>` : ""
   }${paras}${
     button && c.buttonLabel.trim()
-      ? `<p style="margin:24px 0;"><a href="${esc(button)}" style="display:inline-block;background:#1c1c1c;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:6px;font-family:Arial,sans-serif;font-size:14px;">${esc(c.buttonLabel.trim())}</a></p>`
+      ? `<p style="margin:24px 0;"><a href="${esc(button)}" style="display:inline-block;background:#111111;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:2px;font-weight:700;font-size:14px;">${esc(c.buttonLabel.trim())}</a></p>`
       : ""
-  }<hr style="border:none;border-top:1px solid #e5e5e5;margin:28px 0 14px;"/><p style="font-family:Arial,sans-serif;font-size:12px;color:#777;margin:0;">Sent by ${esc(opts.business)}${
+  }<hr style="border:none;border-top:1px solid #e2e2e2;margin:28px 0 14px;"/><p style="font-family:Arial,sans-serif;font-size:12px;color:#555555;margin:0;">Sent by ${esc(opts.business)}${
     opts.address ? `, ${esc(opts.address).replace(/\n/g, ", ")}` : ""
-  }.<br/><a href="${esc(opts.unsubscribeUrl)}" style="color:#777;">Unsubscribe</a></p>${
+  }.<br/><a href="${esc(opts.unsubscribeUrl)}" style="color:#555555;">Unsubscribe</a></p>${
     opts.pixelUrl ? `<img src="${esc(opts.pixelUrl)}" width="1" height="1" alt="" style="display:none;"/>` : ""
   }</div>`;
 }

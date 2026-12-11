@@ -93,7 +93,7 @@ export default function FeaturesPage() {
         <section key={b.title} id={b.id} className={`mk-section scroll-mt-20 ${i % 2 === 0 ? "bg-[var(--mk-paper-2)]" : ""}`}>
           <div className={`mk-container grid gap-10 lg:gap-16 lg:grid-cols-2 lg:items-center`}>
             <div className={`mk-reveal ${i % 2 === 1 ? "lg:order-2" : ""}`}>
-              <div className="mk-tile relative aspect-[4/5] sm:aspect-[5/4] lg:aspect-[4/5] overflow-hidden rounded-[20px] bg-[var(--mk-paper-2)]">
+              <div className="mk-tile relative aspect-[4/5] sm:aspect-[5/4] lg:aspect-[4/5] overflow-hidden rounded bg-[var(--mk-paper-2)]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/marketing/${b.img}.jpg`} alt={b.alt} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
               </div>
@@ -120,10 +120,10 @@ export default function FeaturesPage() {
       <section id="studio" className="mk-section bg-[var(--mk-ink)] text-white scroll-mt-20">
         <div className="mk-container">
           <div className="max-w-2xl mk-reveal">
-            <p className="mk-eyebrow !text-[#c8b493]">Also in your account</p>
+            <p className="mk-eyebrow !text-white">Also in your account</p>
             <h2 className="mk-h2 mt-4">Website and Studio Manager, when you need them.</h2>
           </div>
-          <div className="mt-12 grid gap-px bg-white/10 rounded-[20px] overflow-hidden md:grid-cols-2">
+          <div className="mt-12 grid gap-px bg-white/10 rounded overflow-hidden md:grid-cols-2">
             {[
               {
                 t: "Website",
@@ -136,7 +136,7 @@ export default function FeaturesPage() {
             ].map((c) => (
               <div key={c.t} className="bg-[var(--mk-ink)] p-8 md:p-10 mk-reveal">
                 <h3 className="mk-h3">{c.t}</h3>
-                <p className="mt-3 text-[1rem] leading-relaxed text-[#cfc7bb]">{c.d}</p>
+                <p className="mt-3 text-[1rem] leading-relaxed text-[var(--mk-on-ink-2)]">{c.d}</p>
               </div>
             ))}
           </div>

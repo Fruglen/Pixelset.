@@ -35,7 +35,7 @@ export default async function Home() {
               <p className="mk-eyebrow mk-rise">Client galleries for photographers</p>
               <h1 className="mk-display mt-5 mk-rise-2">
                 The gallery is the
-                <br className="hidden sm:block" /> moment they <em className="italic text-[var(--mk-accent-deep)]">relive</em>.
+                <br className="hidden sm:block" /> moment they <em className="not-italic text-[var(--mk-accent)]">relive</em>.
               </h1>
             </div>
             <div className="mk-rise-3 lg:pb-3">
@@ -95,7 +95,7 @@ export default async function Home() {
             <div className="grid sm:grid-cols-2 gap-x-10 gap-y-12">
               {GALLERY_FEATURES.map((f, i) => (
                 <div key={f.title} className="mk-reveal border-t border-[var(--mk-line)] pt-6">
-                  <p className="text-[0.8rem] font-bold text-[var(--mk-accent-deep)] tabular-nums">0{i + 1}</p>
+                  <p className="mk-mono text-[var(--mk-accent)] tabular-nums">0{i + 1}</p>
                   <h3 className="mk-h3 mt-3">{f.title}</h3>
                   <p className="mt-3 text-[0.98rem] leading-relaxed mk-muted">{f.body}</p>
                 </div>
@@ -109,29 +109,29 @@ export default async function Home() {
       <section id="video" className="mk-section bg-[var(--mk-ink)] text-white scroll-mt-20" aria-labelledby="video-heading">
         <div className="mk-container grid gap-12 lg:grid-cols-2 lg:items-center">
           <div className="mk-reveal">
-            <p className="mk-eyebrow !text-[#c8b493]">Photos and films, together</p>
+            <p className="mk-eyebrow !text-white">Photos and films, together</p>
             <h2 id="video-heading" className="mk-h2 mt-4">
               Deliver the film in the same link as the photos.
             </h2>
-            <p className="mk-lead mt-5 !text-[#cfc7bb]">
+            <p className="mk-lead mt-5 !text-[var(--mk-on-ink-2)]">
               Upload highlight films and full-length edits next to the stills. They play right in the gallery with a poster frame,
               go full screen on a TV or laptop, and can be downloaded when you allow it.
             </p>
-            <ul className="mt-8 grid gap-3 text-[0.98rem] text-[#e6dfd4]">
+            <ul className="mt-8 grid gap-3 text-[0.98rem] text-[var(--mk-on-ink-2)]">
               {[
                 "Plays in the browser on phones, tablets, laptops and TVs",
                 "Its own download switch, separate from photos",
                 "Comments and favorites work on films too",
               ].map((t) => (
                 <li key={t} className="flex gap-3">
-                  <span className="mt-[0.6em] h-px w-5 shrink-0 bg-[#c8b493]" aria-hidden="true" />
+                  <span className="mt-[0.6em] h-px w-5 shrink-0 bg-[var(--mk-accent)]" aria-hidden="true" />
                   {t}
                 </li>
               ))}
             </ul>
           </div>
           <div className="mk-reveal">
-            <div className="relative aspect-video overflow-hidden rounded-[20px] bg-black">
+            <div className="relative aspect-video overflow-hidden rounded bg-black">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/marketing/wd-trad-couple.jpg" alt="Poster frame of a wedding highlight film" className="absolute inset-0 h-full w-full object-cover opacity-90" loading="lazy" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/10" />
@@ -144,13 +144,13 @@ export default async function Home() {
               </span>
               <div className="absolute bottom-0 left-0 right-0 p-5 md:p-6 flex items-end justify-between gap-4">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-white/75">Highlight film</p>
+                  <p className="mk-mono text-white/80">Highlight film</p>
                   <p className="mk-serif text-2xl md:text-3xl mt-1">Ngozi &amp; Emeka</p>
                 </div>
-                <span className="rounded-full bg-black/45 px-3 py-1 text-[12px] tabular-nums">4:12</span>
+                <span className="mk-mono bg-black/60 px-2 py-1 tabular-nums">4:12</span>
               </div>
               <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20" aria-hidden="true">
-                <div className="h-full w-[34%] bg-[#c8b493]" />
+                <div className="h-full w-[34%] bg-[var(--mk-accent)]" />
               </div>
             </div>
           </div>
@@ -166,7 +166,7 @@ export default async function Home() {
               Four steps, about ten minutes.
             </h2>
           </div>
-          <ol className="mt-14 grid gap-px bg-[var(--mk-line)] border border-[var(--mk-line)] rounded-[20px] overflow-hidden sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-14 grid gap-px bg-[var(--mk-line)] border border-[var(--mk-line)] rounded overflow-hidden sm:grid-cols-2 lg:grid-cols-4">
             {[
               { t: "Upload", d: "Drag in photos and films, sort them into sets. Uploads resume if your connection drops." },
               { t: "Design", d: "Pick a cover style, fonts and colors, or apply a saved preset in one click." },
@@ -174,7 +174,7 @@ export default async function Home() {
               { t: "Deliver", d: "Clients view, favorite, download and order prints. You watch it happen in Activities." },
             ].map((s, i) => (
               <li key={s.t} className="bg-[var(--mk-paper)] p-7 md:p-8 mk-reveal">
-                <span className="mk-serif text-5xl text-[var(--mk-accent)]">{i + 1}</span>
+                <span className="mk-mono text-[var(--mk-accent)] tabular-nums">0{i + 1}</span>
                 <h3 className="mt-6 text-lg font-bold">{s.t}</h3>
                 <p className="mt-2 text-[0.96rem] leading-relaxed mk-muted">{s.d}</p>
               </li>
@@ -245,7 +245,7 @@ export default async function Home() {
         <div className="mk-container grid gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
           <div className="grid grid-cols-2 gap-3 mk-reveal">
             {["pt-blue-gown", "xm-kids-tree", "pt-pink-maternity", "ct-night"].map((n, i) => (
-              <div key={n} className={`mk-tile relative overflow-hidden rounded-[14px] ${i % 2 === 0 ? "aspect-[4/5]" : "aspect-[4/5] mt-8"}`}>
+              <div key={n} className={`mk-tile relative overflow-hidden rounded-sm ${i % 2 === 0 ? "aspect-[4/5]" : "aspect-[4/5] mt-8"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`/marketing/${n}.jpg`} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
               </div>
@@ -279,7 +279,7 @@ export default async function Home() {
             {PUBLIC_PLANS.map((plan) => (
               <div
                 key={plan.id}
-                className={`relative rounded-[20px] p-6 flex flex-col mk-reveal ${
+                className={`relative rounded p-6 flex flex-col mk-reveal ${
                   plan.highlight ? "bg-[var(--mk-ink)] text-white" : "bg-white border border-[var(--mk-line)]"
                 }`}
               >

@@ -74,7 +74,7 @@ export function SignForm({
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
             <p className="text-sm font-medium">1. Fill in the blanks</p>
-            <span className={`text-xs ${missing.length ? "text-amber-700" : "text-emerald-700"}`}>
+            <span className={`text-xs ${missing.length ? "text-amber-700" : "text-ok-700"}`}>
               {missing.length ? `${missing.length} required left` : "All required fields done"}
             </span>
           </div>

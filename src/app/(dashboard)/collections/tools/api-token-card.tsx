@@ -32,7 +32,7 @@ export function ApiTokenCard({ hasToken, siteOrigin = "" }: { hasToken: boolean;
     <section className="card p-6 space-y-3 max-w-3xl">
       <div className="flex items-center justify-between">
         <h2 className="font-display text-lg">Upload API</h2>
-        <span className={`text-xs px-2 py-1 rounded-full ${active ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"}`}>
+        <span className={`text-xs px-2 py-1 rounded ${active ? "bg-ok-50 text-ok-700" : "bg-neutral-100 text-neutral-500"}`}>
           {active ? "Token active" : "No token"}
         </span>
       </div>

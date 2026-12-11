@@ -1,3 +1,4 @@
+import { displayWeightVars } from "@/lib/brand";
 import { parsePolicies, policySections } from "@/lib/gallery-policies";
 import { storeExtraT } from "@/lib/gallery-i18n-extra";
 import { notFound } from "next/navigation";
@@ -81,6 +82,8 @@ export default async function GalleryPage({
     "--g-muted": palette.muted,
     "--g-display": font.display,
     "--g-body": font.body,
+    // Pixora's own heading face is set heavy; a chosen pairing keeps its weight.
+    ...displayWeightVars(font.display),
   };
   // G20: custom collection colours override the palette one by one.
   if (collection.customBg) themeVars["--g-bg"] = collection.customBg;

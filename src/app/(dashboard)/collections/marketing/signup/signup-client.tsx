@@ -67,7 +67,7 @@ export default function SignupPageClient({ initial, base, joined }: { initial: V
           <button className="btn-primary min-h-[44px]" onClick={() => save()} disabled={busy}>
             {busy ? "Saving…" : "Save"}
           </button>
-          {msg && <span className={`text-xs ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</span>}
+          {msg && <span className={`text-xs ${msg.ok ? "text-ok-600" : "text-red-600"}`}>{msg.text}</span>}
         </div>
       </div>
 

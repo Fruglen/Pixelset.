@@ -53,20 +53,20 @@ export function BrandingFields({
               type="color"
               disabled={disabled}
               className="h-9 w-12 rounded border border-neutral-300"
-              value={color || "#1c1c1c"}
+              value={color || "#111111"}
               onChange={(e) => onChange({ ...value, brandColor: e.target.value })}
             />
             <input
               className="input"
               disabled={disabled}
-              placeholder="#1c1c1c"
+              placeholder="#111111"
               value={value.brandColor}
               onChange={(e) => onChange({ ...value, brandColor: e.target.value })}
             />
           </div>
         </div>
       </div>
-      <div className="rounded-sm border border-neutral-200 bg-[#faf9f7] overflow-hidden" style={color ? { borderTop: `4px solid ${color}` } : undefined}>
+      <div className="rounded-sm border border-neutral-200 bg-neutral-50 overflow-hidden" style={color ? { borderTop: `4px solid ${color}` } : undefined}>
         {value.headerImageUrl ? <img src={value.headerImageUrl} alt="" className="w-full h-24 object-cover" /> : null}
         <div className="py-3 text-center">
           {value.brandLogoUrl ? <img src={value.brandLogoUrl} alt="Logo preview" className="mx-auto max-h-10 object-contain" /> : null}

@@ -96,7 +96,7 @@ function MobileTabs() {
             key={tab.href}
             href={tab.href}
             className={`pb-3 text-sm whitespace-nowrap border-b-2 transition-colors ${
-              isActive ? "border-brand-500 text-neutral-900 font-medium" : "border-transparent text-neutral-500 hover:text-neutral-700"
+              isActive ? "border-brand-500 text-ink font-bold" : "border-transparent text-neutral-500 hover:text-neutral-700"
             }`}
           >
             <L>{tab.label}</L>
@@ -132,7 +132,7 @@ export function MobileShell({
             <HelpIcon className="h-5 w-5" />
           </Link>
           <NotificationBell />
-          <div className="h-8 w-8 rounded-full bg-brand-100 text-brand-700 text-sm font-medium flex items-center justify-center">
+          <div className="h-8 w-8 rounded-full bg-neutral-200 text-neutral-600 text-sm font-medium flex items-center justify-center">
             {initial}
           </div>
         </div>

@@ -107,7 +107,7 @@ export function PostEditor({ post, siteSlug, categories = [], knownTags = [] }: 
         <Link href="/website/blog" className="text-sm text-neutral-500 hover:text-neutral-900">← Blog</Link>
         <span
           className={`text-[10px] uppercase tracking-wider rounded px-1.5 py-0.5 ${
-            form.status === "PUBLISHED" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
+            form.status === "PUBLISHED" ? "bg-ok-50 text-ok-700" : "bg-amber-50 text-amber-700"
           }`}
         >
           {form.status === "PUBLISHED" ? "Published" : "Draft"}
@@ -179,7 +179,7 @@ export function PostEditor({ post, siteSlug, categories = [], knownTags = [] }: 
           <div className="mt-2 flex flex-wrap gap-1.5" data-post-ai>
             <span className="text-xs text-neutral-500 self-center mr-1">Writing help:</span>
             {BODY_ACTIONS.map((a) => (
-              <button key={a.id} type="button" className="text-xs border border-neutral-300 rounded-full px-3 min-h-[36px] hover:border-neutral-900 disabled:opacity-50" disabled={!!aiBusy} onClick={() => assist(a.id)}>
+              <button key={a.id} type="button" className="text-xs border border-neutral-300 rounded px-3 min-h-[36px] hover:border-neutral-900 disabled:opacity-50" disabled={!!aiBusy} onClick={() => assist(a.id)}>
                 {aiBusy === a.id ? "Working…" : a.label}
               </button>
             ))}

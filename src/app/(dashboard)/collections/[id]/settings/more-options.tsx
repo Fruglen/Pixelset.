@@ -127,7 +127,7 @@ export default function MoreOptions({
       <button type="button" className="btn-primary min-h-[44px]" disabled={busy === card} onClick={() => save(card, body)} data-testid={`save-${card}`}>
         {busy === card ? "Saving…" : "Save"}
       </button>
-      {note[card] && <span className={`text-xs ${note[card].ok ? "text-emerald-600" : "text-red-600"}`}>{note[card].text}</span>}
+      {note[card] && <span className={`text-xs ${note[card].ok ? "text-ok-600" : "text-red-600"}`}>{note[card].text}</span>}
     </div>
   );
   const check = "flex items-start gap-3 cursor-pointer py-1.5";
@@ -262,7 +262,7 @@ export default function MoreOptions({
           <button type="button" className="btn-secondary min-h-[44px]" onClick={addPreset} disabled={busy === "presets" || !draft.name.trim()} data-testid="preset-add">
             Add list
           </button>
-          {note.presets && <span className={`text-xs ${note.presets.ok ? "text-emerald-600" : "text-red-600"}`}>{note.presets.text}</span>}
+          {note.presets && <span className={`text-xs ${note.presets.ok ? "text-ok-600" : "text-red-600"}`}>{note.presets.text}</span>}
         </div>
       </section>
 
@@ -392,7 +392,7 @@ export default function MoreOptions({
               .filter((t) => !tags.includes(t))
               .slice(0, 12)
               .map((t) => (
-                <button key={t} type="button" className="text-xs rounded-full border border-neutral-200 px-3 py-1.5 hover:bg-neutral-50" onClick={() => set("tags", [...tags, t].join(", "))}>
+                <button key={t} type="button" className="text-xs rounded border border-neutral-200 px-3 py-1.5 hover:bg-neutral-50" onClick={() => set("tags", [...tags, t].join(", "))}>
                   + {t}
                 </button>
               ))}

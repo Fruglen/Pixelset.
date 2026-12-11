@@ -18,7 +18,7 @@ export function RequestTimeForm({ slug, sessionTypeId, optInText }: { slug: stri
 
   if (sent) {
     return (
-      <div className="card p-4 text-sm text-emerald-700">
+      <div className="card p-4 text-sm text-ok-700">
         Thanks, your request was sent. You will hear back by email once the photographer has looked at it.
       </div>
     );

@@ -35,7 +35,7 @@ export function TrashClient({ pages, blocks }: { pages: TrashPageRow[]; blocks: 
   return (
     <div className="space-y-6">
       {msg ? (
-        <p className="text-sm text-emerald-700">
+        <p className="text-sm text-ok-700">
           {msg.text} {msg.href ? <Link href={msg.href} className="underline">Open it</Link> : null}
         </p>
       ) : null}

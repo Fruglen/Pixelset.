@@ -175,7 +175,7 @@ export function ProjectsBoard({
   const stageChip = (key: string) => {
     const s = stages.find((x) => x.key === key);
     const c = colorClasses(s?.color);
-    return <span className={`text-[11px] px-2 py-0.5 rounded-full whitespace-nowrap ${c.chip}`}>{s?.label ?? key}</span>;
+    return <span className={`text-[11px] px-2 py-0.5 rounded whitespace-nowrap ${c.chip}`}>{s?.label ?? key}</span>;
   };
   const typeChip = (p: ProjectRow) =>
     p.typeName ? <span className={`text-[10px] px-1.5 py-0.5 rounded-full whitespace-nowrap ${colorClasses(p.typeColor).chip}`}>{p.typeName}</span> : null;
@@ -191,7 +191,7 @@ export function ProjectsBoard({
 
   return (
     <div className="space-y-4">
-      {toast ? <p className="text-sm text-emerald-700" role="status">{toast}</p> : null}
+      {toast ? <p className="text-sm text-ok-700" role="status">{toast}</p> : null}
 
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div className="inline-flex rounded-md border border-neutral-300 overflow-hidden text-sm" role="group" aria-label="Layout">

@@ -106,7 +106,7 @@ function ProfileTab({ initial }: { initial: Profile }) {
         {field("phone", "Phone Number", "tel")}
       </div>
       <div className="flex items-center justify-end gap-3 border-t border-neutral-200 pt-5">
-        {msg && <span className={`text-sm ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</span>}
+        {msg && <span className={`text-sm ${msg.ok ? "text-ok-600" : "text-red-600"}`}>{msg.text}</span>}
         <button className="btn-primary" onClick={save} disabled={busy || !dirty}>
           {busy ? "Saving…" : "Save"}
         </button>
@@ -162,7 +162,7 @@ function BrandingTab({ logoUrl, brandingOn }: { logoUrl: string; brandingOn: boo
               Remove
             </button>
           ) : null}
-          {msg && <span className={`text-sm ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</span>}
+          {msg && <span className={`text-sm ${msg.ok ? "text-ok-600" : "text-red-600"}`}>{msg.text}</span>}
         </div>
         <p className="text-xs text-neutral-500 mt-2">This is your account brand logo, shared with your other Pixora products.</p>
       </div>

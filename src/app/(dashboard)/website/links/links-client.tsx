@@ -163,7 +163,7 @@ export function BioLinksEditor({ initial, exists, views, websiteSlug }: { initia
 
         <div className="flex items-center gap-3 flex-wrap">
           <button className="btn-primary min-h-[44px]" disabled={busy} onClick={save}>{busy ? "Saving…" : saved ? "Save changes" : "Create link page"}</button>
-          {msg ? <p className="text-sm text-emerald-700">{msg}</p> : null}
+          {msg ? <p className="text-sm text-ok-700">{msg}</p> : null}
           {err ? <p className="text-sm text-red-600">{err}</p> : null}
         </div>
       </div>

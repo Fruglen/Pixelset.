@@ -192,36 +192,40 @@ export default function CollectionsClient({
           </button>
 
           {/* Hero visual: layered gallery mockups */}
-          <div className="max-w-3xl mx-auto bg-[#e8eef2] rounded-2xl p-8 relative overflow-hidden">
+          <div className="max-w-3xl mx-auto bg-neutral-100 border border-neutral-200 rounded p-5 sm:p-8 relative overflow-hidden">
             {/* Browser frame mockup */}
-            <div className="bg-white rounded-lg shadow-xl overflow-hidden relative z-10">
+            <div className="bg-white border border-ink rounded overflow-hidden relative z-10 text-left">
               {/* Browser chrome */}
-              <div className="bg-neutral-100 px-4 py-2 flex items-center gap-2">
+              <div className="px-4 py-2 flex items-center gap-2 border-b border-neutral-200">
                 <div className="flex gap-1.5">
-                  <div className="w-3 h-3 rounded-full bg-red-400" />
-                  <div className="w-3 h-3 rounded-full bg-yellow-400" />
-                  <div className="w-3 h-3 rounded-full bg-green-400" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-neutral-300" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-neutral-300" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-neutral-300" />
                 </div>
               </div>
               {/* Gallery preview */}
               <div className="p-6">
                 {/* Cover */}
-                <div className="aspect-[16/9] bg-gradient-to-br from-amber-100 to-amber-50 rounded mb-4 flex items-center justify-center">
-                  <span className="text-amber-800/50 text-lg font-medium tracking-wide uppercase">
-                    Autumn Florals
-                  </span>
-                </div>
-                {/* Thumbnail grid */}
-                <div className="grid grid-cols-4 gap-2">
+                <p className="frame-meta">Gallery · 14.06.2026</p>
+                <p className="font-display text-3xl leading-none text-ink mt-2">Autumn Florals</p>
+                <p className="frame-meta mt-2 mb-4">
+                  8 frames · <span className="text-brand-500">1 picked</span>
+                </p>
+                {/* Thumbnail grid: a contact sheet with frame numbers */}
+                <div className="grid grid-cols-4 gap-x-2 gap-y-3">
                   {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-                    <div key={i} className="aspect-square bg-neutral-100 rounded" />
+                    <div key={i}>
+                      <div className={`aspect-[4/5] ${i % 3 === 0 ? "bg-neutral-400" : i % 2 ? "bg-neutral-200" : "bg-neutral-300"} ${i === 2 ? "pick-ring" : ""}`} />
+                      <p className={`frame-no ${i === 2 ? "is-picked mt-1.5" : "mt-1"}`}>
+                        {String(i).padStart(3, "0")}
+                        {i === 2 ? " \u2665" : ""}
+                      </p>
+                    </div>
                   ))}
                 </div>
               </div>
             </div>
             {/* Background decorative elements */}
-            <div className="absolute -right-10 -bottom-10 w-48 h-48 bg-teal-100/50 rounded-full blur-2xl" />
-            <div className="absolute -left-6 top-1/3 w-32 h-32 bg-amber-100/50 rounded-full blur-2xl" />
           </div>
         </div>
       </div>
@@ -254,7 +258,7 @@ export default function CollectionsClient({
           <button
             key={c.id}
             onClick={() => setChip(c.id)}
-            className={`px-3 py-1.5 rounded-full text-sm border ${
+            className={`px-3 py-1.5 rounded text-sm border ${
               chip === c.id ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-200 text-neutral-600 hover:border-neutral-400"
             }`}
           >
@@ -434,7 +438,7 @@ function CardMenu({ c }: { c: CollectionItem }) {
 const STATUS_STYLES: Record<string, string> = {
   DRAFT: "text-neutral-500",
   PRERELEASE: "text-amber-700",
-  PUBLISHED: "text-emerald-700",
+  PUBLISHED: "text-ok-700",
 };
 
 function CollectionRow({ collection: c, now }: { collection: CollectionItem; now: number }) {
@@ -478,8 +482,8 @@ function CollectionCard({ collection: c, now }: { collection: CollectionItem; no
   }
 
   return (
-    <div className="group bg-white rounded-xl border border-neutral-200 hover:border-neutral-300 hover:shadow-md transition-all">
-      <Link href={`/collections/${c.id}`} className="block aspect-[4/3] bg-neutral-100 relative overflow-hidden rounded-t-xl">
+    <div className="group bg-white rounded border border-neutral-200 hover:border-ink transition-colors">
+      <Link href={`/collections/${c.id}`} className="block aspect-[4/3] bg-neutral-100 relative overflow-hidden">
         {c.cover ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -500,7 +504,7 @@ function CollectionCard({ collection: c, now }: { collection: CollectionItem; no
           onClick={toggleStar}
           aria-label={starred ? "Unstar collection" : "Star collection"}
           className={`absolute top-3 right-3 p-1.5 rounded-full transition-colors ${
-            starred ? "bg-amber-400 text-white" : "bg-white/90 text-neutral-400 hover:text-amber-500"
+            starred ? "bg-brand-500 text-white" : "bg-white/90 text-neutral-500 hover:text-brand-500"
           }`}
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24" fill={starred ? "currentColor" : "none"} stroke="currentColor" strokeWidth={2}>
@@ -510,14 +514,14 @@ function CollectionCard({ collection: c, now }: { collection: CollectionItem; no
       </Link>
       <div className="p-4">
         <Link href={`/collections/${c.id}`} className="block">
-          <h3 className="font-medium text-neutral-800 truncate uppercase tracking-wide text-sm">{c.name}</h3>
+          <h3 className="font-bold text-ink truncate text-base">{c.name}</h3>
           <p className={`text-xs mt-1 ${STATUS_STYLES[c.status] ?? "text-neutral-500"}`}>{statusLabel(c, now)}</p>
-          <p className="text-xs text-neutral-500 mt-0.5">{dateLine(c)}</p>
+          <p className="frame-no mt-0.5 uppercase">{dateLine(c)}</p>
         </Link>
         {c.tags && c.tags.length > 0 && (
           <p className="flex flex-wrap gap-1 mt-2">
             {c.tags.slice(0, 4).map((t) => (
-              <span key={t} className="text-[11px] px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-600">
+              <span key={t} className="text-[11px] px-2 py-0.5 rounded bg-neutral-100 text-neutral-600">
                 {t}
               </span>
             ))}

@@ -97,7 +97,7 @@ export function DesignClient({ current, templates, palettes, fontThemes, headerS
 
   return (
     <div className="space-y-10">
-      {note ? <p className="text-sm text-emerald-700">{note}</p> : null}
+      {note ? <p className="text-sm text-ok-700">{note}</p> : null}
 
       {/* Run 3 wave C: header — current template + options. */}
       <section className="grid md:grid-cols-[minmax(0,320px)_1fr] gap-6 items-start">

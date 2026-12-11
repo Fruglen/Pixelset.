@@ -106,7 +106,7 @@ export default function StoreSettingsClient({
       <div className="card p-5 space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Global Status</h2>
-          <span className={`text-xs px-2 py-1 rounded-full ${storeOpen ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"}`}>
+          <span className={`text-xs px-2 py-1 rounded ${storeOpen ? "bg-ok-50 text-ok-700" : "bg-neutral-100 text-neutral-500"}`}>
             {storeOpen ? "Open" : "Closed"}
           </span>
         </div>
@@ -128,7 +128,7 @@ export default function StoreSettingsClient({
           <input type="checkbox" checked={cardPayments} onChange={(e) => setCardPayments(e.target.checked)} />
           Card, Apple Pay and Google Pay at checkout
           <span
-            className={`text-xs px-2 py-0.5 rounded-full ${payments.cardReady ? (payments.mode === "live" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700") : "bg-neutral-100 text-neutral-600"}`}
+            className={`text-xs px-2 py-0.5 rounded ${payments.cardReady ? (payments.mode === "live" ? "bg-ok-50 text-ok-700" : "bg-amber-50 text-amber-700") : "bg-neutral-100 text-neutral-600"}`}
           >
             {payments.cardReady ? payments.label : "Payments not connected yet"}
           </span>
@@ -142,7 +142,7 @@ export default function StoreSettingsClient({
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={paypalPayments} onChange={(e) => setPaypalPayments(e.target.checked)} />
           PayPal at checkout
-          <span className={`text-xs px-2 py-0.5 rounded-full ${payments.paypalReady ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-600"}`}>
+          <span className={`text-xs px-2 py-0.5 rounded ${payments.paypalReady ? "bg-ok-50 text-ok-700" : "bg-neutral-100 text-neutral-600"}`}>
             {payments.paypalReady ? "Connected" : "Not connected yet"}
           </span>
         </label>

@@ -44,7 +44,7 @@ export default async function SignPage({ params }: { params: { token: string } }
   const logoUrl = contract.brandLogoUrl || brand.logoUrl;
 
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-ink py-10 px-4 branded doc-themed print-area" style={docVars(theme)} data-doc-palette={theme.paletteId} data-doc-font={theme.fontThemeId}>
+    <div className="min-h-screen bg-neutral-50 text-ink py-10 px-4 branded doc-themed print-area" style={docVars(theme)} data-doc-palette={theme.paletteId} data-doc-font={theme.fontThemeId}>
       <DocThemeHead theme={theme} />
       <ContractFillProvider initial={startValues}>
       <div className="max-w-2xl mx-auto">
@@ -154,7 +154,7 @@ export default async function SignPage({ params }: { params: { token: string } }
             </p>
           ) : derived === "SIGNED" ? (
             <div className="text-center space-y-3 no-print">
-              <p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-4 py-3">
+              <p className="text-sm text-ok-700 bg-ok-50 border border-ok-200 rounded-md px-4 py-3">
                 This agreement is fully signed. Keep this page link as your copy, a signed copy email is sent to each signer when email is connected.
               </p>
               <PrintButton />

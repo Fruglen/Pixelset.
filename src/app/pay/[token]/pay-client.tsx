@@ -2,9 +2,7 @@
 
 import { useState } from "react";
 
-function money(cents: number) {
-  return `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-}
+import { currencySymbol, fmtCurrency } from "@/lib/invoice-math";
 
 interface Inst {
   id: string;
@@ -24,7 +22,9 @@ export function PayClient({
   installments,
   payMethods,
   tipsEnabled = true,
+  currency = "USD",
 }: {
+  currency?: string;
   tipsEnabled?: boolean;
   token: string;
   status: string;
@@ -39,6 +39,7 @@ export function PayClient({
   };
 }) {
   // GLE-134: only a connected processor can take a payment on this page.
+  const money = (cents: number) => fmtCurrency(cents, currency);
   const canCard = payMethods.stripe && !!payMethods.live?.stripeLive;
   const canPaypal = payMethods.paypal && !!payMethods.live?.paypalLive;
   const canPayOnline = canCard || canPaypal;
@@ -86,7 +87,7 @@ export function PayClient({
   }
   if (status === "PAID") {
     return (
-      <p className="text-center text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-4 py-3">
+      <p className="text-center text-sm text-ok-700 bg-ok-50 border border-ok-200 rounded-md px-4 py-3">
         This invoice is paid in full, thank you!
       </p>
     );
@@ -111,7 +112,7 @@ export function PayClient({
             <div
               key={inst.id}
               className={`flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-sm ${
-                inst.paid ? "border-emerald-200 bg-emerald-50" : inst.overdue ? "border-red-200 bg-red-50" : "border-neutral-200"
+                inst.paid ? "border-ok-200 bg-ok-50" : inst.overdue ? "border-red-200 bg-red-50" : "border-neutral-200"
               }`}
             >
               <div>
@@ -123,7 +124,7 @@ export function PayClient({
               <div className="flex items-center gap-3">
                 <span className="font-medium">{money(inst.amountCents)}</span>
                 {inst.paid ? (
-                  <span className="text-emerald-600 text-xs font-medium">✓ Paid</span>
+                  <span className="text-ok-600 text-xs font-medium">✓ Paid</span>
                 ) : canPayOnline ? (
                   <button
                     className="btn-primary !py-1.5 !px-3"
@@ -207,7 +208,8 @@ export function PayClient({
               </div>
               <input
                 className="input w-28"
-                placeholder="Custom $"
+                placeholder={`Custom ${currencySymbol(currency)}`}
+                aria-label={`Tip amount in ${currency}`}
                 inputMode="decimal"
                 value={tip}
                 onChange={(e) => setTip(e.target.value)}

@@ -21,10 +21,11 @@ export const COVER_STYLES = [
 
 export const FONT_PAIRINGS = [
   {
+    // The default pairing is Pixora's own Contact Sheet face (self-hosted).
     id: "modern",
     name: "Clean Sans",
-    display: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
-    body: "'Nunito Sans', 'Segoe UI', system-ui, sans-serif",
+    display: "'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif",
+    body: "'Inter Tight', 'Helvetica Neue', Helvetica, Arial, sans-serif",
   },
   {
     id: "editorial",
@@ -59,7 +60,7 @@ export const FONT_PAIRINGS = [
 ] as const;
 
 export const PALETTES = [
-  { id: "paper", name: "Bright", bg: "#ffffff", text: "#1c1c1c", accent: "#111111", muted: "#f5f3f0" },
+  { id: "paper", name: "Bright", bg: "#ffffff", text: "#111111", accent: "#111111", muted: "#f4f4f4" },
   { id: "ivory", name: "Champagne", bg: "#faf7f0", text: "#2b2620", accent: "#a08c5b", muted: "#f1ece1" },
   { id: "blush", name: "Petal", bg: "#fbf4f2", text: "#3a2e2c", accent: "#c08478", muted: "#f4e7e3" },
   { id: "dusk", name: "Sunbaked", bg: "#faf3ee", text: "#3a2a22", accent: "#c96f4a", muted: "#f1e2d8" },

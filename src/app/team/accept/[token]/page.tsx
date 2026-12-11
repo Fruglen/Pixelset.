@@ -16,7 +16,7 @@ export default async function TeamAcceptPage({ params }: { params: { token: stri
   const studio = member.user.businessName || member.user.name;
   const expired = Boolean(member.loginUserId) || !member.inviteExpiresAt || member.inviteExpiresAt < new Date();
   return (
-    <div className="min-h-screen bg-[#faf9f7] flex items-center justify-center px-4 py-12 text-ink">
+    <div className="min-h-screen bg-neutral-50 flex items-center justify-center px-4 py-12 text-ink">
       <div className="w-full max-w-md">
         <p className="text-center text-xs uppercase tracking-[0.25em] text-neutral-400 mb-2">{studio}</p>
         <h1 className="font-display text-2xl text-center">Join the studio team</h1>

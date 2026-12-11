@@ -1,6 +1,6 @@
 "use client";
 
-// Run 3 wave A: on/off switch (teal when on).
+// Run 3 wave A: on/off switch (ink when on).
 export function PxToggle({
   checked,
   onChange,
@@ -20,7 +20,7 @@ export function PxToggle({
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange?.(!checked)}
-      className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? "bg-[#1abc9c]" : "bg-neutral-300"} ${
+      className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? "bg-ink" : "bg-neutral-300"} ${
         disabled ? "opacity-60 cursor-not-allowed" : ""
       }`}
     >

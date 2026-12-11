@@ -36,7 +36,7 @@ export function ResetWebsiteCard({ templates, current }: { templates: { id: stri
       <p className="text-sm text-neutral-500 mb-4">
         Start over from a template: your pages are replaced with the template&apos;s pages and the design returns to its look. Old pages go to the Trash where you can restore them. Blog posts, messages, your web address and domain stay. Your live site does not change until you publish.
       </p>
-      {msg ? <p className={`text-sm mb-3 ${msg.ok ? "text-emerald-700" : "text-red-600"}`}>{msg.text}</p> : null}
+      {msg ? <p className={`text-sm mb-3 ${msg.ok ? "text-ok-700" : "text-red-600"}`}>{msg.text}</p> : null}
       {open ? (
         <div className="space-y-3">
           <div>

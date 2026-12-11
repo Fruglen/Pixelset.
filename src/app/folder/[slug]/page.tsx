@@ -36,7 +36,7 @@ export default async function FolderSharePage({ params }: { params: { slug: stri
   // G77: one password for the whole folder.
   if (!hasAccess("folder", folder.id, folder.password)) return <PasswordGate kind="folder" slug={params.slug} title={folder.name} who={brand} />;
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-ink">
+    <div className="min-h-screen bg-neutral-50 text-ink">
       <div className="max-w-5xl mx-auto px-4 py-14">
         <p className="text-center text-xs uppercase tracking-[0.25em] text-neutral-400 mb-2">{brand}</p>
         <h1 className="font-display text-3xl text-center">{folder.name}</h1>

@@ -174,7 +174,7 @@ export default function AlbumDesigner({ token }: { token: string }) {
             change.
           </p>
         ) : status === "APPROVED" ? (
-          <p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-md px-3 py-2">
+          <p className="text-sm text-ok-700 bg-ok-50 border border-ok-100 rounded-md px-3 py-2">
             Approved. This design is final and going to print.
           </p>
         ) : status === "CHANGES_REQUESTED" ? (

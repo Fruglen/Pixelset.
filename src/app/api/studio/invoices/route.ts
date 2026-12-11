@@ -3,6 +3,9 @@ import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
 import { getStudioProfile, nextInvoiceNumber } from "@/lib/studio";
+import { cleanCurrency, cleanTerms, parseTaxLines, termsDueDay, totalTaxRate } from "@/lib/invoice-math";
+import { dueDateFromDay } from "@/lib/invoices";
+import { dateInZone } from "@/lib/utils";
 
 // Create a draft invoice, blank, or prefilled from a booking.
 export async function POST(req: NextRequest) {
@@ -38,8 +41,19 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const dueDate = new Date();
-  dueDate.setDate(dueDate.getDate() + 14);
+  // Studio defaults from Invoice settings: currency, payment terms and the
+  // tax rates marked "add to every new invoice".
+  const terms = cleanTerms(profile.invoiceTerms);
+  const termsDay = termsDueDay(terms, dateInZone(new Date(), user.timezone || "America/Chicago"));
+  let dueDate: Date | null = termsDay ? dueDateFromDay(termsDay) : null;
+  if (!dueDate) {
+    dueDate = new Date();
+    dueDate.setDate(dueDate.getDate() + 14);
+  }
+  const defaults = await db.studioTaxRate.findMany({ where: { userId: user.id, isDefault: true }, orderBy: [{ order: "asc" }, { createdAt: "asc" }] });
+  const taxLines = defaults.length
+    ? parseTaxLines(JSON.stringify(defaults.map((r) => ({ name: r.name, ratePct: r.ratePct }))))
+    : parseTaxLines("[]", profile.defaultTaxRate);
 
   const invoice = await db.invoice.create({
     data: {
@@ -51,7 +65,10 @@ export async function POST(req: NextRequest) {
       status: "DRAFT",
       dueDate,
       items: JSON.stringify(items),
-      taxRate: profile.defaultTaxRate,
+      taxRate: totalTaxRate(taxLines),
+      taxLines: JSON.stringify(taxLines),
+      currency: cleanCurrency(profile.invoiceCurrency),
+      paymentTerms: terms,
     },
   });
   return NextResponse.json({ id: invoice.id });

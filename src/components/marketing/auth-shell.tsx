@@ -31,12 +31,12 @@ export function AuthShell({
         </main>
         <footer className="px-5 sm:px-10 py-6 text-[0.8rem] mk-muted">© {new Date().getFullYear()} Pixora</footer>
       </div>
-      <aside className="relative hidden lg:block m-3 ml-0 overflow-hidden rounded-[24px]">
+      <aside className="relative hidden lg:block m-3 ml-0 overflow-hidden rounded">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={image} alt={imageAlt} className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/5 to-transparent" />
         <div className="absolute bottom-0 left-0 right-0 p-10 text-white">
-          <span className="block h-px w-10 bg-[#c8b493] mb-5" />
+          <span className="block h-px w-10 bg-[var(--mk-accent)] mb-5" />
           <p className="mk-serif text-[2.1rem] leading-[1.15] max-w-md">{quote.line}</p>
           <p className="mt-3 text-[0.85rem] text-white/75">{quote.caption}</p>
         </div>

@@ -26,7 +26,7 @@ interface Item {
 }
 
 const BADGE: Record<State, { text: string; cls: string }> = {
-  on: { text: "Connected", cls: "bg-emerald-50 text-emerald-800" },
+  on: { text: "Connected", cls: "bg-ok-50 text-ok-800" },
   ready: { text: "Ready to set up", cls: "bg-sky-50 text-sky-800" },
   "needs-key": { text: "Not connected yet", cls: "bg-amber-50 text-amber-800" },
   manual: { text: "Works by link", cls: "bg-neutral-100 text-neutral-700" },
@@ -107,7 +107,7 @@ export default async function IntegrationsPage() {
                 <div className="min-w-0 flex-1 basis-56">
                   <p className="font-medium text-sm flex items-center gap-2 flex-wrap">
                     {it.name}
-                    <span className={`text-[11px] rounded-full px-2 py-0.5 ${BADGE[it.state].cls}`}>{BADGE[it.state].text}</span>
+                    <span className={`text-[11px] rounded px-2 py-0.5 ${BADGE[it.state].cls}`}>{BADGE[it.state].text}</span>
                   </p>
                   <p className="text-sm text-neutral-600">{it.what}</p>
                   {it.note ? <p className="text-xs text-neutral-500 mt-0.5">{it.note}</p> : null}

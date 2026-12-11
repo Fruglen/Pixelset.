@@ -470,7 +470,7 @@ export default function SettingsClient({
               <span className="text-[10px] uppercase tracking-wide bg-neutral-100 px-1.5 py-0.5 rounded">GIF</span>
             )}
           </div>
-          {coverMsg && <p className={`text-xs mt-1 ${coverMsg.ok ? "text-emerald-600" : "text-red-600"}`}>{coverMsg.text}</p>}
+          {coverMsg && <p className={`text-xs mt-1 ${coverMsg.ok ? "text-ok-600" : "text-red-600"}`}>{coverMsg.text}</p>}
           {c.coverImageUrl && <p className="text-xs text-neutral-400 mt-1">The uploaded image overrides the cover photo chosen above.</p>}
         </div>
 
@@ -887,7 +887,7 @@ export default function SettingsClient({
                 {reminderBusy ? "Sending…" : "Send reminder now"}
               </button>
             )}
-            {reminderMsg && <p className={`text-xs ${reminderMsg.ok ? "text-emerald-600" : "text-red-600"}`}>{reminderMsg.text}</p>}
+            {reminderMsg && <p className={`text-xs ${reminderMsg.ok ? "text-ok-600" : "text-red-600"}`}>{reminderMsg.text}</p>}
           </div>
         )}
         {expiredNow && (
@@ -975,7 +975,7 @@ export default function SettingsClient({
               {tvBusy ? "Saving…" : "Generate code"}
             </button>
           )}
-          {tvMsg && <p className={`text-xs ${tvMsg.ok ? "text-emerald-600" : "text-red-600"}`}>{tvMsg.text}</p>}
+          {tvMsg && <p className={`text-xs ${tvMsg.ok ? "text-ok-600" : "text-red-600"}`}>{tvMsg.text}</p>}
           <p className="text-xs text-neutral-500">Regenerating saves a fresh code right away and invalidates the old one. Only films (videos) play on the TV.</p>
         </div>
       </Section>
@@ -990,7 +990,7 @@ export default function SettingsClient({
         <button className="btn-secondary" onClick={saveAsPreset}>
           Save as Preset
         </button>
-        {savedAt && <span className="text-xs text-emerald-600">Saved at {savedAt}</span>}
+        {savedAt && <span className="text-xs text-ok-600">Saved at {savedAt}</span>}
         {error && <span className="text-xs text-red-600">{error}</span>}
         <button className="btn-danger ml-auto" onClick={deleteCollection}>
           Delete Collection

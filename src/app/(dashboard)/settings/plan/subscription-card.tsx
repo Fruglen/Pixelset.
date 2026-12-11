@@ -265,7 +265,7 @@ export function SubscriptionCard({
               </div>
             </div>
           )}
-          {msg && <p className="text-sm text-emerald-600 mt-2">{msg}</p>}
+          {msg && <p className="text-sm text-ok-600 mt-2">{msg}</p>}
         </div>
       </div>
 

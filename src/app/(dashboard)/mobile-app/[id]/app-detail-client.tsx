@@ -64,7 +64,7 @@ async function patchApp(id: string, body: Record<string, unknown>): Promise<{ ok
 function SaveBar({ msg, busy, dirty, onSave, label = "Save" }: { msg: Msg; busy: boolean; dirty: boolean; onSave: () => void; label?: string }) {
   return (
     <div className="sticky bottom-0 z-20 -mx-4 sm:mx-0 bg-white/95 backdrop-blur border-t border-neutral-200 px-4 sm:px-0 py-3 flex items-center justify-end gap-3">
-      {msg && <span className={`text-sm ${msg.ok ? "text-emerald-600" : "text-red-600"}`} role="status">{msg.text}</span>}
+      {msg && <span className={`text-sm ${msg.ok ? "text-ok-600" : "text-red-600"}`} role="status">{msg.text}</span>}
       {!msg && dirty && <span className="text-xs text-neutral-500">Unsaved changes</span>}
       <button className="btn-primary min-h-[44px]" onClick={onSave} disabled={busy || !dirty}>
         {busy ? "Saving…" : label}
@@ -760,7 +760,7 @@ function DesignTab({
             )}
           </div>
           <p className="text-xs text-neutral-400 mt-2">PNG with a transparent background works best on every cover. Up to 5 MB.</p>
-          {logoMsg && <p className={`text-xs mt-2 ${logoMsg.ok ? "text-emerald-600" : "text-red-600"}`}>{logoMsg.text}</p>}
+          {logoMsg && <p className={`text-xs mt-2 ${logoMsg.ok ? "text-ok-600" : "text-red-600"}`}>{logoMsg.text}</p>}
         </Section>
 
         <Section title="App icon" open={open === "icon"} onToggle={() => toggle("icon")}>
@@ -1035,7 +1035,7 @@ function SettingsTab({
         <Row label="Status">
           <label className="flex min-h-[44px] items-center gap-3">
             <PxToggle checked={v.enabled} onChange={(b) => set("enabled", b)} label="Published" />
-            <span className={`text-xs font-medium rounded-full px-2.5 py-1 ${v.enabled ? "bg-brand-50 text-brand-700" : "bg-neutral-100 text-neutral-600"}`}>
+            <span className={`text-xs font-medium rounded px-2.5 py-1 ${v.enabled ? "bg-brand-50 text-brand-700" : "bg-neutral-100 text-neutral-600"}`}>
               {v.enabled ? "Published" : "Unpublished"}
             </span>
           </label>
@@ -1064,7 +1064,7 @@ function SettingsTab({
                 />
                 <div className="flex flex-wrap gap-1.5 mt-2">
                   {CTA_IDEAS.map((idea) => (
-                    <button key={idea} type="button" className="min-h-[44px] rounded-full border border-neutral-200 px-3 text-xs text-neutral-600 hover:border-neutral-400" onClick={() => set("ctaLabel", idea)}>
+                    <button key={idea} type="button" className="min-h-[44px] rounded border border-neutral-200 px-3 text-xs text-neutral-600 hover:border-neutral-400" onClick={() => set("ctaLabel", idea)}>
                       {idea}
                     </button>
                   ))}
@@ -1092,7 +1092,7 @@ function SettingsTab({
               {ctaCheck && ctaCheck.ok && ctaCheck.label && (
                 <div className="rounded-lg bg-neutral-50 p-3">
                   <p className="text-[11px] text-neutral-400 mb-2">Preview</p>
-                  <span className="flex min-h-[44px] items-center justify-center rounded-full px-5 text-sm font-medium text-white" style={{ background: app.accentColor }}>
+                  <span className="flex min-h-[44px] items-center justify-center rounded px-5 text-sm font-medium text-white" style={{ background: app.accentColor }}>
                     {ctaCheck.label}
                   </span>
                 </div>
@@ -1199,7 +1199,7 @@ function SettingsTab({
                     <button type="button" className="btn-secondary min-h-[44px] text-sm" onClick={checkDns} disabled={checking}>
                       {checking ? "Checking…" : "Check DNS"}
                     </button>
-                    {dns && <span className={`text-xs ${dns.connected ? "text-emerald-600" : "text-amber-700"}`}>{dns.note}</span>}
+                    {dns && <span className={`text-xs ${dns.connected ? "text-ok-600" : "text-amber-700"}`}>{dns.note}</span>}
                   </div>
                   <p className="text-xs text-neutral-400 mt-2">
                     Once the record is live, https://{savedDomain} opens this app. Client links keep working at the Pixora address too.

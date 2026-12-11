@@ -99,7 +99,7 @@ export function AvailabilityEditor({ value, onSave }: { value: string; onSave: (
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {msg ? <span className="text-sm text-emerald-600">{msg}</span> : null}
+          {msg ? <span className="text-sm text-ok-600">{msg}</span> : null}
           <button className="btn-primary" disabled={busy} onClick={save}>
             {busy ? "Saving…" : "Save availability"}
           </button>

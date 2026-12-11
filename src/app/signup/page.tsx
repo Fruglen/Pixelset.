@@ -204,7 +204,7 @@ export default function SignupPage() {
 
         <div aria-live="polite">
           {error && (
-            <p role="alert" className="rounded-xl border border-[#e7c3bb] bg-[#fbefec] px-4 py-3 text-[0.9rem] text-[var(--mk-danger)]">
+            <p role="alert" className="mk-alert px-4 py-3 text-[0.9rem]">
               {error}
               {/already exists/i.test(error) && (
                 <>
@@ -230,7 +230,7 @@ export default function SignupPage() {
         {apple && (
           <a
             href={`/api/auth/apple/start${referral ? `?ref=${encodeURIComponent(referral)}` : ""}`}
-            className="mk-focus flex items-center justify-center gap-2 w-full min-h-[50px] rounded-xl bg-black text-white text-[1rem] font-medium"
+            className="mk-focus flex items-center justify-center gap-2 w-full min-h-[50px] rounded bg-black text-white text-[1rem] font-medium"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M16.37 1.43c0 1.14-.47 2.22-1.21 3-.8.84-2.1 1.48-3.14 1.4-.13-1.1.42-2.27 1.13-3.01.8-.84 2.17-1.46 3.22-1.39zM20.5 17.4c-.55 1.27-.81 1.83-1.52 2.95-.99 1.56-2.38 3.5-4.1 3.52-1.53.01-1.93-1-4.01-.99-2.08.01-2.51 1.01-4.05.99-1.72-.02-3.04-1.77-4.03-3.33C.02 16.2-.27 11.1 1.45 8.4c1.22-1.92 3.15-3.04 4.96-3.04 1.85 0 3 1.01 4.53 1.01 1.48 0 2.38-1.01 4.52-1.01 1.61 0 3.32.88 4.54 2.4-3.99 2.19-3.34 7.89.5 9.64z" />

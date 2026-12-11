@@ -44,7 +44,7 @@ export function WaitlistPanel({ token, offerOpen, expiresLabel }: { token: strin
         </>
       )}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
-      {done ? <p className="text-sm text-emerald-700">{done}</p> : null}
+      {done ? <p className="text-sm text-ok-700">{done}</p> : null}
       <div className="flex flex-wrap gap-2">
         {offerOpen ? (
           <button className="btn-primary min-h-[44px]" disabled={busy} onClick={() => act("claim-spot")}>

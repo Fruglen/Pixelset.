@@ -23,7 +23,7 @@ export default function JoinForm({ slug, who }: { slug: string; who: string }) {
 
   if (done)
     return (
-      <p className="text-sm text-emerald-700 bg-emerald-50 rounded-lg p-4" data-testid="join-done">
+      <p className="text-sm text-ok-700 bg-ok-50 rounded-lg p-4" data-testid="join-done">
         Thank you, you are on the list. You can unsubscribe at any time from any email.
       </p>
     );

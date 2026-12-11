@@ -192,7 +192,7 @@ export default function AppExperience({
                   {contactEmail && (
                     <a
                       href={`mailto:${contactEmail}`}
-                      className="flex min-h-[44px] items-center justify-center rounded-full px-4 text-sm border"
+                      className="flex min-h-[44px] items-center justify-center rounded px-4 text-sm border"
                       style={{ borderColor: t.line }}
                     >
                       ✉ {contactEmail}
@@ -201,7 +201,7 @@ export default function AppExperience({
                   {contactPhone && (
                     <a
                       href={`tel:${contactPhone}`}
-                      className="flex min-h-[44px] items-center justify-center rounded-full px-4 text-sm border"
+                      className="flex min-h-[44px] items-center justify-center rounded px-4 text-sm border"
                       style={{ borderColor: t.line }}
                     >
                       ✆ {contactPhone}
@@ -209,7 +209,7 @@ export default function AppExperience({
                   )}
                   <a
                     href={`/g/${gallerySlug}`}
-                    className="flex min-h-[44px] items-center justify-center rounded-full px-4 text-sm font-medium border"
+                    className="flex min-h-[44px] items-center justify-center rounded px-4 text-sm font-medium border"
                     style={{ borderColor: t.line }}
                   >
                     Open full gallery
@@ -266,7 +266,7 @@ export default function AppExperience({
       {/* ---------- "Link copied" note ---------- */}
       {copied && (
         <div className="fixed bottom-20 inset-x-0 flex justify-center z-40 pointer-events-none">
-          <span className="bg-neutral-900 text-white text-xs px-4 py-2 rounded-full shadow">Link copied</span>
+          <span className="bg-neutral-900 text-white text-xs px-4 py-2 rounded shadow">Link copied</span>
         </div>
       )}
 
@@ -469,7 +469,11 @@ function PhotoLayout({
     const isFav = favorites.includes(photo.id);
     const ratio = photo.width && photo.height ? `${photo.width} / ${photo.height}` : undefined;
     return (
-      <div key={photo.id} className="relative" style={{ background: surface }}>
+      <div key={photo.id} className={`relative ${isFav ? "pick-ring-inset" : ""}`} style={{ background: surface }}>
+        {/* Contact sheet: frame number on each photo, red once it is a favorite */}
+        <span className={`frame-tag absolute top-1 left-1 z-[1] pointer-events-none ${isFav ? "is-picked" : ""}`} aria-hidden="true">
+          {String(i + 1).padStart(3, "0")}
+        </span>
         <button onClick={() => onOpen(i)} className="block w-full" aria-label={photo.filename}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -485,7 +489,7 @@ function PhotoLayout({
           aria-label={isFav ? "Remove from favorites" : "Add to favorites"}
           className="absolute bottom-0 right-0 h-11 w-11 flex items-center justify-center"
         >
-          <span className="h-8 w-8 rounded-full bg-white/90 text-neutral-900 shadow flex items-center justify-center">
+          <span className={`h-8 w-8 rounded-full flex items-center justify-center ${isFav ? "bg-brand-500 text-white" : "bg-white/90 text-neutral-900"}`}>
             <HeartIcon filled={isFav} className="h-4 w-4" />
           </span>
         </button>
@@ -540,7 +544,7 @@ function CtaButton({ cta, accentColor }: { cta: { label: string; url: string }; 
       target={cta.url.startsWith("https:") ? "_blank" : undefined}
       rel="noopener noreferrer"
       data-app-cta
-      className="flex min-h-[48px] w-full items-center justify-center rounded-full px-5 text-sm font-medium text-white shadow-sm"
+      className="flex min-h-[48px] w-full items-center justify-center rounded px-5 text-sm font-medium text-white shadow-sm"
       style={{ background: accentColor }}
     >
       {cta.label}

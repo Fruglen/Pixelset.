@@ -59,7 +59,7 @@ export function VersionsClient({ initial, activeId, unpublished }: { initial: Dr
             Save changes into &ldquo;{activeDraft.name}&rdquo;
           </button>
         ) : null}
-        {msg ? <p className="text-sm text-emerald-700 mt-2">{msg}</p> : null}
+        {msg ? <p className="text-sm text-ok-700 mt-2">{msg}</p> : null}
         {err ? <p className="text-sm text-red-600 mt-2">{err}</p> : null}
       </div>
 

@@ -29,7 +29,7 @@ export default async function PublicQuestionnaireLinkPage({ params }: { params: 
   const brand = await brandFor(user.id);
   const business = user.businessName || user.name;
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-ink py-10 px-4 branded" style={brandVars(brand)}>
+    <div className="min-h-screen bg-neutral-50 text-ink py-10 px-4 branded" style={brandVars(brand)}>
       <div className="max-w-xl mx-auto">
         <div className="mb-3">
           <BrandMark brand={brand} />

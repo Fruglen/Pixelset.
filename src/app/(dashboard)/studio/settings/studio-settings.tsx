@@ -146,7 +146,7 @@ export function StudioSettings({
   return (
     <div className="space-y-6 max-w-3xl">
       <div className="flex items-center justify-end gap-2">
-        {msg ? <span className="text-sm text-emerald-600">{msg}</span> : null}
+        {msg ? <span className="text-sm text-ok-600">{msg}</span> : null}
         {error ? <span className="text-sm text-red-600">{error}</span> : null}
         <button className="btn-primary" disabled={busy} onClick={save}>
           {busy ? "Saving…" : "Save"}
@@ -180,15 +180,15 @@ export function StudioSettings({
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg">Google Calendar</h2>
           <span
-            className={`text-xs px-2 py-1 rounded-full ${
-              profile.googleConnected ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"
+            className={`text-xs px-2 py-1 rounded ${
+              profile.googleConnected ? "bg-ok-50 text-ok-700" : "bg-neutral-100 text-neutral-500"
             }`}
           >
             {profile.googleConnected ? "Connected" : "Not connected"}
           </span>
         </div>
         {googleNote === "connected" ? (
-          <p className="text-sm text-emerald-600">Google Calendar connected. Your bookings and personal events are syncing.</p>
+          <p className="text-sm text-ok-600">Google Calendar connected. Your bookings and personal events are syncing.</p>
         ) : null}
         {googleNote === "not-configured" ? (
           <p className="text-sm text-neutral-500">
@@ -262,6 +262,10 @@ export function StudioSettings({
             <label className="label">Default tax rate (%)</label>
             <input className="input" value={form.defaultTaxRate} onChange={(e) => setForm({ ...form, defaultTaxRate: e.target.value })} />
           </div>
+          <p className="text-xs text-neutral-500 sm:col-span-2">
+            Named tax rates, invoice currency, payment terms and your own invoice header fields are in{" "}
+            <a href="/studio/invoices/settings" className="underline">Invoice settings</a>.
+          </p>
         </div>
         <div>
           <label className="label">Address</label>
@@ -296,7 +300,7 @@ export function StudioSettings({
               >
                 <span className="block text-sm font-medium">
                   {o.title}
-                  {o.on ? <span className="ml-2 text-xs font-normal text-emerald-700">In use</span> : null}
+                  {o.on ? <span className="ml-2 text-xs font-normal text-ok-700">In use</span> : null}
                 </span>
                 <span className="block text-xs text-neutral-500 mt-0.5">{o.text}</span>
               </button>
@@ -369,7 +373,7 @@ export function StudioSettings({
                 />
               </div>
               {processors?.paypal ? (
-                <p className="text-xs text-emerald-600">
+                <p className="text-xs text-ok-600">
                   PayPal is connected ({processors.paypalSandbox ? "sandbox" : "live"}), clients pay through PayPal checkout.
                 </p>
               ) : null}

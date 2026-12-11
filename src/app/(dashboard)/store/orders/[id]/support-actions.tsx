@@ -57,7 +57,7 @@ export function SupportActions({ orderId }: { orderId: string }) {
           Log an issue
         </button>
       </div>
-      {msg && <p className="text-sm text-emerald-600 mt-2">{msg}</p>}
+      {msg && <p className="text-sm text-ok-600 mt-2">{msg}</p>}
       {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
     </div>
   );

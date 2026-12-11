@@ -26,7 +26,7 @@ interface BookingRow {
 }
 
 const STATUS_COLORS: Record<string, string> = {
-  CONFIRMED: "bg-emerald-100 text-emerald-700",
+  CONFIRMED: "bg-ok-100 text-ok-700",
   PENDING: "bg-amber-100 text-amber-700",
   AWAITING_CLIENT: "bg-sky-100 text-sky-700",
   WAITLIST: "bg-purple-100 text-purple-700",
@@ -203,7 +203,7 @@ export function CalendarClient({
         <div className="flex items-center gap-3">
           <span className="text-xs text-neutral-500">
             Google Calendar sync:{" "}
-            <span className={googleCalendarSync ? "text-emerald-600" : "text-neutral-400"}>
+            <span className={googleCalendarSync ? "text-ok-600" : "text-neutral-400"}>
               {googleCalendarSync ? "on" : "off"}
             </span>{" "}
             (Settings)

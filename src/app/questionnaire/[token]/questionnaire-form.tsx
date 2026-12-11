@@ -89,7 +89,7 @@ export function QuestionnaireForm({ token, fields, feedback, greeting }: { token
   return (
     <div className="card p-6 space-y-4">
       {greeting ? <p className="text-sm text-neutral-600">Hi {greeting}, thank you for taking a few minutes.</p> : null}
-      {savedNote ? <p className="text-xs text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-md px-3 py-2">{savedNote}</p> : null}
+      {savedNote ? <p className="text-xs text-ok-700 bg-ok-50 border border-ok-100 rounded-md px-3 py-2">{savedNote}</p> : null}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       <QuestionFields fields={fields} answers={answers} onChange={setAnswers} errorFieldId={badField} errorText={error} idPrefix="qf" />
       {feedback ? (

@@ -95,7 +95,7 @@ export default function HomeOptions({ initial, folders }: { initial: { password:
         <button type="button" className="btn-primary min-h-[44px]" disabled={busy} onClick={() => save()} data-testid="home-options-save">
           {busy ? "Saving…" : "Save"}
         </button>
-        {msg && <span className={`text-xs ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</span>}
+        {msg && <span className={`text-xs ${msg.ok ? "text-ok-600" : "text-red-600"}`}>{msg.text}</span>}
       </div>
     </div>
   );

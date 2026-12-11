@@ -239,7 +239,7 @@ export function DesignDialog({
               <p className="label">{x("layout")}</p>
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {layouts.map((l) => (
-                  <button key={l.id} type="button" onClick={() => pickLayout(l)} data-testid={`layout-${l.id}`} className={`min-h-[44px] px-3 rounded-full border text-sm whitespace-nowrap ${l.id === layout.id ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300"}`}>
+                  <button key={l.id} type="button" onClick={() => pickLayout(l)} data-testid={`layout-${l.id}`} className={`min-h-[44px] px-3 rounded border text-sm whitespace-nowrap ${l.id === layout.id ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300"}`}>
                     {l.name}
                   </button>
                 ))}

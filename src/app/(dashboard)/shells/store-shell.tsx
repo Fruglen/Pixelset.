@@ -109,7 +109,7 @@ function StoreTabs({ newOrders = 0 }: { newOrders?: number }) {
             href={tab.href}
             className={`pb-3 text-sm whitespace-nowrap border-b-2 transition-colors ${
               isActive
-                ? "border-brand-500 text-neutral-900 font-medium"
+                ? "border-brand-500 text-ink font-bold"
                 : "border-transparent text-neutral-500 hover:text-neutral-700"
             }`}
           >

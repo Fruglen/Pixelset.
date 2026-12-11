@@ -53,7 +53,7 @@ export function MessagesClient({ messages }: { messages: Message[] }) {
           <button
             key={k}
             onClick={() => setFilter(k)}
-            className={`text-xs px-3 min-h-[44px] sm:min-h-0 sm:py-1.5 rounded-full border ${
+            className={`text-xs px-3 min-h-[44px] sm:min-h-0 sm:py-1.5 rounded border ${
               filter === k ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"
             }`}
           >
@@ -109,7 +109,7 @@ export function MessagesClient({ messages }: { messages: Message[] }) {
                     ))}
                   </dl>
                 ) : null}
-                {m.optIn ? <p className="text-xs text-emerald-700">Joined your mailing list (added to Marketing subscribers).</p> : null}
+                {m.optIn ? <p className="text-xs text-ok-700">Joined your mailing list (added to Marketing subscribers).</p> : null}
                 {m.body ? <p className="whitespace-pre-wrap bg-neutral-50 rounded p-3">{m.body}</p> : null}
                 <div className="flex gap-3 pt-1">
                   <a href={`mailto:${m.email}`} className="btn-secondary !py-1.5 !px-3 text-xs">Reply by email</a>

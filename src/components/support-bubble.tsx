@@ -36,7 +36,7 @@ export function SupportBubble({ email }: { email: string }) {
   }
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 print:hidden">
+    <div className="fixed bottom-[84px] md:bottom-4 right-4 z-40 print:hidden">
       {open ? (
         <div className="mb-3 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-neutral-200 bg-white shadow-lift p-4" role="dialog" aria-label="Contact support" data-testid="support-panel">
           <div className="flex items-center justify-between mb-2">
@@ -87,7 +87,7 @@ export function SupportBubble({ email }: { email: string }) {
       <div className="flex justify-end">
         <button
           onClick={() => setOpen((o) => !o)}
-          className="flex items-center gap-2 rounded-full bg-brand-500 text-white px-4 py-3 shadow-lift hover:bg-brand-600 transition-colors"
+          className="flex items-center gap-2 rounded bg-ink text-white px-4 py-3 shadow-lift hover:bg-neutral-700 transition-colors"
           aria-expanded={open}
           data-testid="support-bubble"
         >

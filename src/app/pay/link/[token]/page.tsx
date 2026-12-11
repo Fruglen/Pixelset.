@@ -20,14 +20,14 @@ export default async function PayLinkPage({ params, searchParams }: { params: { 
   const brand = await brandFor(user.id);
   const setup = await chargeSetup(user.id);
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-ink py-12 px-4 branded" style={brandVars(brand)}>
+    <div className="min-h-screen bg-neutral-50 text-ink py-12 px-4 branded" style={brandVars(brand)}>
       <div className="max-w-md mx-auto">
         <div className="mb-3"><BrandMark brand={brand} /></div>
         <h1 className="font-display text-2xl text-center">{link.title}</h1>
         {link.description ? <p className="text-sm text-neutral-600 text-center mt-3">{link.description}</p> : null}
         {link.amountCents > 0 ? <p className="text-center text-3xl font-display mt-5">{fmtMoney(link.amountCents)}</p> : null}
         {searchParams?.paid ? (
-          <p className="mt-6 text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-md px-3 py-3 text-center" role="status">
+          <p className="mt-6 text-sm text-ok-800 bg-ok-50 border border-ok-200 rounded-md px-3 py-3 text-center" role="status">
             Thank you, your payment was received. A receipt is on its way to your email.
           </p>
         ) : (

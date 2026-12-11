@@ -67,7 +67,7 @@ export default async function StudioAppPage() {
                 {b.contact ? ` · ${b.contact.name}` : ""}
               </p>
               <p className="text-xs mt-1">
-                <span className={b.status === "CONFIRMED" ? "text-emerald-600" : "text-amber-600"}>{b.status.replace("_", " ")}</span>
+                <span className={b.status === "CONFIRMED" ? "text-ok-600" : "text-amber-600"}>{b.status.replace("_", " ")}</span>
                 {b.paymentStatus !== "PAID" && b.retainerCents > 0 ? (
                   <span className="text-neutral-500"> · retainer {b.paymentStatus === "UNPAID" ? "due" : "part paid"}</span>
                 ) : null}

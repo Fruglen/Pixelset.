@@ -150,7 +150,7 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
   const closed = !!store && store.storeOpen === false;
 
   const element = closed ? (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] bg-white text-ink text-sm rounded-full shadow-lg px-5 py-2.5 border border-neutral-200">
+    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-[60] bg-white text-ink text-sm rounded shadow-lg px-5 py-2.5 border border-neutral-200">
       {store?.closedMessage || t("storeClosed")}
     </div>
   ) : store ? (
@@ -227,7 +227,7 @@ export function useGalleryStore(slug: string, store: StoreData | null, lang = "e
         />
       )}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[80] bg-black text-white text-sm rounded-full shadow-lg px-5 py-2.5">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[80] bg-black text-white text-sm rounded shadow-lg px-5 py-2.5">
           {t("itemAdded")}
         </div>
       )}
@@ -407,7 +407,7 @@ function BuyDialog({
         </div>
 
         <div className="flex flex-col md:flex-row flex-1 min-h-0">
-          <div className="md:w-1/2 bg-[#f5efe3] flex items-center justify-center p-4 shrink-0">
+          <div className="md:w-1/2 bg-neutral-100 flex items-center justify-center p-4 shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {product && variant && scene !== "none" ? (
               <RoomMockup photoUrl={photo.url} portrait={portrait} category={product.category} sizeName={variant.name} frame={frame?.name ?? ""} scene={scene} lang={tr.lang} className="w-full" />
@@ -559,7 +559,7 @@ function BuyDialog({
                   {tabProducts.map((prod) => (
                     <button key={prod.id} type="button" onClick={() => openProduct(prod)} className="text-left">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={photo.url} alt="" className="aspect-square w-full object-cover rounded bg-[#f5efe3]" />
+                      <img src={photo.url} alt="" className="aspect-square w-full object-cover rounded bg-neutral-100" />
                       <span className="block text-xs mt-1.5 truncate">{prod.name}</span>
                       <span className="block text-xs text-neutral-500">{priceLabel(tr, prod)}</span>
                     </button>

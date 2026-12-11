@@ -357,7 +357,7 @@ export function BookingFlow({
             <span
               className={
                 i < stepIdx
-                  ? "text-emerald-600"
+                  ? "text-ok-600"
                   : i === stepIdx
                     ? "font-semibold text-neutral-900"
                     : "text-neutral-400"
@@ -602,7 +602,7 @@ export function BookingFlow({
                   </div>
                 ))}
               {discountCents > 0 && appliedCoupon ? (
-                <div className="flex justify-between text-emerald-600">
+                <div className="flex justify-between text-ok-600">
                   <span>Coupon {appliedCoupon.code}</span>
                   <span>-{money(discountCents)}</span>
                 </div>
@@ -624,7 +624,7 @@ export function BookingFlow({
                 </div>
               ) : null}
               {appliedCoupon ? (
-                <p className="text-xs text-emerald-600 pt-1">
+                <p className="text-xs text-ok-600 pt-1">
                   Coupon {appliedCoupon.code} applied.{" "}
                   <button
                     type="button"
@@ -808,7 +808,7 @@ export function BookingFlow({
               {signedName ? (
                 <div className="flex justify-between">
                   <span className="text-neutral-500">Contract</span>
-                  <span className="text-emerald-600">Signed by {signedName}</span>
+                  <span className="text-ok-600">Signed by {signedName}</span>
                 </div>
               ) : null}
               {retainerCents > 0 ? (

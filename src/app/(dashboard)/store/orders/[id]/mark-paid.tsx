@@ -29,7 +29,7 @@ export default function MarkPaid({ orderId }: { orderId: string }) {
       <button className="btn-primary !py-1 text-xs" onClick={go} disabled={busy}>
         {busy ? "Saving…" : "Mark payment received"}
       </button>
-      {msg && <p className={`text-xs ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</p>}
+      {msg && <p className={`text-xs ${msg.ok ? "text-ok-600" : "text-red-600"}`}>{msg.text}</p>}
     </div>
   );
 }

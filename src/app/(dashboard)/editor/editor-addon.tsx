@@ -50,7 +50,7 @@ export default function EditorAddonWall({ planLabel }: { planLabel: string }) {
           <li>Edited copies saved straight back into any client gallery</li>
         </ul>
         {tried ? (
-          <p className="text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-3 py-2">
+          <p className="text-sm text-ok-700 bg-ok-50 border border-ok-200 rounded-md px-3 py-2">
             Photo Editor activated. The editor is now open.
           </p>
         ) : null}

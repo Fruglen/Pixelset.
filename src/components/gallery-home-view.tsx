@@ -57,14 +57,14 @@ export function GalleryHomeView({ data, linkBase = "/g/", interactive = true }: 
         <h2 className="text-center text-xs tracking-[0.3em] uppercase text-neutral-500 mb-8">Recent Galleries</h2>
         {data.tags && data.tags.length > 0 ? (
           <div className="flex flex-wrap justify-center gap-2 mb-8" data-testid="home-tags">
-            <a href={interactive ? "?" : undefined} className={`px-4 py-2.5 rounded-full text-xs tracking-wide border ${!data.activeTag ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-200 text-neutral-600"}`}>
+            <a href={interactive ? "?" : undefined} className={`px-4 py-2.5 rounded text-xs tracking-wide border ${!data.activeTag ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-200 text-neutral-600"}`}>
               All
             </a>
             {data.tags.map((t) => (
               <a
                 key={t}
                 href={interactive ? `?tag=${encodeURIComponent(t)}` : undefined}
-                className={`px-4 py-2.5 rounded-full text-xs tracking-wide border ${data.activeTag === t ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-200 text-neutral-600"}`}
+                className={`px-4 py-2.5 rounded text-xs tracking-wide border ${data.activeTag === t ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-200 text-neutral-600"}`}
               >
                 {t}
               </a>

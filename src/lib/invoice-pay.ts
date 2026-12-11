@@ -3,6 +3,7 @@ import { calcTotals, fmtMoney, logStudioMessage, parseItems } from "./studio";
 import { ledger, redeemGiftCard } from "./pay-settle";
 import { processorName } from "./processors";
 import { notify } from "./notify";
+import { cleanCurrency } from "./invoice-math";
 
 // One code path for settling an invoice payment: the Stripe webhook when a
 // Checkout session completes, the PayPal capture return, and a payment fully
@@ -35,6 +36,7 @@ export async function applyInvoicePayment(
   if (invoice.status === "PAID") return { ok: true, status: "PAID", paidCents: 0 };
 
   const method = opts.method;
+  const currency = cleanCurrency(invoice.currency);
   const tip = Math.max(0, Math.round(opts.tipCents || 0));
   const now = new Date();
   let paidCents = 0;
@@ -70,8 +72,8 @@ export async function applyInvoicePayment(
     kind: "PAYMENT",
     name: invoice.contact?.name ?? "",
     email: invoice.contact?.email ?? "",
-    subject: `Payment received: ${fmtMoney(paidCents + tip)} on ${invoice.number}`,
-    body: `${invoice.contact?.name ?? "The client"} paid ${fmtMoney(paidCents)} (${label}) by ${method} on invoice ${invoice.number}${gift ? ` (${fmtMoney(gift)} of it by gift card)` : ""}${tip ? ` plus a ${fmtMoney(tip)} tip` : ""}.${allPaid ? " The invoice is now fully paid." : ""}`,
+    subject: `Payment received: ${fmtMoney(paidCents + tip, currency)} on ${invoice.number}`,
+    body: `${invoice.contact?.name ?? "The client"} paid ${fmtMoney(paidCents, currency)} (${label}) by ${method} on invoice ${invoice.number}${gift ? ` (${fmtMoney(gift, currency)} of it by gift card)` : ""}${tip ? ` plus a ${fmtMoney(tip, currency)} tip` : ""}.${allPaid ? " The invoice is now fully paid." : ""}`,
     meta: opts.live ? `Paid via ${processorName(opts.processor) || "processor"} · ${method}${opts.processorRef ? ` · ${opts.processorRef}` : ""}` : `Recorded payment · ${method}`,
   });
 
@@ -88,6 +90,7 @@ export async function applyInvoicePayment(
       method,
       processor: opts.processor,
       processorRef: opts.processorRef,
+      currency,
     }).catch(() => undefined);
   }
   if (gift > 0) {
@@ -100,15 +103,19 @@ export async function applyInvoicePayment(
       payerEmail: invoice.contact?.email,
       amountCents: gift,
       method: "gift card",
+      currency,
     }).catch(() => undefined);
   }
   await notify(
     invoice.userId,
     "INVOICE_PAID",
-    `${invoice.contact?.name ?? "A client"} paid ${fmtMoney(paidCents + tip)}`,
+    `${invoice.contact?.name ?? "A client"} paid ${fmtMoney(paidCents + tip, currency)}`,
     `${invoice.number}${allPaid ? ", now fully paid" : `, ${label}`}`,
     `/studio/invoices/${invoice.id}`
   );
+  // The client gets a receipt with the tax shown (delivered only when email is connected).
+  const { sendInvoiceReceipt } = await import("./invoices");
+  await sendInvoiceReceipt(invoice.id, { label, amountCents: paidCents, tipCents: tip, method }).catch(() => undefined);
   return { ok: true, status: allPaid ? "PAID" : "PARTIAL", paidCents };
 }
 

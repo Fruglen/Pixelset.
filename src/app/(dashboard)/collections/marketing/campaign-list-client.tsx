@@ -66,7 +66,7 @@ export default function CampaignListClient({ campaigns }: { campaigns: Campaign[
                     {c.status === "SENT" ? <span>{c.recipients} recipients · {c.openRate ?? 0}% opened</span> : null}
                     <span>{c.status === "SENT" && c.sentAt ? `Sent ${formatDate(new Date(c.sentAt))}` : c.status === "SCHEDULED" && c.scheduledFor ? `Scheduled ${formatDate(new Date(c.scheduledFor))}` : `Edited ${formatDate(new Date(c.updatedAt))}`}</span>
                     <span
-                      className={`px-2 py-0.5 rounded-full ${c.status === "SENT" ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-600"}`}
+                      className={`px-2 py-0.5 rounded ${c.status === "SENT" ? "bg-ok-50 text-ok-700" : "bg-neutral-100 text-neutral-600"}`}
                     >
                       {c.status === "SENT" ? "Sent" : c.status === "SCHEDULED" ? "Scheduled" : "Draft"}
                     </span>

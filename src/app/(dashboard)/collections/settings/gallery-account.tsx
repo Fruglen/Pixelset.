@@ -72,7 +72,7 @@ export function GalleryAccountSettings({
     router.refresh();
   }
   const Msg = ({ k }: { k: string }) =>
-    msg[k] ? <span className={`text-sm ${msg[k].ok ? "text-emerald-600" : "text-red-600"}`}>{msg[k].text}</span> : null;
+    msg[k] ? <span className={`text-sm ${msg[k].ok ? "text-ok-600" : "text-red-600"}`}>{msg[k].text}</span> : null;
   const homeUrl = v.homeSlug ? `/gh/${v.homeSlug}` : "";
 
   const show = (k: Section) => sections.includes(k);
@@ -211,7 +211,7 @@ export function GalleryAccountSettings({
           <button className="btn-primary" onClick={() => patch("ga", { galleryGaId: v.gaId }, v.gaId ? "Analytics tag is live on your galleries" : "Analytics removed")}>
             Save Analytics
           </button>
-          <span className={`text-xs px-2 py-1 rounded-full ${initial.gaId ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"}`}>
+          <span className={`text-xs px-2 py-1 rounded ${initial.gaId ? "bg-ok-50 text-ok-700" : "bg-neutral-100 text-neutral-500"}`}>
             {initial.gaId ? "Connected" : "Not connected"}
           </span>
           <Msg k="ga" />
@@ -237,8 +237,8 @@ export function GalleryAccountSettings({
             {v.domain ? "Save and check DNS" : "Remove domain"}
           </button>
           <span
-            className={`text-xs px-2 py-1 rounded-full ${
-              v.domainStatus === "VERIFIED" ? "bg-emerald-50 text-emerald-700" : v.domainStatus === "PENDING" ? "bg-amber-50 text-amber-700" : "bg-neutral-100 text-neutral-500"
+            className={`text-xs px-2 py-1 rounded ${
+              v.domainStatus === "VERIFIED" ? "bg-ok-50 text-ok-700" : v.domainStatus === "PENDING" ? "bg-amber-50 text-amber-700" : "bg-neutral-100 text-neutral-500"
             }`}
           >
             {v.domainStatus === "VERIFIED" ? "Verified" : v.domainStatus === "PENDING" ? "Waiting for DNS" : "Not connected"}

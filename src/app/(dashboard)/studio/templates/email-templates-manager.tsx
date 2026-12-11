@@ -142,7 +142,7 @@ export function EmailTemplatesManager({
           {[{ id: "", label: "All" }, ...TEMPLATE_CATEGORIES].map((c) => (
             <button
               key={c.id || "all"}
-              className={`text-xs px-3 min-h-[44px] sm:min-h-[36px] rounded-full border whitespace-nowrap ${
+              className={`text-xs px-3 min-h-[44px] sm:min-h-[36px] rounded border whitespace-nowrap ${
                 category === c.id ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600 hover:bg-neutral-100"
               }`}
               onClick={() => setCategory(c.id)}
@@ -162,7 +162,7 @@ export function EmailTemplatesManager({
           + New email template
         </button>
       </div>
-      {notice ? <p className="text-sm text-emerald-700">{notice}</p> : null}
+      {notice ? <p className="text-sm text-ok-700">{notice}</p> : null}
 
       {templates.length === 0 ? (
         <div className="card p-10 text-center">

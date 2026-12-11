@@ -24,6 +24,7 @@ export interface PaymentRow {
   refundedCents?: number;
   status?: string; // SUCCEEDED | PARTIALLY_REFUNDED | REFUNDED
   processor?: string; // Stripe | PayPal | ""
+  currency?: string; // invoices worker: USD unless the invoice was in another currency
 }
 
 export async function paymentRows(userId: string): Promise<PaymentRow[]> {
@@ -52,6 +53,7 @@ export async function paymentRows(userId: string): Promise<PaymentRow[]> {
         id: i.id,
         date: i.paidAt!.toISOString(),
         source: "Invoice",
+        currency: inv.currency,
         label: `${inv.number}, ${i.label || "Payment"}`,
         payer: inv.contact?.name ?? "",
         method: i.paymentMethod || "card",
@@ -69,6 +71,7 @@ export async function paymentRows(userId: string): Promise<PaymentRow[]> {
         id: inv.id,
         date: inv.paidAt.toISOString(),
         source: "Invoice",
+        currency: inv.currency,
         label: `${inv.number}, full balance`,
         payer: inv.contact?.name ?? "",
         method: "card",
@@ -87,6 +90,7 @@ export async function paymentRows(userId: string): Promise<PaymentRow[]> {
       refundedCents: p.refundedCents,
       status: p.status,
       processor: processorName(p.processor),
+      currency: p.currency,
       label: p.label,
       payer: p.payerName || p.payerEmail,
       method: p.method,
@@ -103,7 +107,7 @@ export async function outstandingCents(userId: string): Promise<number> {
   const invoices = await db.invoice.findMany({ where: { userId, status: { not: "DRAFT" } }, include: { installments: true } });
   let total = 0;
   for (const inv of invoices) {
-    const eff = invoiceEffectiveStatus(inv.status, inv.installments);
+    const eff = invoiceEffectiveStatus(inv.status, inv.installments, inv.dueDate);
     if (eff === "PAID" || eff === "CANCELLED") continue;
     if (inv.installments.length) total += inv.installments.filter((i) => !i.paidAt).reduce((n, i) => n + i.amountCents, 0);
     else total += calcTotals(parseItems(inv.items), inv.taxRate, inv.discountType, inv.discountValue, inv.tipCents).total;

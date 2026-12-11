@@ -107,7 +107,7 @@ export function AvailabilityClient(props: {
         <p className="text-sm text-neutral-500">Days off, shared hours, time requests from clients, and your calendar feed.</p>
       </div>
       {error ? <p className="text-sm text-red-600" role="alert">{error}</p> : null}
-      {note ? <p className="text-sm text-emerald-700" role="status">{note}</p> : null}
+      {note ? <p className="text-sm text-ok-700" role="status">{note}</p> : null}
 
       <RequestsSection open={open} answered={answered} sessionTypes={props.sessionTypes} onDone={done} />
       <BlocksSection blocks={props.blocks} onDone={done} />

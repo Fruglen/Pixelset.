@@ -81,7 +81,7 @@ export function ContractFieldsEditor({
                 Required
               </label>
               <div className="flex items-center gap-2">
-                <span className={`text-[11px] ${placed ? "text-emerald-700" : "text-amber-700"}`}>{placed ? "Placed in the text" : "Not placed, shows below the text"}</span>
+                <span className={`text-[11px] ${placed ? "text-ok-700" : "text-amber-700"}`}>{placed ? "Placed in the text" : "Not placed, shows below the text"}</span>
                 <button type="button" className="btn-secondary min-h-[44px] text-xs" disabled={disabled || !f.label.trim()} onClick={() => onInsert(fieldToken(f.id))}>
                   Insert at cursor
                 </button>

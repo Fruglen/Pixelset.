@@ -45,16 +45,16 @@ const KIND_LABEL: Record<string, string> = {
 };
 
 const KIND_COLOR: Record<string, string> = {
-  BOOKING: "bg-emerald-100 text-emerald-700",
+  BOOKING: "bg-ok-100 text-ok-700",
   WAITLIST: "bg-purple-100 text-purple-700",
   CONTRACT: "bg-blue-100 text-blue-700",
   PAYMENT: "bg-amber-100 text-amber-700",
   QUOTE: "bg-sky-100 text-sky-700",
   EMAIL: "bg-neutral-100 text-neutral-500",
   INBOUND: "bg-indigo-100 text-indigo-700",
-  QUESTIONNAIRE: "bg-teal-100 text-teal-700",
+  QUESTIONNAIRE: "bg-violet-100 text-violet-700",
   LEAD: "bg-rose-100 text-rose-700",
-  GALLERY: "bg-stone-200 text-stone-700",
+  GALLERY: "bg-neutral-200 text-neutral-700",
   CAMPAIGN: "bg-neutral-100 text-neutral-600",
   WEBSITE: "bg-rose-100 text-rose-700",
   NEWSLETTER: "bg-neutral-100 text-neutral-600",
@@ -78,7 +78,7 @@ function MessageBody({ body }: { body: string }) {
               download={a.url.startsWith("/") ? a.name : undefined}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 text-xs bg-white border border-neutral-200 rounded-full px-3 min-h-[44px] sm:min-h-[32px] max-w-full"
+              className="inline-flex items-center gap-2 text-xs bg-white border border-neutral-200 rounded px-3 min-h-[44px] sm:min-h-[32px] max-w-full"
             >
               <span aria-hidden>↓</span>
               <span className="truncate underline">{a.name}</span>
@@ -244,11 +244,11 @@ export function InboxClient({
   return (
     <div className="space-y-4">
       <div className="grid sm:grid-cols-2 gap-3 text-xs">
-        <div className={`rounded-md border px-3 py-2 ${sending ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-neutral-200 bg-neutral-50 text-neutral-600"}`}>
+        <div className={`rounded-md border px-3 py-2 ${sending ? "border-ok-200 bg-ok-50 text-ok-800" : "border-neutral-200 bg-neutral-50 text-neutral-600"}`}>
           <span className="font-medium">Sending: {sending ? "Connected (Resend)" : "Not connected"}</span>
           {sending ? null : <span className="block mt-0.5">Messages you write are saved here but not emailed until an email service is connected in Settings.</span>}
         </div>
-        <div className={`rounded-md border px-3 py-2 ${receiving ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-neutral-200 bg-neutral-50 text-neutral-600"}`}>
+        <div className={`rounded-md border px-3 py-2 ${receiving ? "border-ok-200 bg-ok-50 text-ok-800" : "border-neutral-200 bg-neutral-50 text-neutral-600"}`}>
           <span className="font-medium">Receiving: {receiving ? "Connected" : "Not connected"}</span>
           <span className="block mt-0.5">
             {receiving
@@ -266,7 +266,7 @@ export function InboxClient({
             <button
               key={f}
               onClick={() => setFilter(f)}
-              className={`text-xs px-3 py-1.5 rounded-full border ${
+              className={`text-xs px-3 py-1.5 rounded border ${
                 filter === f ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600 hover:bg-neutral-100"
               }`}
             >
@@ -281,7 +281,7 @@ export function InboxClient({
           </button>
         </div>
       </div>
-      {notice ? <p className="text-sm text-emerald-700">{notice}</p> : null}
+      {notice ? <p className="text-sm text-ok-700">{notice}</p> : null}
 
       {compose ? (
         <div className="card p-4 space-y-3">

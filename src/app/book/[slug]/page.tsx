@@ -37,7 +37,7 @@ export default async function BookingSitePage({ params }: { params: { slug: stri
 
   const brand = await brandFor(user.id);
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-ink branded" style={brandVars(brand)}>
+    <div className="min-h-screen bg-neutral-50 text-ink branded" style={brandVars(brand)}>
       <header className="border-b border-neutral-200 bg-white">
         <div className="max-w-3xl mx-auto px-6 py-8 text-center">
           {brand.logoUrl ? <div className="mb-3"><BrandMark brand={brand} /></div> : null}

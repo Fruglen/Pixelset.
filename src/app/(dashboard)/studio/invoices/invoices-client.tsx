@@ -4,8 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-function money(cents: number) {
-  return `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+import { fmtCurrency } from "@/lib/invoice-math";
+
+function money(cents: number, currency = "USD") {
+  return fmtCurrency(cents, currency);
 }
 
 const BADGE: Record<string, string> = {
@@ -38,6 +40,8 @@ export function InvoicesClient({
     paidCents: number;
     installments: number;
     dueDate: string;
+    currency?: string;
+    scheduled?: boolean;
   }[];
   quotes: {
     id: string;
@@ -77,7 +81,10 @@ export function InvoicesClient({
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-2 flex-wrap">
+        <Link href="/studio/invoices/settings" className="btn-secondary mr-auto">
+          Invoice settings
+        </Link>
         <button
           className="btn-secondary"
           onClick={() => {
@@ -120,13 +127,13 @@ export function InvoicesClient({
                   </p>
                 </div>
                 <div className="text-right">
-                  <p className="text-sm font-medium">{money(i.totalCents)}</p>
+                  <p className="text-sm font-medium">{money(i.totalCents, i.currency)}</p>
                   {i.paidCents > 0 && i.status !== "PAID" ? (
-                    <p className="text-xs text-neutral-400">{money(i.paidCents)} paid</p>
+                    <p className="text-xs text-neutral-400">{money(i.paidCents, i.currency)} paid</p>
                   ) : null}
                 </div>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${BADGE[i.status] ?? BADGE.DRAFT}`}>
-                  {i.status === "PARTIAL" ? "PARTIALLY PAID" : i.status}
+                <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${i.scheduled ? "bg-violet-100 text-violet-700" : BADGE[i.status] ?? BADGE.DRAFT}`}>
+                  {i.scheduled ? "SCHEDULED" : i.status === "PARTIAL" ? "PARTIALLY PAID" : i.status}
                 </span>
               </Link>
             ))}

@@ -36,7 +36,7 @@ export function BrandingTab({
     router.refresh();
   }
   const Msg = ({ k }: { k: string }) =>
-    msg[k] ? <span className={`text-sm ${msg[k].ok ? "text-emerald-600" : "text-red-600"}`}>{msg[k].text}</span> : null;
+    msg[k] ? <span className={`text-sm ${msg[k].ok ? "text-ok-600" : "text-red-600"}`}>{msg[k].text}</span> : null;
 
   return (
     <div className="max-w-2xl divide-y divide-neutral-100">

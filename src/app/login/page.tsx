@@ -142,7 +142,7 @@ export default function LoginPage() {
           </div>
           <div aria-live="polite">
             {error && (
-              <p id="login-error" role="alert" className="rounded-xl border border-[#e7c3bb] bg-[#fbefec] px-4 py-3 text-[0.9rem] text-[var(--mk-danger)]">
+              <p id="login-error" role="alert" className="mk-alert px-4 py-3 text-[0.9rem]">
                 {error}
               </p>
             )}
@@ -239,7 +239,7 @@ export default function LoginPage() {
 
         <div aria-live="polite">
           {error && (
-            <p id="login-error" role="alert" className="rounded-xl border border-[#e7c3bb] bg-[#fbefec] px-4 py-3 text-[0.9rem] text-[var(--mk-danger)]">
+            <p id="login-error" role="alert" className="mk-alert px-4 py-3 text-[0.9rem]">
               {error}
             </p>
           )}
@@ -255,7 +255,7 @@ export default function LoginPage() {
           )}
         </button>
         {apple && (
-          <a href="/api/auth/apple/start" className="mk-focus flex items-center justify-center gap-2 w-full min-h-[50px] rounded-xl bg-black text-white text-[1rem] font-medium" data-testid="apple-sign-in">
+          <a href="/api/auth/apple/start" className="mk-focus flex items-center justify-center gap-2 w-full min-h-[50px] rounded bg-black text-white text-[1rem] font-medium" data-testid="apple-sign-in">
             <AppleMark /> Sign in with Apple
           </a>
         )}

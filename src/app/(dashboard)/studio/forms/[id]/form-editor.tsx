@@ -47,7 +47,7 @@ export function FormEditor({
     router.refresh();
   }
 
-  const signature = `<a href="${link}" style="color:#1c1c1c;text-decoration:underline">Book a session with ${business}</a>`;
+  const signature = `<a href="${link}" style="color:#111111;text-decoration:underline">Book a session with ${business}</a>`;
   const embed = `<iframe src="${link}?embed=1" style="width:100%;min-height:640px;border:0" title="${f.name}"></iframe>`;
 
   return (
@@ -57,7 +57,7 @@ export function FormEditor({
           ← Lead forms
         </Link>
         <div className="flex items-center gap-2">
-          {msg ? <span className="text-sm text-emerald-600">{msg}</span> : null}
+          {msg ? <span className="text-sm text-ok-600">{msg}</span> : null}
           <button className="btn-secondary" onClick={remove}>
             Delete
           </button>

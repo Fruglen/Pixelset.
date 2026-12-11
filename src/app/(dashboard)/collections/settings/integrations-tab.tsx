@@ -56,7 +56,7 @@ function IdIntegrationCard({
           </div>
         ) : value ? (
           <div className="flex items-center gap-3">
-            <span className="text-xs px-2 py-1 rounded-full bg-emerald-50 text-emerald-700">Connected · {value}</span>
+            <span className="text-xs px-2 py-1 rounded bg-ok-50 text-ok-700">Connected · {value}</span>
             <button className="text-sm underline" onClick={() => setOpen(true)}>
               Edit
             </button>
@@ -69,7 +69,7 @@ function IdIntegrationCard({
             Connect
           </button>
         )}
-        {msg && <p className={`text-sm mt-2 ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</p>}
+        {msg && <p className={`text-sm mt-2 ${msg.ok ? "text-ok-600" : "text-red-600"}`}>{msg.text}</p>}
       </div>
     </div>
   );

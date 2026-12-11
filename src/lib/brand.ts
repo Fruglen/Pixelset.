@@ -19,7 +19,7 @@ export interface Brand {
 }
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
-export const DEFAULT_BRAND_COLOR = "#1c1c1c";
+export const DEFAULT_BRAND_COLOR = "#111111";
 
 export function validHex(v: string | null | undefined): string {
   return v && HEX.test(v) ? v : "";
@@ -47,11 +47,20 @@ export async function brandFor(userId: string): Promise<Brand> {
   };
 }
 
+/** Pixora's own heading face is set heavy and tight (Contact Sheet look); a
+ *  photographer's chosen heading font keeps its normal weight. */
+export function displayWeightVars(display: string): Record<string, string> {
+  return display.includes("Inter Tight")
+    ? { ["--brand-display-weight" as string]: "800", ["--brand-display-tracking" as string]: "-0.02em" }
+    : {};
+}
+
 /** Inline style that exposes the brand to a page: CSS variables plus the heading font. */
 export function brandVars(b: Brand): Record<string, string> {
   return {
     ["--brand" as string]: b.color,
     ["--brand-accent" as string]: b.accent,
     ["--brand-display" as string]: b.display,
+    ...displayWeightVars(b.display),
   };
 }

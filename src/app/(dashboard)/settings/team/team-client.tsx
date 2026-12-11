@@ -114,7 +114,7 @@ export default function TeamClient({
               <p className="text-sm font-medium">{owner.name}</p>
               <p className="text-xs text-neutral-400">{owner.email}</p>
             </div>
-            <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-neutral-900 text-white">Owner</span>
+            <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded bg-neutral-900 text-white">Owner</span>
           </div>
           {members.map((m) => (
             <div key={m.id} className="flex items-center gap-3 py-2.5">
@@ -123,10 +123,10 @@ export default function TeamClient({
                 <p className="text-xs text-neutral-400">{m.email}</p>
               </div>
               {m.hasLogin ? (
-                <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Login active</span>
+                <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded bg-ok-50 text-ok-700">Login active</span>
               ) : m.invitePending ? (
                 <>
-                  <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Invite sent</span>
+                  <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded bg-amber-50 text-amber-700">Invite sent</span>
                   <button className="text-xs underline text-neutral-500" onClick={() => resendInvite(m.id)}>
                     Resend
                   </button>

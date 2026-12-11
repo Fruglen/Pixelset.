@@ -10,7 +10,7 @@ type Contact = { key: string; contactId: string | null; name: string; email: str
 type Tab = "all" | "subscribed" | "unsubscribed" | "cleaned";
 
 const STATUS: Record<Contact["status"], { label: string; cls: string }> = {
-  SUBSCRIBED: { label: "Subscribed", cls: "bg-emerald-50 text-emerald-700" },
+  SUBSCRIBED: { label: "Subscribed", cls: "bg-ok-50 text-ok-700" },
   UNSUBSCRIBED: { label: "Unsubscribed", cls: "bg-red-50 text-red-700" },
   CLEANED: { label: "Cleaned", cls: "bg-amber-50 text-amber-700" },
   NO_EMAIL: { label: "No email", cls: "bg-neutral-100 text-neutral-500" },
@@ -117,7 +117,7 @@ export default function ContactsListClient({ contacts }: { contacts: Contact[] }
                 </div>
                 <div className="flex items-center gap-3 text-xs text-neutral-500 shrink-0">
                   <span className="hidden sm:inline">Added {formatDate(c.createdAt)}</span>
-                  <span className={`px-2 py-0.5 rounded-full ${STATUS[c.status].cls}`}>{STATUS[c.status].label}</span>
+                  <span className={`px-2 py-0.5 rounded ${STATUS[c.status].cls}`}>{STATUS[c.status].label}</span>
                 </div>
               </>
             );

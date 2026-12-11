@@ -229,7 +229,7 @@ export default function SheetEditor({ sheet }: { sheet: Sheet }) {
               onChange={(e) => setSheetName(e.target.value)}
               onBlur={saveName}
             />
-            <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-full border border-neutral-200 text-neutral-500">
+            <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded border border-neutral-200 text-neutral-500">
               {isLab ? `Automatic · ${sheet.lab}` : "Self Fulfillment"}
             </span>
           </div>

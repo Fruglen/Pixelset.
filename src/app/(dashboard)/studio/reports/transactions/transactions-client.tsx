@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { fmtCurrency } from "@/lib/invoice-math";
 import { useRouter } from "next/navigation";
 
 interface Row {
@@ -17,6 +18,7 @@ interface Row {
   refundedCents?: number;
   status?: string;
   processor?: string;
+  currency?: string;
 }
 interface Dispute {
   id: string;
@@ -29,9 +31,8 @@ interface Dispute {
 }
 const DISPUTE_WORDS: Record<string, string> = { OPEN: "Needs your reply", EVIDENCE_SENT: "Evidence sent", WON: "Won", LOST: "Lost", ACCEPTED: "Accepted" };
 
-function money(cents: number) {
-  const sign = cents < 0 ? "-" : "";
-  return `${sign}$${(Math.abs(cents) / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+function money(cents: number, currency = "USD") {
+  return fmtCurrency(cents, currency);
 }
 
 const RANGES = [
@@ -101,18 +102,28 @@ export function TransactionsClient({ rows }: { rows: Row[] }) {
     return rows.filter((r) => new Date(r.date).getTime() >= cutoff);
   }, [rows, range]);
 
+  // Money in different currencies is never added together. The totals count
+  // the currency most of the payments are in, and say so when there are others.
+  const { mainCurrency, otherCurrencies } = useMemo(() => {
+    const count = new Map<string, number>();
+    for (const r of inRange) count.set(r.currency || "USD", (count.get(r.currency || "USD") ?? 0) + 1);
+    const sorted = Array.from(count.entries()).sort((a, b) => b[1] - a[1]);
+    return { mainCurrency: sorted[0]?.[0] ?? "USD", otherCurrencies: sorted.slice(1).map((x) => x[0]) };
+  }, [inRange]);
+
   const totals = useMemo(() => {
     let volume = 0;
     let refunds = 0;
     let fees = 0;
     for (const r of inRange) {
+      if ((r.currency || "USD") !== mainCurrency) continue;
       const v = r.amountCents + r.tipCents;
       if (v > 0) volume += v;
       else refunds += -v;
       fees += r.feeCents;
     }
     return { volume, fees, net: volume - refunds - fees };
-  }, [inRange]);
+  }, [inRange, mainCurrency]);
 
   const visible = inRange.filter((r) => {
     const v = r.amountCents + r.tipCents;
@@ -167,17 +178,22 @@ export function TransactionsClient({ rows }: { rows: Row[] }) {
       <div className="grid sm:grid-cols-3 gap-3">
         <div className="card p-4">
           <p className="text-xs text-neutral-500">Total Volume</p>
-          <p className="text-2xl font-display mt-1">{money(totals.volume)}</p>
+          <p className="text-2xl font-display mt-1">{money(totals.volume, mainCurrency)}</p>
         </div>
         <div className="card p-4">
           <p className="text-xs text-neutral-500">Net Volume</p>
-          <p className="text-2xl font-display mt-1">{money(totals.net)}</p>
+          <p className="text-2xl font-display mt-1">{money(totals.net, mainCurrency)}</p>
         </div>
         <div className="card p-4">
           <p className="text-xs text-neutral-500">Fees</p>
-          <p className="text-2xl font-display mt-1">{money(totals.fees)}</p>
+          <p className="text-2xl font-display mt-1">{money(totals.fees, mainCurrency)}</p>
         </div>
       </div>
+      {otherCurrencies.length > 0 ? (
+        <p className="text-xs text-neutral-500" data-mixed-currency="1">
+          These totals count your {mainCurrency} payments. Payments in {otherCurrencies.join(", ")} are in the list below with their own amounts and are not added in.
+        </p>
+      ) : null}
 
       <div className="border-b border-neutral-200 flex gap-5">
         {TABS.map((t) => (
@@ -187,13 +203,13 @@ export function TransactionsClient({ rows }: { rows: Row[] }) {
         ))}
       </div>
 
-      {note ? <p className={`text-sm ${note.ok ? "text-emerald-600" : "text-red-600"}`} role="status">{note.text}</p> : null}
+      {note ? <p className={`text-sm ${note.ok ? "text-ok-600" : "text-red-600"}`} role="status">{note.text}</p> : null}
 
       {refunding ? (
         <div className="card p-4 space-y-3" role="dialog" aria-label="Refund a payment">
           <p className="text-sm font-medium">Refund: {refunding.label}</p>
           <p className="text-sm text-neutral-600">
-            Up to {money(refundable(refunding))} can be refunded.{" "}
+            Up to {money(refundable(refunding), refunding.currency)} can be refunded.{" "}
             {refunding.processor === "Stripe" ? "It goes back to the card the client paid with." : "This payment was not taken by card here, so return the money yourself. This records it in your books."}
           </p>
           <div className="grid sm:grid-cols-2 gap-3">
@@ -208,7 +224,7 @@ export function TransactionsClient({ rows }: { rows: Row[] }) {
           </div>
           <div className="flex flex-wrap gap-2">
             <button className="btn-primary min-h-[44px]" disabled={busy} onClick={() => refund(false)}>{busy ? "Working..." : "Refund this amount"}</button>
-            <button className="btn-secondary min-h-[44px]" disabled={busy} onClick={() => refund(true)}>Refund everything ({money(refundable(refunding))})</button>
+            <button className="btn-secondary min-h-[44px]" disabled={busy} onClick={() => refund(true)}>Refund everything ({money(refundable(refunding), refunding.currency)})</button>
             <button className="btn-secondary min-h-[44px]" disabled={busy} onClick={() => setRefunding(null)}>Close</button>
           </div>
         </div>
@@ -267,7 +283,7 @@ export function TransactionsClient({ rows }: { rows: Row[] }) {
                       {new Date(r.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                     </td>
                     <td className="px-4 py-2">
-                      <span className={`text-[11px] uppercase tracking-wide rounded px-1.5 py-0.5 ${v < 0 ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>
+                      <span className={`text-[11px] uppercase tracking-wide rounded px-1.5 py-0.5 ${v < 0 ? "bg-red-50 text-red-700" : "bg-ok-50 text-ok-700"}`}>
                         {v < 0 ? "Refund" : "Payment"}
                       </span>
                       {r.status === "REFUNDED" ? <span className="ml-1 text-[11px] uppercase tracking-wide rounded px-1.5 py-0.5 bg-neutral-100 text-neutral-600">Refunded</span> : null}
@@ -283,7 +299,7 @@ export function TransactionsClient({ rows }: { rows: Row[] }) {
                       {r.method}
                       {r.processor ? <span className="text-xs text-neutral-400 normal-case"> · {r.processor}</span> : null}
                     </td>
-                    <td className="px-4 py-2 text-right whitespace-nowrap">{money(v)}</td>
+                    <td className="px-4 py-2 text-right whitespace-nowrap">{money(v, r.currency)}</td>
                     <td className="px-4 py-2 text-right">
                       {v > 0 && refundable(r) > 0 ? (
                         <button className="text-xs underline min-h-[44px]" onClick={() => { setRefunding(r); setNote(null); window.scrollTo({ top: 0, behavior: "smooth" }); }}>

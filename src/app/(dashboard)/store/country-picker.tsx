@@ -20,11 +20,11 @@ export function CountryPicker({ value, onChange, allLabel = "Everywhere" }: { va
   return (
     <div className="space-y-2" data-testid="country-picker">
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={`min-h-[44px] px-3 rounded-full border text-sm ${value.length === 0 ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300"}`} onClick={() => onChange([])}>
+        <button type="button" className={`min-h-[44px] px-3 rounded border text-sm ${value.length === 0 ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300"}`} onClick={() => onChange([])}>
           {allLabel}
         </button>
         {SETS.map((s) => (
-          <button key={s.label} type="button" className="min-h-[44px] px-3 rounded-full border border-neutral-300 text-sm hover:border-neutral-500" onClick={() => onChange(s.codes)}>
+          <button key={s.label} type="button" className="min-h-[44px] px-3 rounded border border-neutral-300 text-sm hover:border-neutral-500" onClick={() => onChange(s.codes)}>
             {s.label}
           </button>
         ))}

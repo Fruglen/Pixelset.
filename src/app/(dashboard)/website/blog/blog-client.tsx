@@ -67,7 +67,7 @@ export function BlogListClient({ posts, siteSlug }: { posts: PostRow[]; siteSlug
                   </Link>
                   <span
                     className={`text-[10px] uppercase tracking-wider rounded px-1.5 py-0.5 ${
-                      post.status === "PUBLISHED" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
+                      post.status === "PUBLISHED" ? "bg-ok-50 text-ok-700" : "bg-amber-50 text-amber-700"
                     }`}
                   >
                     {post.status === "PUBLISHED" ? "Published" : "Draft"}

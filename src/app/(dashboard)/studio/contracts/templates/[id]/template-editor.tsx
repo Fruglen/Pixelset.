@@ -85,7 +85,7 @@ export function TemplateEditor({
           ← Contracts
         </Link>
         <div className="flex items-center gap-2">
-          {msg ? <span className="text-sm text-emerald-600">{msg}</span> : null}
+          {msg ? <span className="text-sm text-ok-600">{msg}</span> : null}
           <button className="btn-primary min-h-[44px]" disabled={busy} onClick={save}>
             {busy ? "Saving…" : "Save template"}
           </button>
@@ -127,7 +127,7 @@ export function TemplateEditor({
       <div className="card p-5">
         <ContractFieldsEditor fields={fields} onChange={setFields} onInsert={insertToken} placedIds={placedIds} />
         <div className="flex justify-end items-center gap-2 mt-4">
-          {msg ? <span className="text-sm text-emerald-600">{msg}</span> : null}
+          {msg ? <span className="text-sm text-ok-600">{msg}</span> : null}
           <button className="btn-primary min-h-[44px]" disabled={busy} onClick={save}>
             {busy ? "Saving…" : "Save template"}
           </button>

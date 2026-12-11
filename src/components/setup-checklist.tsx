@@ -43,7 +43,7 @@ export function SetupChecklistCard({ list }: { list: SetupChecklist }) {
           const isNext = list.next?.key === s.key;
           return (
             <li key={s.key} className={`flex items-start gap-3 text-sm ${isNext ? "bg-neutral-50 -mx-2 px-2 py-2 rounded" : ""}`}>
-              <span className={`mt-0.5 w-5 h-5 shrink-0 rounded-full grid place-items-center text-[11px] ${s.done ? "bg-emerald-600 text-white" : "border border-neutral-300 text-neutral-500"}`}>
+              <span className={`mt-0.5 w-5 h-5 shrink-0 rounded-full grid place-items-center text-[11px] ${s.done ? "bg-ok-600 text-white" : "border border-neutral-300 text-neutral-500"}`}>
                 {s.done ? "✓" : i + 1}
               </span>
               <div className="flex-1 min-w-0">

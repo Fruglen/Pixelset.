@@ -122,7 +122,7 @@ export function ProjectControls({
         <textarea id="pc-notes" className="input min-h-[100px]" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
       </div>
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-emerald-600" role="status">
+        <span className="text-xs text-ok-600" role="status">
           {msg}
         </span>
         <button className="btn-primary min-h-[44px]" disabled={busy} onClick={() => save({ name: form.name, notes: form.notes, contactId: form.contactId || null })}>

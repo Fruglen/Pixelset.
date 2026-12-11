@@ -18,7 +18,7 @@ export default async function PublicQuestionnairePage({ params }: { params: { to
   const fields = parseQuestionFields(q.fields);
   const brand = await brandFor(user.id);
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-ink py-12 px-4 branded" style={brandVars(brand)}>
+    <div className="min-h-screen bg-neutral-50 text-ink py-12 px-4 branded" style={brandVars(brand)}>
       <div className="max-w-xl mx-auto">
         <div className="mb-3"><BrandMark brand={brand} /></div>
         <h1 className="font-display text-2xl text-center mb-8">{q.name}</h1>
