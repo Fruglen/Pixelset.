@@ -143,15 +143,20 @@ export function PaymentsClient({
                 </p>
               </div>
               <div className="flex items-center gap-3 text-xs">
-                <button className="underline" onClick={() => setQrLink({ token: l.token, title: l.title })}>
-                  Show QR code
-                </button>
-                <button className="underline" onClick={() => navigator.clipboard.writeText(`${window.location.origin}/pay/link/${l.token}`)}>
-                  Copy link
-                </button>
-                <a className="underline" href={`/pay/link/${l.token}`} target="_blank" rel="noreferrer">
-                  Open ↗
-                </a>
+                {/* A switched-off link answers 404, so only live links offer QR, copy and open. */}
+                {l.active ? (
+                  <>
+                    <button className="underline" onClick={() => setQrLink({ token: l.token, title: l.title })}>
+                      Show QR code
+                    </button>
+                    <button className="underline" onClick={() => navigator.clipboard.writeText(`${window.location.origin}/pay/link/${l.token}`)}>
+                      Copy link
+                    </button>
+                    <a className="underline" href={`/pay/link/${l.token}`} target="_blank" rel="noreferrer">
+                      Open ↗
+                    </a>
+                  </>
+                ) : null}
                 <button className="underline" onClick={() => patchLink(l.id, { active: !l.active })}>
                   {l.active ? "Deactivate" : "Activate"}
                 </button>
