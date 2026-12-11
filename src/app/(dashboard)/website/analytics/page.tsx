@@ -32,7 +32,7 @@ export default async function WebsiteAnalyticsPage({ searchParams }: { searchPar
             <Link
               key={d}
               href={`/website/analytics?days=${d}`}
-              className={`min-h-[44px] px-4 inline-flex items-center rounded-full text-sm border ${r.days === d ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}
+              className={`min-h-[44px] px-4 inline-flex items-center rounded text-sm border ${r.days === d ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}
             >
               {d} days
             </Link>

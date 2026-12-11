@@ -13,10 +13,10 @@ function fmtDate(iso: string) {
 }
 
 const STATUS_BADGE: Record<string, string> = {
-  PAID: "bg-emerald-100 text-emerald-700",
-  SIGNED: "bg-emerald-100 text-emerald-700",
-  CONFIRMED: "bg-emerald-100 text-emerald-700",
-  ACCEPTED: "bg-emerald-100 text-emerald-700",
+  PAID: "bg-ok-100 text-ok-700",
+  SIGNED: "bg-ok-100 text-ok-700",
+  CONFIRMED: "bg-ok-100 text-ok-700",
+  ACCEPTED: "bg-ok-100 text-ok-700",
   OVERDUE: "bg-red-100 text-red-700",
   DECLINED: "bg-red-100 text-red-700",
   CANCELLED: "bg-neutral-100 text-neutral-400",
@@ -111,7 +111,7 @@ export function ContactDetail({
           ← Contacts
         </Link>
         <div className="flex items-center gap-2">
-          {msg ? <span className="text-sm text-emerald-600">{msg}</span> : null}
+          {msg ? <span className="text-sm text-ok-600">{msg}</span> : null}
           {error ? <span className="text-sm text-red-600">{error}</span> : null}
           {contact.email ? (
             <Link

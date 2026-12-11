@@ -53,7 +53,7 @@ export default function LabSettings({
     <div className="card p-5 space-y-4" data-testid="lab-settings">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Print lab</h2>
-        <span className={`text-xs px-2 py-1 rounded-full ${connected ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-800"}`} data-testid="lab-settings-status">
+        <span className={`text-xs px-2 py-1 rounded ${connected ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-800"}`} data-testid="lab-settings-status">
           {!s.labEnabled ? "Lab printing is off" : connected ? (lab?.mode === "test" || (choice === "auto" && labs.some((l) => l.ready && l.mode === "test")) ? "Connected (test mode)" : "Connected") : "Lab not connected yet"}
         </span>
       </div>

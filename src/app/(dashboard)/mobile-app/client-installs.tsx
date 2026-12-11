@@ -131,7 +131,7 @@ export function ClientInstalls({
               <span className="flex-1" />
               <button className="btn-secondary !py-1 text-xs">Add client</button>
             </div>
-            {msg && <p className="text-xs text-emerald-600">{msg}</p>}
+            {msg && <p className="text-xs text-ok-600">{msg}</p>}
             {error && <p className="text-xs text-red-600">{error}</p>}
           </form>
         </div>

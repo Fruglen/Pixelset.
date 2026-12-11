@@ -150,7 +150,7 @@ export default function LabPanel({
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="label !mb-0">Lab printing{fulfillment === "MIXED" ? " (part of this order)" : ""}</p>
-            <span className={`text-xs px-2 py-1 rounded-full ${connected ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-800"}`} data-testid="lab-connection">
+            <span className={`text-xs px-2 py-1 rounded ${connected ? "bg-green-50 text-green-700" : "bg-amber-50 text-amber-800"}`} data-testid="lab-connection">
               {connectionLabel}
             </span>
           </div>
@@ -267,8 +267,8 @@ export default function LabPanel({
             <div key={lo.id} className="border border-neutral-100 rounded-lg p-3 space-y-2" data-testid="lab-order">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-medium">{lo.lab}</span>
-                {lo.isReprint && <span className="text-xs px-2 py-0.5 rounded-full bg-violet-50 text-violet-700">Reprint</span>}
-                <span className={`text-xs px-2 py-0.5 rounded-full ${TONE[lo.status] ?? "bg-neutral-100 text-neutral-600"}`} data-testid="lab-status">
+                {lo.isReprint && <span className="text-xs px-2 py-0.5 rounded bg-violet-50 text-violet-700">Reprint</span>}
+                <span className={`text-xs px-2 py-0.5 rounded ${TONE[lo.status] ?? "bg-neutral-100 text-neutral-600"}`} data-testid="lab-status">
                   {LABELS[lo.status] ?? lo.status}
                 </span>
                 {lo.sentAt && <span className="text-xs text-neutral-400">sent {lo.sentAt}</span>}

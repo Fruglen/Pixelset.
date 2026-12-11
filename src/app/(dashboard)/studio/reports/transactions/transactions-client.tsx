@@ -187,7 +187,7 @@ export function TransactionsClient({ rows }: { rows: Row[] }) {
         ))}
       </div>
 
-      {note ? <p className={`text-sm ${note.ok ? "text-emerald-600" : "text-red-600"}`} role="status">{note.text}</p> : null}
+      {note ? <p className={`text-sm ${note.ok ? "text-ok-600" : "text-red-600"}`} role="status">{note.text}</p> : null}
 
       {refunding ? (
         <div className="card p-4 space-y-3" role="dialog" aria-label="Refund a payment">
@@ -267,7 +267,7 @@ export function TransactionsClient({ rows }: { rows: Row[] }) {
                       {new Date(r.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                     </td>
                     <td className="px-4 py-2">
-                      <span className={`text-[11px] uppercase tracking-wide rounded px-1.5 py-0.5 ${v < 0 ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"}`}>
+                      <span className={`text-[11px] uppercase tracking-wide rounded px-1.5 py-0.5 ${v < 0 ? "bg-red-50 text-red-700" : "bg-ok-50 text-ok-700"}`}>
                         {v < 0 ? "Refund" : "Payment"}
                       </span>
                       {r.status === "REFUNDED" ? <span className="ml-1 text-[11px] uppercase tracking-wide rounded px-1.5 py-0.5 bg-neutral-100 text-neutral-600">Refunded</span> : null}

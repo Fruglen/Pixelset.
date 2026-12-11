@@ -69,7 +69,7 @@ export function PublicLinkCard({
           onClick={() => update({ active: !on })}
           className="shrink-0 min-h-[44px] min-w-[64px] flex items-center justify-center"
         >
-          <span className={`relative inline-block h-7 w-12 rounded-full transition-colors ${on ? "bg-emerald-500" : "bg-neutral-300"}`}>
+          <span className={`relative inline-block h-7 w-12 rounded-full transition-colors ${on ? "bg-ok-500" : "bg-neutral-300"}`}>
             <span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? "left-[22px]" : "left-0.5"}`} />
           </span>
         </button>
@@ -77,7 +77,7 @@ export function PublicLinkCard({
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
       {link ? (
         <>
-          <p className={`text-xs font-medium ${on ? "text-emerald-700" : "text-neutral-500"}`}>
+          <p className={`text-xs font-medium ${on ? "text-ok-700" : "text-neutral-500"}`}>
             {on ? "On, accepting answers" : "Off, the link shows a closed message"} · {link.submissions} {link.submissions === 1 ? "submission" : "submissions"}
           </p>
           <div className="flex flex-col sm:flex-row gap-2">

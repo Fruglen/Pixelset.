@@ -78,7 +78,7 @@ export default function ExportIntegrations({ status }: { status: { quickbooks: P
             <div key={p.id} className="border border-neutral-200 rounded-md p-3 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium">{p.name}</span>
-                <span className={`text-xs ${p.s.connected ? "text-emerald-600" : "text-neutral-400"}`}>
+                <span className={`text-xs ${p.s.connected ? "text-ok-600" : "text-neutral-400"}`}>
                   {p.s.connected ? "Connected" : "Not connected"}
                 </span>
               </div>
@@ -93,7 +93,7 @@ export default function ExportIntegrations({ status }: { status: { quickbooks: P
                   {busy === p.id ? "Syncing…" : "Sync now"}
                 </button>
               )}
-              {msg[p.id] && <p className={`text-xs mt-1 ${msg[p.id].ok ? "text-emerald-600" : "text-red-600"}`}>{msg[p.id].text}</p>}
+              {msg[p.id] && <p className={`text-xs mt-1 ${msg[p.id].ok ? "text-ok-600" : "text-red-600"}`}>{msg[p.id].text}</p>}
             </div>
           ))}
         </div>

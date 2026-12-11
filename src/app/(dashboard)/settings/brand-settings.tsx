@@ -79,14 +79,14 @@ export function BrandSettings({
         <div>
           <label className="label">Brand colour</label>
           <div className="flex gap-2">
-            <input type="color" value={v.color || "#1c1c1c"} onChange={(e) => setV({ ...v, color: e.target.value })} className="h-9 w-12 border border-neutral-200 rounded" />
-            <input className="input" placeholder="#1c1c1c" value={v.color} onChange={(e) => setV({ ...v, color: e.target.value })} />
+            <input type="color" value={v.color || "#111111"} onChange={(e) => setV({ ...v, color: e.target.value })} className="h-9 w-12 border border-neutral-200 rounded" />
+            <input className="input" placeholder="#111111" value={v.color} onChange={(e) => setV({ ...v, color: e.target.value })} />
           </div>
         </div>
         <div>
           <label className="label">Accent colour</label>
           <div className="flex gap-2">
-            <input type="color" value={v.accent || v.color || "#1c1c1c"} onChange={(e) => setV({ ...v, accent: e.target.value })} className="h-9 w-12 border border-neutral-200 rounded" />
+            <input type="color" value={v.accent || v.color || "#111111"} onChange={(e) => setV({ ...v, accent: e.target.value })} className="h-9 w-12 border border-neutral-200 rounded" />
             <input className="input" placeholder="same as brand" value={v.accent} onChange={(e) => setV({ ...v, accent: e.target.value })} />
           </div>
         </div>
@@ -101,7 +101,7 @@ export function BrandSettings({
           ))}
         </select>
       </div>
-      <div className="rounded border border-neutral-200 p-4 text-center" style={{ borderTop: `4px solid ${v.color || "#1c1c1c"}` }}>
+      <div className="rounded border border-neutral-200 p-4 text-center" style={{ borderTop: `4px solid ${v.color || "#111111"}` }}>
         <p className="text-xs text-neutral-400 mb-1">Preview</p>
         {v.logoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -111,7 +111,7 @@ export function BrandSettings({
             {v.businessName || "Your Studio"}
           </p>
         )}
-        <span className="inline-block mt-2 text-xs text-white px-3 py-1 rounded" style={{ background: v.accent || v.color || "#1c1c1c" }}>
+        <span className="inline-block mt-2 text-xs text-white px-3 py-1 rounded" style={{ background: v.accent || v.color || "#111111" }}>
           Pay invoice
         </span>
       </div>
@@ -119,7 +119,7 @@ export function BrandSettings({
         <button className="btn-primary" onClick={save}>
           Save Brand
         </button>
-        {msg && <span className={`text-sm ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</span>}
+        {msg && <span className={`text-sm ${msg.ok ? "text-ok-600" : "text-red-600"}`}>{msg.text}</span>}
       </div>
     </section>
   );

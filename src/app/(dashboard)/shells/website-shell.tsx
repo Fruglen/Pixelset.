@@ -229,7 +229,7 @@ export function WebsiteShell({
                 key={item.href}
                 href={item.href}
                 className={`flex items-center gap-3 px-4 py-2.5 text-sm transition-colors ${
-                  isActive ? "bg-neutral-100 text-neutral-900 font-medium" : "text-neutral-600 hover:bg-neutral-50"
+                  isActive ? "nav-active" : "text-neutral-600 hover:bg-neutral-50"
                 }`}
               >
                 <Icon className={`h-5 w-5 ${isActive ? "text-neutral-700" : "text-neutral-400"}`} />
@@ -249,7 +249,7 @@ export function WebsiteShell({
                 key={item.href}
                 href={item.href}
                 className={`flex items-center gap-3 px-4 py-2.5 text-sm transition-colors ${
-                  isActive ? "bg-neutral-100 text-neutral-900 font-medium" : "text-neutral-600 hover:bg-neutral-50"
+                  isActive ? "nav-active" : "text-neutral-600 hover:bg-neutral-50"
                 }`}
               >
                 <L>{item.label}</L>
@@ -278,7 +278,7 @@ export function WebsiteShell({
         {/* Top bar with Publish button */}
         <header className="h-14 border-b border-neutral-200 bg-white flex items-center px-4 md:px-6 gap-3 md:gap-4 sticky top-14 md:top-0 z-20">
           <div className="flex-1">
-            <span className={`text-sm ${published ? "text-emerald-600" : "text-amber-600"}`}>
+            <span className={`text-sm ${published ? "text-ok-600" : "text-amber-600"}`}>
               {published ? "Published" : "Offline"}
             </span>
             {hasChanges && (

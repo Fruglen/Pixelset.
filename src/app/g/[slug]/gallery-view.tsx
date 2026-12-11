@@ -1135,6 +1135,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                   photo={p}
                   data={data}
                   favorited={favoritedIds.has(p.id)}
+                  frame={photos.findIndex((x) => x.id === p.id) + 1}
                   onOpen={() => setLightboxIdx(photos.findIndex((x) => x.id === p.id))}
                   onFavorite={() => toggleFavorite(p.id)}
                   onDownload={() => setDownload({ photoId: p.id, all: false })}
@@ -1155,6 +1156,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                 photo={p}
                 data={data}
                 favorited={favoritedIds.has(p.id)}
+                frame={i + 1}
                 onOpen={() => setLightboxIdx(i)}
                 onFavorite={() => toggleFavorite(p.id)}
                 onDownload={() => setDownload({ photoId: p.id, all: false })}
@@ -1255,7 +1257,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                 >
                   Download original
                 </a>
-                {ownerMsg && <span className="text-emerald-600">{ownerMsg}</span>}
+                {ownerMsg && <span className="text-ok-600">{ownerMsg}</span>}
               </div>
             )}
             <span className="flex-1" />
@@ -1594,7 +1596,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
           <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-neutral-900 py-1.5 pl-4 pr-1.5 text-sm text-white shadow-lg">
             <span className="truncate max-w-[55vw]">{favToast.text}</span>
             <button
-              className="min-h-[36px] rounded-full bg-white px-3 text-xs font-medium text-neutral-900"
+              className="min-h-[36px] rounded bg-white px-3 text-xs font-medium text-neutral-900"
               onClick={() => {
                 setFavToast(null);
                 setShowFavorites(true);
@@ -2079,7 +2081,7 @@ function ChapterNav({
             key={c.id}
             type="button"
             onClick={() => onSeek(c.startSeconds)}
-            className={`shrink-0 text-[11px] px-2 py-1 rounded-full border transition-colors ${
+            className={`shrink-0 text-[11px] px-2 py-1 rounded border transition-colors ${
               active?.id === c.id
                 ? "bg-neutral-900 text-white border-neutral-900"
                 : "text-neutral-600 border-neutral-300 hover:bg-neutral-100"
@@ -2277,6 +2279,7 @@ function GridItem({
   photo,
   data,
   favorited,
+  frame,
   onOpen,
   onFavorite,
   onDownload,
@@ -2286,6 +2289,8 @@ function GridItem({
   downloaded = false,
   noDownload = false,
 }: {
+  /** Contact sheet frame number: the photo's place in the gallery, from 1. */
+  frame?: number;
   downloaded?: boolean;
   noDownload?: boolean;
   photo: GalleryPhoto;
@@ -2311,10 +2316,11 @@ function GridItem({
   const src1024 = displaySrc(photo, 1024);
   const hasSrcSet = !!src640 && src640 !== src1024;
   return (
+    // Contact sheet: every frame carries its number underneath in mono; a
+    // favorite gets the red pencil ring and a red number with a heart.
+    <div className={`break-inside-avoid ${spacing === "large" ? "mb-6" : "mb-2"}`} data-frame={frame}>
     <div
-      className={`relative group cursor-pointer overflow-hidden break-inside-avoid ${
-        spacing === "large" ? "mb-6" : "mb-1"
-      }`}
+      className={`relative group cursor-pointer overflow-hidden ${favorited ? "pick-ring-inset" : ""}`}
       onClick={onOpen}
     >
       {photo.mediaType === "EMBED" ? (
@@ -2466,8 +2472,8 @@ function GridItem({
         )}
       </div>
       {favorited && (
-        <span className="absolute top-2 right-2 text-white drop-shadow">
-          <HeartIcon className="h-4 w-4 fill-current" />
+        <span className="absolute top-2 right-2 frame-tag is-picked !p-1" data-testid="pick-mark">
+          <HeartIcon className="h-3.5 w-3.5 fill-current" />
         </span>
       )}
       {(downloaded || photo.hidden) && (
@@ -2480,6 +2486,13 @@ function GridItem({
           {photo.hidden && <span className="rounded bg-black/65 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-white">Hidden from guests</span>}
         </span>
       )}
+    </div>
+    {frame ? (
+      <p className={`gal-frame-no ${favorited ? "is-picked" : ""}`} aria-hidden="true">
+        {String(frame).padStart(3, "0")}
+        {favorited ? " \u2665" : ""}
+      </p>
+    ) : null}
     </div>
   );
 }
@@ -2579,7 +2592,7 @@ function FavoritesDrawer({
             <button
               key={l.id}
               onClick={() => setActiveListId(l.id)}
-              className={`text-xs px-3 py-1.5 rounded-full border ${
+              className={`text-xs px-3 py-1.5 rounded border ${
                 active?.id === l.id
                   ? "bg-neutral-900 text-white border-neutral-900"
                   : "border-neutral-300 text-neutral-600"
@@ -2591,7 +2604,7 @@ function FavoritesDrawer({
           ))}
           <button
             onClick={() => setCreating((v) => !v)}
-            className="text-xs px-3 py-1.5 rounded-full border border-dashed border-neutral-400 text-neutral-500"
+            className="text-xs px-3 py-1.5 rounded border border-dashed border-neutral-400 text-neutral-500"
           >
             {t("newList")}
           </button>
@@ -2720,7 +2733,7 @@ function FavoritesDrawer({
               </div>
             )}
             {active.submittedAt ? (
-              <p className="text-xs bg-emerald-50 text-emerald-700 rounded p-2 mb-3">
+              <p className="text-xs bg-ok-50 text-ok-700 rounded p-2 mb-3">
                 {t("sentOn", { brand, date: new Date(active.submittedAt).toLocaleDateString(galleryDateLocale(lang), { month: "long", day: "numeric" }) })}
               </p>
             ) : active.favorites.length > 0 ? (

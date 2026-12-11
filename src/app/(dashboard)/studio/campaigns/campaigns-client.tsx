@@ -30,7 +30,7 @@ const KINDS = [
 ];
 
 const STATUS_STYLE: Record<string, string> = {
-  DELIVERED: "bg-emerald-50 text-emerald-700",
+  DELIVERED: "bg-ok-50 text-ok-700",
   LOGGED: "bg-amber-50 text-amber-700",
   FAILED: "bg-red-50 text-red-700",
 };
@@ -233,7 +233,7 @@ export default function CampaignsClient({
         </button>
       </div>
 
-      {msg ? <p className="text-sm text-emerald-700">{msg}</p> : null}
+      {msg ? <p className="text-sm text-ok-700">{msg}</p> : null}
       {err && !editing ? <p className="text-sm text-red-600">{err}</p> : null}
 
       {editing ? (
@@ -405,7 +405,7 @@ export default function CampaignsClient({
                       {c.status === "SCHEDULED" && c.scheduledFor ? ` · scheduled for ${new Date(c.scheduledFor).toLocaleString()}` : ""}
                     </p>
                   </div>
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${c.status === "SENT" ? "bg-brand-50 text-brand-800" : "bg-neutral-100 text-neutral-600"}`}>
+                  <span className={`text-xs px-2 py-0.5 rounded ${c.status === "SENT" ? "bg-brand-50 text-brand-800" : "bg-neutral-100 text-neutral-600"}`}>
                     {c.status === "SENT" ? "Sent" : c.status === "SCHEDULED" ? "Scheduled" : "Draft"}
                   </span>
                   {c.status === "SENT" ? (
@@ -452,7 +452,7 @@ export default function CampaignsClient({
                         <tr key={s.id} className="border-t border-neutral-100">
                           <td className="py-1.5 pr-3">{s.email}</td>
                           <td className="py-1.5 pr-3">
-                            <span className={`text-xs px-2 py-0.5 rounded-full ${s.unsubscribedAt ? "bg-neutral-200 text-neutral-700" : s.openedAt ? "bg-sky-50 text-sky-700" : STATUS_STYLE[s.status] ?? ""}`}>{s.unsubscribedAt ? "Unsubscribed" : s.openedAt ? "Opened" : s.status === "LOGGED" ? "Logged only" : s.status === "DELIVERED" ? "Sent" : "Rejected"}</span>
+                            <span className={`text-xs px-2 py-0.5 rounded ${s.unsubscribedAt ? "bg-neutral-200 text-neutral-700" : s.openedAt ? "bg-sky-50 text-sky-700" : STATUS_STYLE[s.status] ?? ""}`}>{s.unsubscribedAt ? "Unsubscribed" : s.openedAt ? "Opened" : s.status === "LOGGED" ? "Logged only" : s.status === "DELIVERED" ? "Sent" : "Rejected"}</span>
                           </td>
                           <td className="py-1.5 text-xs text-neutral-500">{s.detail}</td>
                         </tr>

@@ -115,7 +115,7 @@ export function PlayerControls({
           type="button"
           onClick={() => pick(s)}
           aria-pressed={speed === s}
-          className={`min-h-[36px] min-w-[44px] rounded-full border px-2 ${speed === s ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 hover:bg-neutral-100"}`}
+          className={`min-h-[36px] min-w-[44px] rounded border px-2 ${speed === s ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 hover:bg-neutral-100"}`}
         >
           {s}×
         </button>
@@ -124,7 +124,7 @@ export function PlayerControls({
         <select
           value={quality}
           onChange={(e) => chooseQuality(e.target.value)}
-          className="min-h-[36px] rounded-full border border-neutral-300 bg-transparent px-2"
+          className="min-h-[36px] rounded border border-neutral-300 bg-transparent px-2"
           aria-label="Quality"
           data-testid="film-quality"
         >
@@ -135,11 +135,11 @@ export function PlayerControls({
           ))}
         </select>
       )}
-      <button type="button" onClick={fullscreen} className="min-h-[36px] min-w-[44px] rounded-full border border-neutral-300 px-3 hover:bg-neutral-100" title="Full screen" data-testid="film-fullscreen">
+      <button type="button" onClick={fullscreen} className="min-h-[36px] min-w-[44px] rounded border border-neutral-300 px-3 hover:bg-neutral-100" title="Full screen" data-testid="film-fullscreen">
         ⛶
       </button>
       {castKind && (
-        <button type="button" onClick={cast} className="min-h-[36px] rounded-full border border-neutral-300 px-3 hover:bg-neutral-100 inline-flex items-center gap-1.5" title="Play on a TV">
+        <button type="button" onClick={cast} className="min-h-[36px] rounded border border-neutral-300 px-3 hover:bg-neutral-100 inline-flex items-center gap-1.5" title="Play on a TV">
           <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6" />
             <path d="M2 12a8 8 0 0 1 8 8M2 16a4 4 0 0 1 4 4M2 20h.01" />

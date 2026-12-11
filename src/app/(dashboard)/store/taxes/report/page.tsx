@@ -46,7 +46,7 @@ export default async function TaxReportPage({ searchParams }: { searchParams: { 
 
       <div className="flex gap-2 overflow-x-auto pb-1">
         {PERIODS.map(([id, label]) => (
-          <Link key={id} href={`/store/taxes/report?period=${id}`} className={`min-h-[44px] inline-flex items-center px-3 rounded-full border text-sm whitespace-nowrap ${!custom && period === id ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300"}`}>
+          <Link key={id} href={`/store/taxes/report?period=${id}`} className={`min-h-[44px] inline-flex items-center px-3 rounded border text-sm whitespace-nowrap ${!custom && period === id ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300"}`}>
             {label}
           </Link>
         ))}

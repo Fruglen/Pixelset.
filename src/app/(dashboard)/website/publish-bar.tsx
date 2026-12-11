@@ -30,7 +30,7 @@ export function PublishBar({ changes, publishedAt, slug }: { changes: string[]; 
   const dirty = changes.length > 0;
   return (
     <div className={`card px-4 py-3 mb-5 flex items-center gap-3 flex-wrap ${dirty ? "border-amber-300 bg-amber-50/60" : ""}`}>
-      <span className={`w-2 h-2 rounded-full ${dirty ? "bg-amber-500" : "bg-emerald-500"}`} />
+      <span className={`w-2 h-2 rounded-full ${dirty ? "bg-amber-500" : "bg-ok-500"}`} />
       <div className="flex-1 min-w-0 text-sm">
         {dirty ? (
           <>

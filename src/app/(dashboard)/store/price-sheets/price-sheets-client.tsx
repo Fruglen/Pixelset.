@@ -51,7 +51,7 @@ export default function PriceSheetsClient({ sheets, collections }: { sheets: She
               <Link key={s.id} href={`/store/price-sheets/${s.id}`} className="card p-4 hover:border-neutral-400 transition-colors block">
                 <div className="flex items-center justify-between">
                   <p className="font-medium">{s.name}</p>
-                  <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-full border border-neutral-200 text-neutral-500">
+                  <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded border border-neutral-200 text-neutral-500">
                     {s.fulfillment === "LAB" ? `Lab · ${s.lab}` : "Self-fulfilled"}
                   </span>
                 </div>

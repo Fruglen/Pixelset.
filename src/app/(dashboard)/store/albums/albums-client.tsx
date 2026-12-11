@@ -17,7 +17,7 @@ type Design = {
 const STATUS_STYLE: Record<string, string> = {
   DRAFT: "bg-neutral-100 text-neutral-600",
   SUBMITTED: "bg-amber-50 text-amber-700",
-  APPROVED: "bg-emerald-50 text-emerald-700",
+  APPROVED: "bg-ok-50 text-ok-700",
   CHANGES_REQUESTED: "bg-red-50 text-red-600",
 };
 
@@ -157,7 +157,7 @@ export default function AlbumsClient({
                 </p>
                 {d.spec ? <p className="text-xs text-neutral-600 mt-0.5">{d.spec}</p> : null}
               </div>
-              <span className={`text-xs px-2 py-1 rounded-full ${STATUS_STYLE[d.status] ?? STATUS_STYLE.DRAFT}`}>
+              <span className={`text-xs px-2 py-1 rounded ${STATUS_STYLE[d.status] ?? STATUS_STYLE.DRAFT}`}>
                 {STATUS_LABEL[d.status] ?? d.status}
               </span>
               <button
@@ -174,7 +174,7 @@ export default function AlbumsClient({
               </a>
               {d.status === "SUBMITTED" && (
                 <>
-                  <button className="text-xs underline text-emerald-600" onClick={() => setStatus(d, "APPROVED")}>
+                  <button className="text-xs underline text-ok-600" onClick={() => setStatus(d, "APPROVED")}>
                     Approve
                   </button>
                   <button className="text-xs underline text-amber-600" onClick={() => setStatus(d, "CHANGES_REQUESTED")}>

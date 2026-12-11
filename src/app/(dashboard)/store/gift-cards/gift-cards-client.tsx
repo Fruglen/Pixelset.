@@ -114,7 +114,7 @@ export default function GiftCardsClient({ cards }: { cards: Card[] }) {
               <div className="flex-1 text-sm">
                 <span className="font-medium">${(c.balanceCents / 100).toFixed(2)}</span>
                 <span className="text-neutral-500"> of ${(c.initialCents / 100).toFixed(2)} remaining</span>
-                {c.kind === "PRINT_CREDIT" ? <span className="ml-2 text-xs px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">Print credit</span> : null}
+                {c.kind === "PRINT_CREDIT" ? <span className="ml-2 text-xs px-2 py-0.5 rounded bg-sky-50 text-sky-700">Print credit</span> : null}
                 {c.recipient && <span className="text-neutral-500"> · {c.recipient}</span>}
                 {c.expiresAt ? <span className={c.expired ? "text-red-600" : "text-neutral-500"}> · {c.expired ? "expired" : "expires"} {c.expiresAt}</span> : null}
               </div>

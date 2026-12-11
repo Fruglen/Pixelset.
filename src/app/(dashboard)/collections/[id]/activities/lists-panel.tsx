@@ -136,7 +136,7 @@ export default function ListsPanel({ lists, slug }: { lists: ListRow[]; slug: st
               {l.selectionLimit ? ` of ${l.selectionLimit}` : ""} photos
             </span>
             {l.submittedAt ? (
-              <span className="text-[10px] uppercase tracking-wide bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded">
+              <span className="text-[10px] uppercase tracking-wide bg-ok-50 text-ok-700 px-1.5 py-0.5 rounded">
                 Submitted {new Date(l.submittedAt).toLocaleDateString()}
               </span>
             ) : (
@@ -173,7 +173,7 @@ export default function ListsPanel({ lists, slug }: { lists: ListRow[]; slug: st
               </button>
             )}
           </div>
-          {msg[l.id] && <p className={`text-xs mt-2 break-all ${msg[l.id].ok ? "text-emerald-700" : "text-red-600"}`}>{msg[l.id].text}</p>}
+          {msg[l.id] && <p className={`text-xs mt-2 break-all ${msg[l.id].ok ? "text-ok-700" : "text-red-600"}`}>{msg[l.id].text}</p>}
           {open === l.id && (
             <ul className="mt-2 text-xs text-neutral-600 space-y-0.5">
               {l.favorites.map((f) => (

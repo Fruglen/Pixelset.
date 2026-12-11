@@ -268,7 +268,7 @@ export function SessionEditor({
           ← Sessions
         </Link>
         <div className="flex items-center gap-2">
-          {msg ? <span className="text-sm text-emerald-600">{msg}</span> : null}
+          {msg ? <span className="text-sm text-ok-600">{msg}</span> : null}
           {error ? <span className="text-sm text-red-600">{error}</span> : null}
           <button className="btn-secondary" onClick={duplicate}>
             Duplicate
@@ -281,7 +281,7 @@ export function SessionEditor({
 
       {/* publish / visibility */}
       {type.isMini ? (
-        <div className={`card p-5 ${type.published ? "border-emerald-200" : "border-amber-200"}`}>
+        <div className={`card p-5 ${type.published ? "border-ok-200" : "border-amber-200"}`}>
           <div className="flex items-center justify-between gap-4">
             <div>
               <h2 className="font-display text-lg">{type.published ? "Published" : "Not published"}</h2>

@@ -81,8 +81,8 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
           ← Projects
         </Link>
         <span className="flex items-center gap-1.5">
-          {project.type ? <span className={`text-xs rounded-full px-2.5 py-1 ${colorClasses(project.type.color).chip}`}>{project.type.name}</span> : null}
-          <span className={`text-xs rounded-full px-2.5 py-1 ${stageColor.chip}`}>{stageLabel(stages, stageKey)}</span>
+          {project.type ? <span className={`text-xs rounded px-2.5 py-1 ${colorClasses(project.type.color).chip}`}>{project.type.name}</span> : null}
+          <span className={`text-xs rounded px-2.5 py-1 ${stageColor.chip}`}>{stageLabel(stages, stageKey)}</span>
         </span>
       </div>
       {project.archivedAt ? (
@@ -134,7 +134,7 @@ export default async function ProjectDetailPage({ params }: { params: { id: stri
             {responses.map((r) => (
               <Link key={r.id} href={`/studio/questionnaires/${r.questionnaireId}`} className="py-2 flex justify-between hover:bg-neutral-50">
                 <span>Questionnaire: {r.questionnaire.name}</span>
-                <span className="text-xs text-emerald-600">Completed {formatDate(r.createdAt)}</span>
+                <span className="text-xs text-ok-600">Completed {formatDate(r.createdAt)}</span>
               </Link>
             ))}
             {requests.map((r) => (

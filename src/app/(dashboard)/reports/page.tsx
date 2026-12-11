@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic";
 // plus the data tables beneath them.
 
 const SERIES = {
-  invoice: { color: "#2a78d6", label: "Invoice payments" }, // validated pair (dataviz palette slots 1+2)
-  store: { color: "#eb6834", label: "Store orders" },
+  invoice: { color: "#111111", label: "Invoice payments" }, // Contact Sheet pair: ink + grease pencil red
+  store: { color: "#d7261e", label: "Store orders" },
 };
 
 function monthKey(d: Date): string {
@@ -260,7 +260,7 @@ function RevenueChart({ data }: { data: { month: string; invoice: number; store:
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Monthly revenue, invoice payments and store orders">
       {/* recessive baseline */}
-      <line x1={pad.l} x2={W - pad.r} y1={H - pad.b} y2={H - pad.b} stroke="#e5e5e5" />
+      <line x1={pad.l} x2={W - pad.r} y1={H - pad.b} y2={H - pad.b} stroke="#e2e2e2" />
       {data.map((d, i) => {
         const cx = pad.l + groupW * i + groupW / 2;
         return (
@@ -288,7 +288,7 @@ function RevenueChart({ data }: { data: { month: string; invoice: number; store:
                 </g>
               );
             })}
-            <text x={cx} y={H - 6} textAnchor="middle" fontSize="11" fill="#737373">
+            <text x={cx} y={H - 6} textAnchor="middle" fontSize="11" fill="#555555">
               {monthLabel(d.month)}
             </text>
           </g>
@@ -309,7 +309,7 @@ function ViewsChart({ data }: { data: { day: string; count: number }[] }) {
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Gallery views per day, last 30 days">
-      <line x1={pad.l} x2={W - pad.r} y1={H - pad.b} y2={H - pad.b} stroke="#e5e5e5" />
+      <line x1={pad.l} x2={W - pad.r} y1={H - pad.b} y2={H - pad.b} stroke="#e2e2e2" />
       {data.map((d, i) => {
         const x = pad.l + step * i + (step - barW) / 2;
         const top = y(d.count);
@@ -320,17 +320,17 @@ function ViewsChart({ data }: { data: { day: string; count: number }[] }) {
             {h > 0 ? (
               <path
                 d={`M ${x} ${H - pad.b} V ${top + 3} Q ${x} ${top} ${x + 3} ${top} H ${x + barW - 3} Q ${x + barW} ${top} ${x + barW} ${top + 3} V ${H - pad.b} Z`}
-                fill="#2a78d6"
+                fill="#111111"
               >
                 <title>{`${label}: ${d.count} view${d.count === 1 ? "" : "s"}`}</title>
               </path>
             ) : (
-              <rect x={x} y={H - pad.b - 1} width={barW} height={1} fill="#e5e5e5">
+              <rect x={x} y={H - pad.b - 1} width={barW} height={1} fill="#e2e2e2">
                 <title>{`${label}: 0 views`}</title>
               </rect>
             )}
             {(i === 0 || i === data.length - 1 || i === 15) && (
-              <text x={x + barW / 2} y={H - 5} textAnchor="middle" fontSize="10" fill="#737373">
+              <text x={x + barW / 2} y={H - 5} textAnchor="middle" fontSize="10" fill="#555555">
                 {label}
               </text>
             )}

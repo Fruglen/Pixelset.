@@ -253,7 +253,7 @@ function CreateMenu() {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen((o) => !o)}
-        className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-brand-500 hover:bg-brand-600 text-white text-sm font-medium rounded-lg transition-colors"
+        className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-ink hover:bg-neutral-700 text-white text-sm font-bold rounded transition-colors"
         aria-haspopup="menu"
         aria-expanded={open}
       >
@@ -287,7 +287,7 @@ function DocumentsDropdown({ unreadContracts = 0 }: { unreadContracts?: number }
       <button
         onClick={() => setOpen((o) => !o)}
         className={`w-full flex items-center gap-3 px-5 py-2.5 text-sm transition-colors ${
-          isActive ? "bg-neutral-100 text-neutral-900 font-medium" : "text-neutral-600 hover:bg-neutral-50"
+          isActive ? "nav-active" : "text-neutral-600 hover:bg-neutral-50"
         }`}
       >
         <DocumentsIcon className={`h-5 w-5 ${isActive ? "text-neutral-700" : "text-neutral-400"}`} />
@@ -366,7 +366,7 @@ export function StudioShell({
                 key={item.href}
                 href={item.href}
                 className={`flex items-center gap-3 px-5 py-2.5 text-sm transition-colors ${
-                  isActive ? "bg-neutral-100 text-neutral-900 font-medium" : "text-neutral-600 hover:bg-neutral-50"
+                  isActive ? "nav-active" : "text-neutral-600 hover:bg-neutral-50"
                 }`}
               >
                 <Icon className={`h-5 w-5 ${isActive ? "text-neutral-700" : "text-neutral-400"}`} />
@@ -390,7 +390,7 @@ export function StudioShell({
               <Link
                 href={STUDIO_TEMPLATES.href}
                 className={`flex items-center gap-3 px-5 py-2.5 text-sm transition-colors ${
-                  isActive ? "bg-neutral-100 text-neutral-900 font-medium" : "text-neutral-600 hover:bg-neutral-50"
+                  isActive ? "nav-active" : "text-neutral-600 hover:bg-neutral-50"
                 }`}
               >
                 <TemplatesIcon className={`h-5 w-5 ${isActive ? "text-neutral-700" : "text-neutral-400"}`} />
@@ -409,7 +409,7 @@ export function StudioShell({
                   key={item.href}
                   href={item.href}
                   className={`flex items-center gap-3 px-5 py-2.5 text-sm transition-colors ${
-                    isActive ? "bg-neutral-100 text-neutral-900 font-medium" : "text-neutral-600 hover:bg-neutral-50"
+                    isActive ? "nav-active" : "text-neutral-600 hover:bg-neutral-50"
                   }`}
                 >
                   <Icon className={`h-5 w-5 ${isActive ? "text-neutral-700" : "text-neutral-400"}`} />
@@ -431,7 +431,7 @@ export function StudioShell({
                 key={item.href}
                 href={item.href}
                 className={`flex items-center gap-3 px-5 py-2.5 text-sm transition-colors ${
-                  isActive ? "bg-neutral-100 text-neutral-900 font-medium" : "text-neutral-600 hover:bg-neutral-50"
+                  isActive ? "nav-active" : "text-neutral-600 hover:bg-neutral-50"
                 }`}
               >
                 <Icon className={`h-5 w-5 ${isActive ? "text-neutral-700" : "text-neutral-400"}`} />

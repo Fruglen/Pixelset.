@@ -81,7 +81,7 @@ export default function PoliciesSection({
               See what clients see
             </a>
           )}
-          {msg && <span className="text-sm text-emerald-700" role="status">{msg}</span>}
+          {msg && <span className="text-sm text-ok-700" role="status">{msg}</span>}
           {error && <span className="text-sm text-red-600" role="alert">{error}</span>}
         </div>
       </section>

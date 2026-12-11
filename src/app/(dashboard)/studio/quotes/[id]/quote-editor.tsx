@@ -9,7 +9,7 @@ function money(cents: number) {
 }
 
 const BADGE: Record<string, string> = {
-  ACCEPTED: "bg-emerald-100 text-emerald-700",
+  ACCEPTED: "bg-ok-100 text-ok-700",
   SENT: "bg-blue-100 text-blue-700",
   DECLINED: "bg-red-100 text-red-700",
   CANCELLED: "bg-neutral-200 text-neutral-700 line-through",
@@ -224,12 +224,12 @@ export function QuoteEditor({
             ← Invoices & quotes
           </Link>
           <h2 className="font-display text-lg">{quote.number}</h2>
-          <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${BADGE[quote.status] ?? BADGE.DRAFT}`}>
+          <span className={`text-[10px] px-2 py-0.5 rounded font-medium ${BADGE[quote.status] ?? BADGE.DRAFT}`}>
             {STATUS_LABEL[quote.status] ?? quote.status}
           </span>
         </div>
         <div className="flex items-center gap-2 flex-wrap [&_button]:min-h-[44px] [&_a]:min-h-[44px]">
-          {msg ? <span className="text-sm text-emerald-600">{msg}</span> : null}
+          {msg ? <span className="text-sm text-ok-600">{msg}</span> : null}
           {error ? <span className="text-sm text-red-600">{error}</span> : null}
           <button className="btn-danger" onClick={remove}>
             Delete
@@ -288,7 +288,7 @@ export function QuoteEditor({
               <button
                 key={r}
                 type="button"
-                className={`text-xs border rounded-full px-3 min-h-[44px] ${cancelReason === r ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 hover:bg-neutral-100"}`}
+                className={`text-xs border rounded px-3 min-h-[44px] ${cancelReason === r ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-300 hover:bg-neutral-100"}`}
                 onClick={() => setCancelReason(r)}
               >
                 {r}
@@ -445,7 +445,7 @@ export function QuoteEditor({
                   </span>
                 ) : null}
                 {quote.selection && quote.items[i]?.qtyAdjustable && quote.quantities[i] !== undefined ? (
-                  <span className="text-emerald-700 font-medium">Client chose {quote.quantities[i]}</span>
+                  <span className="text-ok-700 font-medium">Client chose {quote.quantities[i]}</span>
                 ) : null}
               </div>
             </div>
@@ -482,7 +482,7 @@ export function QuoteEditor({
           screen before they accept, and only their selection and quantities go onto the invoice.
         </p>
         {quote.selection ? (
-          <p className="text-xs text-emerald-700">
+          <p className="text-xs text-ok-700">
             Client selected:{" "}
             {quote.selection
               .filter((i) => quote.items[i])

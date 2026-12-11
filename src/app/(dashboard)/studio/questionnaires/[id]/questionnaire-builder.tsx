@@ -94,7 +94,7 @@ export function QuestionnaireBuilder({
           ← Questionnaires
         </Link>
         <div className="flex items-center gap-2">
-          {msg ? <span className="text-sm text-emerald-600">{msg}</span> : null}
+          {msg ? <span className="text-sm text-ok-600">{msg}</span> : null}
           <button className="btn-primary" disabled={busy} onClick={save}>
             {busy ? "Saving…" : "Save"}
           </button>
@@ -183,7 +183,7 @@ export function QuestionnaireBuilder({
                   </span>
                 </span>
                 <span className="flex items-center gap-3 text-xs">
-                  <span className={r.completedAt ? "text-emerald-600" : "text-amber-600"}>
+                  <span className={r.completedAt ? "text-ok-600" : "text-amber-600"}>
                     {r.completedAt ? "Completed" : r.started ? "Started, draft saved" : "Not completed"}
                   </span>
                   <a className="underline text-neutral-500" href={`/questionnaire/${r.token}`} target="_blank" rel="noreferrer">
@@ -228,9 +228,9 @@ export function QuestionnaireBuilder({
                   <span className="text-sm font-medium">
                     {r.name || r.email || "Anonymous"}
                     {r.bookingTitle ? <span className="text-neutral-500 font-normal"> · {r.bookingTitle}</span> : null}
-                    {r.testimonial ? <span className="ml-2 text-[10px] bg-emerald-100 text-emerald-700 rounded-full px-2 py-0.5">Testimonial OK</span> : null}
-                    {r.draft ? <span className="ml-2 text-[10px] bg-amber-100 text-amber-700 rounded-full px-2 py-0.5">Draft, not submitted</span> : null}
-                    {r.viaLink ? <span className="ml-2 text-[10px] bg-blue-100 text-blue-700 rounded-full px-2 py-0.5">Public link</span> : null}
+                    {r.testimonial ? <span className="ml-2 text-[10px] bg-ok-100 text-ok-700 rounded px-2 py-0.5">Testimonial OK</span> : null}
+                    {r.draft ? <span className="ml-2 text-[10px] bg-amber-100 text-amber-700 rounded px-2 py-0.5">Draft, not submitted</span> : null}
+                    {r.viaLink ? <span className="ml-2 text-[10px] bg-blue-100 text-blue-700 rounded px-2 py-0.5">Public link</span> : null}
                   </span>
                   <span className="text-xs text-neutral-400">
                     {new Date(r.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}{" "}

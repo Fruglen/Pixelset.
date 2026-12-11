@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: { slug: string } })
 
 export async function generateViewport({ params }: { params: { slug: string } }) {
   const app = await getApp(params.slug);
-  return { themeColor: app?.accentColor ?? "#1c1c1c" };
+  return { themeColor: app?.accentColor ?? "#111111" };
 }
 
 export default async function MobileAppPage({ params }: { params: { slug: string } }) {

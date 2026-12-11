@@ -17,88 +17,13 @@ import {
 export const dynamic = "force-dynamic";
 
 // GLE-198, GLE-199: Suite home dashboard.
-// - Top bar only (no sidebar) — handled by shell-provider
-// - "Welcome, {Business Name}" greeting (sans-serif, medium weight)
-// - PRODUCTS label + 6 product columns with circular icons and sub-links
-// - QUICK ACCESS label + Recent Collections / Recent Orders panels
-// - NOTIFICATIONS panel (past-due invoices + recent activity)
-// - QUICK LINKS panel (Your Profile, Account, Billing, Refer a Friend)
-// - MORE FROM PIXORA promo card
-
-// Product icons as circular two-tone SVGs
-function ProductIconGallery({ className }: { className?: string }) {
-  return (
-    <div className={`rounded-full bg-teal-100 flex items-center justify-center ${className}`}>
-      <svg viewBox="0 0 48 48" fill="none" className="w-12 h-12">
-        <rect x="10" y="14" width="28" height="20" rx="2" fill="#1abc9c" />
-        <rect x="14" y="18" width="8" height="6" rx="1" fill="white" />
-        <rect x="26" y="18" width="8" height="6" rx="1" fill="white" />
-        <rect x="14" y="26" width="8" height="4" rx="1" fill="white" fillOpacity="0.5" />
-        <rect x="26" y="26" width="8" height="4" rx="1" fill="white" fillOpacity="0.5" />
-      </svg>
-    </div>
-  );
-}
-
-function ProductIconWebsite({ className }: { className?: string }) {
-  return (
-    <div className={`rounded-full bg-sky-100 flex items-center justify-center ${className}`}>
-      <svg viewBox="0 0 48 48" fill="none" className="w-12 h-12">
-        <rect x="8" y="12" width="32" height="24" rx="2" fill="#38bdf8" />
-        <path d="M8 18h32" stroke="white" strokeWidth="1.5" />
-        <rect x="12" y="22" width="10" height="10" rx="1" fill="white" fillOpacity="0.7" />
-        <rect x="26" y="22" width="10" height="4" rx="1" fill="white" fillOpacity="0.5" />
-        <rect x="26" y="28" width="10" height="4" rx="1" fill="white" fillOpacity="0.5" />
-      </svg>
-    </div>
-  );
-}
-
-function ProductIconStore({ className }: { className?: string }) {
-  return (
-    <div className={`rounded-full bg-rose-100 flex items-center justify-center ${className}`}>
-      <svg viewBox="0 0 48 48" fill="none" className="w-12 h-12">
-        <path d="M12 20L14 12h20l2 8H12z" fill="#f43f5e" />
-        <rect x="12" y="20" width="24" height="16" rx="1" fill="#f43f5e" fillOpacity="0.7" />
-        <circle cx="24" cy="28" r="4" fill="white" fillOpacity="0.8" />
-      </svg>
-    </div>
-  );
-}
-
-function ProductIconStudio({ className }: { className?: string }) {
-  return (
-    <div className={`rounded-full bg-amber-100 flex items-center justify-center ${className}`}>
-      <svg viewBox="0 0 48 48" fill="none" className="w-12 h-12">
-        <circle cx="24" cy="24" r="12" fill="#f59e0b" />
-        <path d="M24 16v8l5 3" stroke="white" strokeWidth="2" strokeLinecap="round" />
-      </svg>
-    </div>
-  );
-}
-
-function ProductIconMobile({ className }: { className?: string }) {
-  return (
-    <div className={`rounded-full bg-purple-100 flex items-center justify-center ${className}`}>
-      <svg viewBox="0 0 48 48" fill="none" className="w-12 h-12">
-        <rect x="16" y="10" width="16" height="28" rx="3" fill="#a855f7" />
-        <circle cx="24" cy="32" r="2" fill="white" fillOpacity="0.8" />
-        <rect x="20" y="14" width="8" height="12" rx="1" fill="white" fillOpacity="0.5" />
-      </svg>
-    </div>
-  );
-}
-
-function ProductIconEditor({ className }: { className?: string }) {
-  return (
-    <div className={`rounded-full bg-pink-100 flex items-center justify-center ${className}`}>
-      <svg viewBox="0 0 48 48" fill="none" className="w-12 h-12">
-        <circle cx="24" cy="24" r="12" fill="#ec4899" />
-        <path d="M24 16l3 6h6l-5 4 2 6-6-4-6 4 2-6-5-4h6l3-6z" fill="white" fillOpacity="0.8" />
-      </svg>
-    </div>
-  );
-}
+// Contact Sheet look (design: B-Home). Top to bottom:
+// - mono date line, heavy greeting, ink "Create Collection" button
+// - NOTIFICATIONS: numbered rows (past-due invoices first, in red), hairline rules
+// - QUICK ACCESS: recent collections as rows with three frames + "N FRAMES · STATUS",
+//   recent orders beside them
+// - PRODUCTS: ruled grid of the six products and their links
+// - QUICK LINKS and the MORE FROM PIXORA note
 
 // Quick link icons
 function ProfileIcon({ className }: { className?: string }) {
@@ -180,7 +105,8 @@ export default async function SuiteHomeDashboard() {
       orderBy: { updatedAt: "desc" },
       take: 4,
       include: {
-        photos: { where: { deletedAt: null }, take: 1, orderBy: { order: "asc" }, select: { url: true } },
+        photos: { where: { deletedAt: null }, take: 3, orderBy: { order: "asc" }, select: { url: true, posterUrl: true, mediaType: true } },
+        _count: { select: { photos: { where: { deletedAt: null } } } },
       },
     }),
     // Recent orders (up to 4)
@@ -212,7 +138,7 @@ export default async function SuiteHomeDashboard() {
     {
       id: "gallery",
       name: "Client Gallery",
-      icon: ProductIconGallery,
+      icon: GalleryIcon,
       links: [
         { label: "Manage Collections", href: "/collections" },
         { label: "Create Collection", href: "/collections?new=1" },
@@ -224,13 +150,13 @@ export default async function SuiteHomeDashboard() {
     {
       id: "website",
       name: "Website",
-      icon: ProductIconWebsite,
+      icon: WebsiteIcon,
       links: [{ label: "Edit Website", href: "/website" }],
     },
     {
       id: "store",
       name: "Store",
-      icon: ProductIconStore,
+      icon: StoreIcon,
       links: [
         { label: "View Orders", href: "/store/orders" },
         { label: "Settings", href: "/store/settings" },
@@ -239,7 +165,7 @@ export default async function SuiteHomeDashboard() {
     {
       id: "studio",
       name: "Studio Manager",
-      icon: ProductIconStudio,
+      icon: StudioIcon,
       links: [
         { label: "Manage Contacts", href: "/studio/contacts" },
         { label: "New Project", href: "/studio/projects" },
@@ -252,7 +178,7 @@ export default async function SuiteHomeDashboard() {
     {
       id: "mobile",
       name: "Mobile Gallery App",
-      icon: ProductIconMobile,
+      icon: MobileIcon,
       links: [
         { label: "Manage Apps", href: "/mobile-app" },
         { label: "Create New App", href: "/mobile-app?new=1" },
@@ -262,7 +188,7 @@ export default async function SuiteHomeDashboard() {
     {
       id: "editor",
       name: "Photo Editor",
-      icon: ProductIconEditor,
+      icon: EditorIcon,
       links: [
         { label: "View Projects", href: "/editor" },
         { label: "View AI Styles", href: "/editor" },
@@ -297,32 +223,173 @@ export default async function SuiteHomeDashboard() {
     },
   ];
 
-  return (
-    <div>
-      {/* Welcome message */}
-      <h1 className="text-2xl font-medium text-neutral-800 mb-10">
-        <L>Welcome,</L> {user.businessName || user.name}
-      </h1>
+  const now = new Date();
+  const dateLine = `${now.toLocaleDateString("en-US", { weekday: "short" })} · ${String(now.getDate()).padStart(2, "0")}.${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const activityRows = recentActivity.slice(0, Math.max(0, 3 - pastDueInvoices.length));
+  const noticeCount = pastDueInvoices.length + activityRows.length;
+  const STATUS_LABEL: Record<string, string> = { DRAFT: "Draft", PRERELEASE: "Preview", PUBLISHED: "Shared" };
+  const chevron = (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+      <path d="M9 6l6 6-6 6" />
+    </svg>
+  );
 
-      {/* PRODUCTS section */}
-      <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400 mb-6">
-        <L>Products</L>
-      </p>
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 mb-14">
-        {PRODUCTS.map((product) => {
+  return (
+    <div className="pb-20 md:pb-0">
+      {/* Date + greeting + the one primary action */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-5">
+        <div className="min-w-0">
+          <p className="frame-meta">{dateLine}</p>
+          <h1 className="font-display text-[34px] leading-none tracking-[-0.03em] text-ink mt-2 break-words">
+            <L>Welcome,</L> {user.businessName || user.name}
+          </h1>
+        </div>
+        <Link href="/collections?new=1" className="btn-primary min-h-[44px]">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <L>Create Collection</L>
+        </Link>
+      </div>
+
+      {/* Notifications: numbered rows, past-due first */}
+      <section aria-labelledby="home-notices" className="mb-10">
+        <h2 id="home-notices" className={`sheet-label pt-5 pb-2 ${pastDueInvoices.length > 0 ? "is-alert" : ""}`}>
+          <L>Notifications</L>
+          {noticeCount > 0 ? ` · ${noticeCount}` : ""}
+        </h2>
+        {noticeCount === 0 ? (
+          <p className="text-sm text-neutral-500 py-4 border-b border-neutral-200"><L>No new notifications.</L></p>
+        ) : (
+          <>
+            {pastDueInvoices.map((inv, i) => (
+              <Link key={inv.id} href={`/studio/invoices/${inv.id}`} className="sheet-row !min-h-[64px] hover:bg-neutral-50 transition-colors">
+                <span className="frame-no w-5 shrink-0 text-brand-500">{String(i + 1).padStart(2, "0")}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block font-bold text-base text-ink">
+                    Payment of{" "}
+                    {formatCurrency(
+                      calcTotals(parseItems(inv.items), inv.taxRate, inv.discountType, inv.discountValue, inv.tipCents).total
+                    )}{" "}
+                    for invoice #{inv.number} has become past due.
+                  </span>
+                  <span className="block mt-0.5 text-sm text-neutral-500">
+                    Studio Manager &middot; {formatDate(inv.dueDate || inv.createdAt)}
+                  </span>
+                </span>
+                {chevron}
+              </Link>
+            ))}
+            {activityRows.map((act, i) => (
+              <div key={act.id} className="sheet-row !min-h-[64px]">
+                <span className="frame-no w-5 shrink-0">{String(pastDueInvoices.length + i + 1).padStart(2, "0")}</span>
+                <span className="flex-1 min-w-0">
+                  <span className="block font-bold text-base text-ink break-words">
+                    {act.type === "VIEW" && "Gallery viewed"}
+                    {act.type === "DOWNLOAD" && <L>Photo downloaded</L>}
+                    {act.type === "FAVORITE" && <L>Photo favorited</L>}
+                    {act.clientEmail && ` by ${act.clientEmail}`}
+                  </span>
+                  <span className="block mt-0.5 text-sm text-neutral-500">
+                    {act.collection.name} &middot; {formatDate(act.createdAt)}
+                  </span>
+                </span>
+              </div>
+            ))}
+          </>
+        )}
+      </section>
+
+      {/* QUICK ACCESS: recent collections + recent orders */}
+      <p className="sheet-label mb-1"><L>Quick Access</L></p>
+      <div className="grid md:grid-cols-2 md:gap-x-10 mb-12">
+        <section aria-labelledby="home-collections">
+          <div className="flex items-baseline justify-between pt-4 pb-2">
+            <h2 id="home-collections" className="font-display text-[22px] text-ink"><L>Recent Collections</L></h2>
+            <Link href="/collections" className="frame-meta !text-ink underline underline-offset-4 hover:!text-brand-500 py-2">
+              <L>Manage Collections</L>
+            </Link>
+          </div>
+          {recentCollections.length === 0 ? (
+            <div className="border-y border-neutral-200 py-8">
+              <h3 className="font-bold text-ink mb-1"><L>Create your first Collection</L></h3>
+              <p className="text-sm text-neutral-500 mb-4">
+                <L>Create your beautiful client gallery in 3 steps</L>
+              </p>
+              <Link href="/collections?new=1" className="btn-primary min-h-[44px]">
+                <L>Get Started</L>
+              </Link>
+            </div>
+          ) : (
+            <div className="border-t border-neutral-200">
+              {recentCollections.map((c) => (
+                <Link key={c.id} href={`/collections/${c.id}`} className="sheet-row hover:bg-neutral-50 transition-colors">
+                  <span className="flex gap-[3px] shrink-0" aria-hidden="true">
+                    {[0, 1, 2].map((n) => {
+                      const ph = c.photos[n];
+                      const src = ph ? (ph.mediaType === "IMAGE" ? ph.url : ph.posterUrl) : "";
+                      return (
+                        <span key={n} className="block w-[30px] h-[38px] bg-neutral-200 overflow-hidden">
+                          {src ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={src} alt="" className="w-full h-full object-cover" />
+                          ) : null}
+                        </span>
+                      );
+                    })}
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block font-bold text-base text-ink truncate">{c.name}</span>
+                    <span className="frame-no block mt-0.5 uppercase">
+                      {c._count.photos} {c._count.photos === 1 ? "frame" : "frames"} · {STATUS_LABEL[c.status] || c.status}
+                    </span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section aria-labelledby="home-orders" className="mt-8 md:mt-0">
+          <div className="flex items-baseline justify-between pt-4 pb-2">
+            <h2 id="home-orders" className="font-display text-[22px] text-ink"><L>Recent Orders</L></h2>
+            <Link href="/store/orders" className="frame-meta !text-ink underline underline-offset-4 hover:!text-brand-500 py-2">
+              <L>View Orders</L>
+            </Link>
+          </div>
+          {recentOrders.length === 0 ? (
+            <p className="text-sm text-neutral-500 py-6 border-y border-neutral-200">You don&apos;t have any orders yet.</p>
+          ) : (
+            <div className="border-t border-neutral-200">
+              {recentOrders.map((o) => (
+                <Link key={o.id} href={`/store/orders/${o.id}`} className="sheet-row justify-between hover:bg-neutral-50 transition-colors">
+                  <span className="font-bold text-base text-ink">Order <span className="font-mono font-medium text-sm">#{o.id.slice(-6)}</span></span>
+                  <span className="font-mono text-sm text-ink tabular-nums">{formatCurrency(o.totalCents)}</span>
+                </Link>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+
+      {/* PRODUCTS: ruled grid */}
+      <p className="sheet-label mb-3"><L>Products</L></p>
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 border-t border-l border-neutral-200 mb-12">
+        {PRODUCTS.map((product, i) => {
           const IconComponent = product.icon;
           return (
-            <div key={product.id} className="text-center">
-              <Link href={product.links[0]?.href || "#"} className="block mb-3">
-                <IconComponent className="w-[92px] h-[92px] mx-auto" />
+            <div key={product.id} className="border-r border-b border-neutral-200 p-4">
+              <Link href={product.links[0]?.href || "#"} className="flex items-center justify-between text-ink hover:text-brand-500 transition-colors min-h-[44px]">
+                <IconComponent className="h-6 w-6" />
+                <span className="frame-no">{String(i + 1).padStart(2, "0")}</span>
               </Link>
-              <h3 className="font-semibold text-sm text-neutral-800 mb-2"><L>{product.name}</L></h3>
-              <div className="border-t border-neutral-100 pt-2 space-y-1">
+              <h3 className="font-bold text-[15px] text-ink mt-2 mb-2"><L>{product.name}</L></h3>
+              <div>
                 {product.links.map((link) => (
                   <Link
-                    key={link.href}
+                    key={link.label}
                     href={link.href}
-                    className="block text-sm text-neutral-500 hover:text-brand-600 transition-colors"
+                    className="block text-sm text-neutral-500 hover:text-ink hover:underline underline-offset-4 py-1.5 transition-colors"
                   >
                     <L>{link.label}</L>
                   </Link>
@@ -333,205 +400,48 @@ export default async function SuiteHomeDashboard() {
         })}
       </div>
 
-      {/* QUICK ACCESS section */}
-      <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400 mb-6">
-        <L>Quick Access</L>
-      </p>
-      <div className="grid md:grid-cols-2 gap-6 mb-10">
-        {/* Recent Collections panel */}
-        <div className="bg-[#f7f7f7] rounded-xl p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <GalleryIcon className="h-4 w-4 text-brand-600" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              <L>Recent Collections</L>
-            </span>
-          </div>
-          <div className="bg-white rounded-lg shadow-sm">
-            {recentCollections.length === 0 ? (
-              <div className="p-8 text-center">
-                <h4 className="font-semibold text-neutral-800 mb-1"><L>Create your first Collection</L></h4>
-                <p className="text-sm text-neutral-500 mb-4">
-                  <L>Create your beautiful client gallery in 3 steps</L>
-                </p>
-                <Link href="/collections?new=1" className="btn-primary">
-                  <L>Get Started</L>
-                </Link>
+      {/* Quick Links */}
+      <section aria-labelledby="home-links" className="mb-12">
+        <h2 id="home-links" className="sheet-label mb-1"><L>Quick Links</L></h2>
+        <div className="grid md:grid-cols-2 md:gap-x-10 border-t border-neutral-200">
+          {QUICK_LINKS.map((link) => {
+            const IconComp = link.icon;
+            return (
+              <Link key={link.href} href={link.href} className="sheet-row hover:bg-neutral-50 transition-colors">
+                <IconComp className="h-5 w-5 text-ink shrink-0" />
+                <span className="flex-1 min-w-0">
+                  <span className="block font-bold text-[15px] text-ink"><L>{link.title}</L></span>
+                  <span className="block text-sm text-neutral-500"><L>{link.description}</L></span>
+                </span>
+                {chevron}
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* MORE FROM PIXORA */}
+      <p className="sheet-label mb-3"><L>More from Pixora</L></p>
+      <div className="border border-neutral-200 md:flex">
+        <div className="md:w-1/2 bg-neutral-100 flex items-center justify-center p-8" aria-hidden="true">
+          <div className="grid grid-cols-3 gap-x-2 gap-y-3 max-w-xs w-full">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i}>
+                <div className={`aspect-[4/5] ${i % 2 ? "bg-neutral-300" : "bg-neutral-400"} ${i === 2 ? "pick-ring" : ""}`} />
+                <p className={`frame-no ${i === 2 ? "is-picked mt-1.5" : "mt-1"}`}>{String(i).padStart(3, "0")}{i === 2 ? " ♥" : ""}</p>
               </div>
-            ) : (
-              <div className="divide-y divide-neutral-100">
-                {recentCollections.map((c) => (
-                  <Link
-                    key={c.id}
-                    href={`/collections/${c.id}`}
-                    className="flex items-center gap-3 p-3 hover:bg-neutral-50 transition-colors"
-                  >
-                    <div className="w-10 h-10 rounded bg-neutral-100 overflow-hidden shrink-0">
-                      {c.photos[0]?.url ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={c.photos[0].url}
-                          alt=""
-                          className="w-full h-full object-cover"
-                        />
-                      ) : null}
-                    </div>
-                    <span className="text-sm text-neutral-700 truncate">{c.name}</span>
-                  </Link>
-                ))}
-              </div>
-            )}
+            ))}
           </div>
         </div>
-
-        {/* Recent Orders panel */}
-        <div className="bg-[#f7f7f7] rounded-xl p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <StoreIcon className="h-4 w-4 text-rose-500" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              <L>Recent Orders</L>
-            </span>
-          </div>
-          <div className="bg-white rounded-lg shadow-sm">
-            {recentOrders.length === 0 ? (
-              <div className="p-8 text-center">
-                <p className="text-sm text-neutral-500">You don&apos;t have any orders yet.</p>
-              </div>
-            ) : (
-              <div className="divide-y divide-neutral-100">
-                {recentOrders.map((o) => (
-                  <Link
-                    key={o.id}
-                    href={`/store/orders/${o.id}`}
-                    className="flex items-center justify-between gap-3 p-3 hover:bg-neutral-50 transition-colors"
-                  >
-                    <span className="text-sm text-neutral-700">Order #{o.id.slice(-6)}</span>
-                    <span className="text-sm text-neutral-500">
-                      {formatCurrency(o.totalCents)}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Notifications + Quick Links */}
-      <div className="grid md:grid-cols-2 gap-6 mb-10">
-        {/* Notifications panel */}
-        <div className="bg-[#f7f7f7] rounded-xl p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <BellIcon className="h-4 w-4 text-neutral-500" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              <L>Notifications</L>
-            </span>
-          </div>
-          <div className="bg-white rounded-lg shadow-sm divide-y divide-neutral-100">
-            {pastDueInvoices.length === 0 && recentActivity.length === 0 ? (
-              <div className="p-6 text-center">
-                <p className="text-sm text-neutral-500"><L>No new notifications.</L></p>
-              </div>
-            ) : (
-              <>
-                {pastDueInvoices.map((inv) => (
-                  <Link
-                    key={inv.id}
-                    href={`/studio/invoices/${inv.id}`}
-                    className="flex items-start gap-3 p-4 hover:bg-neutral-50 transition-colors"
-                  >
-                    <DocIcon className="h-5 w-5 text-neutral-400 mt-0.5 shrink-0" />
-                    <div>
-                      <p className="text-sm text-neutral-700">
-                        Payment of{" "}
-                        {formatCurrency(
-                          calcTotals(parseItems(inv.items), inv.taxRate, inv.discountType, inv.discountValue, inv.tipCents).total
-                        )}{" "}
-                        for invoice #{inv.number} has become past due.
-                      </p>
-                      <p className="text-xs text-neutral-400 mt-1">
-                        Studio Manager &middot; {formatDate(inv.dueDate || inv.createdAt)}
-                      </p>
-                    </div>
-                  </Link>
-                ))}
-                {recentActivity.slice(0, 3 - pastDueInvoices.length).map((act) => (
-                  <div key={act.id} className="flex items-start gap-3 p-4">
-                    <DocIcon className="h-5 w-5 text-neutral-400 mt-0.5 shrink-0" />
-                    <div>
-                      <p className="text-sm text-neutral-700">
-                        {act.type === "VIEW" && "Gallery viewed"}
-                        {act.type === "DOWNLOAD" && <L>Photo downloaded</L>}
-                        {act.type === "FAVORITE" && <L>Photo favorited</L>}
-                        {act.clientEmail && ` by ${act.clientEmail}`}
-                      </p>
-                      <p className="text-xs text-neutral-400 mt-1">
-                        {act.collection.name} &middot; {formatDate(act.createdAt)}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Quick Links panel */}
-        <div className="bg-[#f7f7f7] rounded-xl p-5">
-          <div className="flex items-center gap-2 mb-4">
-            <LinkIcon className="h-4 w-4 text-neutral-500" />
-            <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              <L>Quick Links</L>
-            </span>
-          </div>
-          <div className="bg-white rounded-lg shadow-sm divide-y divide-neutral-100">
-            {QUICK_LINKS.map((link) => {
-              const IconComp = link.icon;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className="flex items-center gap-4 p-4 hover:bg-neutral-50 transition-colors"
-                >
-                  <IconComp className="h-5 w-5 text-neutral-400 shrink-0" />
-                  <div>
-                    <p className="text-sm font-medium text-neutral-700"><L>{link.title}</L></p>
-                    <p className="text-xs text-neutral-400"><L>{link.description}</L></p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* MORE FROM PIXORA promo card */}
-      <p className="text-xs font-semibold uppercase tracking-widest text-neutral-400 mb-6">
-        <L>More from Pixora</L>
-      </p>
-      <div className="bg-[#f7f7f7] rounded-xl overflow-hidden">
-        <div className="md:flex">
-          <div className="md:w-1/2 aspect-[4/3] md:aspect-auto bg-gradient-to-br from-brand-100 to-brand-50 flex items-center justify-center p-8">
-            <div className="grid grid-cols-3 gap-2 max-w-xs">
-              {[1, 2, 3, 4, 5, 6].map((i) => (
-                <div
-                  key={i}
-                  className="aspect-[3/4] rounded bg-white/80 shadow-sm"
-                />
-              ))}
-            </div>
-          </div>
-          <div className="md:w-1/2 p-8 md:p-10 flex flex-col justify-center">
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand-600 mb-3">
-              Pixora Blog
-            </p>
-            <h3 className="text-xl font-semibold text-neutral-800 mb-3">
-              Fresh templates and layouts for your website
-            </h3>
-            <p className="text-sm text-neutral-500 mb-4">
-              We&apos;re excited to introduce beautiful new templates for Pixora Website! From classic portfolio layouts to fresh, colorful designs that make a statement, these new templates will help you showcase and elevate your work.
-            </p>
-            <p className="text-xs text-neutral-400">Dec 1st, 2026</p>
-          </div>
+        <div className="md:w-1/2 p-6 md:p-10 flex flex-col justify-center">
+          <p className="sheet-label is-alert mb-3">Pixora Blog</p>
+          <h3 className="font-display text-[22px] leading-tight text-ink mb-3">
+            Fresh templates and layouts for your website
+          </h3>
+          <p className="text-sm text-neutral-600 mb-4">
+            We&apos;re excited to introduce beautiful new templates for Pixora Website! From classic portfolio layouts to fresh, colorful designs that make a statement, these new templates will help you showcase and elevate your work.
+          </p>
+          <p className="frame-no">Dec 1st, 2026</p>
         </div>
       </div>
     </div>

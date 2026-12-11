@@ -32,7 +32,7 @@ interface DomainInfo {
 }
 
 const STATUS_STYLE: Record<string, string> = {
-  VERIFIED: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  VERIFIED: "bg-ok-50 text-ok-700 border-ok-200",
   PENDING: "bg-amber-50 text-amber-700 border-amber-200",
   FAILED: "bg-red-50 text-red-700 border-red-200",
   NONE: "bg-neutral-50 text-neutral-500 border-neutral-200",
@@ -142,7 +142,7 @@ function InstagramCard({ source }: { source: string }) {
         {status === null ? (
           <span className="text-neutral-400">checking…</span>
         ) : status.connected ? (
-          <span className="text-emerald-700">Connected{status.username ? ` as @${status.username}` : ""}, {status.posts} recent posts{status.source === "env" ? " (server token)" : ""}</span>
+          <span className="text-ok-700">Connected{status.username ? ` as @${status.username}` : ""}, {status.posts} recent posts{status.source === "env" ? " (server token)" : ""}</span>
         ) : (
           <span className="text-amber-700">Not connected{status.error ? `, ${status.error}` : ""}. Instagram blocks show your manually chosen images.</span>
         )}
@@ -197,7 +197,7 @@ export function SiteSettingsClient({ website, domain, instagramSource }: { websi
 
   return (
     <div className="space-y-6 max-w-xl">
-      {note ? <p className="text-sm text-emerald-700">{note}</p> : null}
+      {note ? <p className="text-sm text-ok-700">{note}</p> : null}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
       <section className="card p-6">
@@ -336,7 +336,7 @@ export function SiteSettingsClient({ website, domain, instagramSource }: { websi
         <p className="text-sm text-neutral-500">
           Status:{" "}
           {form.aiConnected ? (
-            <span className="text-emerald-700">Connected. The writing assistant, alt text generator, photo culling and edit suggestions are live.</span>
+            <span className="text-ok-700">Connected. The writing assistant, alt text generator, photo culling and edit suggestions are live.</span>
           ) : (
             <span className="text-amber-700">AI is not connected. The AI buttons stay visible but explain themselves until a Gemini API key is added to the server.</span>
           )}

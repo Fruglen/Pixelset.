@@ -87,7 +87,7 @@ function Choice({ on, children, onClick }: { on: boolean; children: React.ReactN
     <button
       type="button"
       onClick={onClick}
-      className={`min-h-[44px] px-4 rounded-full text-sm border ${on ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-700 hover:border-neutral-900"}`}
+      className={`min-h-[44px] px-4 rounded text-sm border ${on ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-700 hover:border-neutral-900"}`}
     >
       {children}
     </button>
@@ -130,7 +130,7 @@ export function HeaderFooterSettings({ initial, canHideBadge }: { initial: SiteO
         <h2 className="font-medium">Header and footer</h2>
         <p className="text-sm text-neutral-500 mt-1">How the menu behaves and how the bottom of every page looks. Changes go to your draft; publish to put them live.</p>
         {error ? <p className="text-sm text-red-600 mt-2">{error}</p> : null}
-        {saved ? <p className="text-sm text-emerald-700 mt-2">{saved}</p> : null}
+        {saved ? <p className="text-sm text-ok-700 mt-2">{saved}</p> : null}
       </div>
 
       <div className="card p-4 sm:p-5 space-y-4">
@@ -232,7 +232,7 @@ export function SiteExtrasSettings({ initial, canEditCode, codeNote }: { initial
   }
   return (
     <>
-      {msg ? <p className={`text-sm ${msg.ok ? "text-emerald-700" : "text-red-600"}`} role="status">{msg.text}</p> : null}
+      {msg ? <p className={`text-sm ${msg.ok ? "text-ok-700" : "text-red-600"}`} role="status">{msg.text}</p> : null}
       <section className="card p-4 sm:p-6" id="sharing">
         <h2 className="font-medium mb-1">Social sharing image</h2>
         <p className="text-sm text-neutral-500 mb-4">Shown when your site is shared on Facebook, LinkedIn, X, iMessage and other apps. Pages can set their own image in the page editor; blog posts use their cover photo.</p>

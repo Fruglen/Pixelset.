@@ -63,7 +63,7 @@ export function VolumeCard({
           <span className="text-sm text-neutral-500">{money(chosen.monthlyCents * 12)} a year</span>
         )}
       </div>
-      {msg && <p className="text-sm text-emerald-600 mt-2">{msg}</p>}
+      {msg && <p className="text-sm text-ok-600 mt-2">{msg}</p>}
     </div>
   );
 }
@@ -151,7 +151,7 @@ export function IpAllowlistCard({
         {!enforced && <span className="text-sm text-amber-600">Choose a Volume plan above to edit and enforce the list.</span>}
       </div>
       {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
-      {msg && <p className="text-sm text-emerald-600 mt-2">{msg}</p>}
+      {msg && <p className="text-sm text-ok-600 mt-2">{msg}</p>}
     </div>
   );
 }
@@ -190,7 +190,7 @@ export function SessionsCard({
                 Signed in {new Date(s.createdAt).toLocaleString()}, expires {new Date(s.expiresAt).toLocaleDateString()}
               </span>
             </span>
-            {s.current && <span className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full px-2 py-0.5">This device</span>}
+            {s.current && <span className="text-xs bg-ok-50 text-ok-700 border border-ok-200 rounded px-2 py-0.5">This device</span>}
             <button className="ml-auto min-h-[44px] px-2 text-red-600 hover:underline disabled:opacity-50" disabled={busy === s.id} onClick={() => revoke(s.id)}>
               Revoke
             </button>
@@ -254,7 +254,7 @@ export function TwoStepCard({ enabled, since, recoveryLeft }: { enabled: boolean
             and others). A stolen password alone can then no longer open your account or your clients&apos; photos.
           </p>
         </div>
-        <span className={`text-xs px-2 py-1 rounded-full ${enabled ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-600"}`}>{enabled ? "On" : "Off"}</span>
+        <span className={`text-xs px-2 py-1 rounded ${enabled ? "bg-ok-50 text-ok-700" : "bg-neutral-100 text-neutral-600"}`}>{enabled ? "On" : "Off"}</span>
       </div>
 
       {error && <p className="text-sm text-red-600 mt-3" role="alert">{error}</p>}
@@ -462,7 +462,7 @@ export function AppleCard({ ready, linked, notice }: { ready: boolean; linked: b
           </a>
         </>
       )}
-      {notice === "linked" && <p className="text-sm text-emerald-700 mt-2">Apple ID connected.</p>}
+      {notice === "linked" && <p className="text-sm text-ok-700 mt-2">Apple ID connected.</p>}
       {notice === "taken" && <p className="text-sm text-red-600 mt-2">That Apple ID is already connected to a different Pixora account.</p>}
     </div>
   );

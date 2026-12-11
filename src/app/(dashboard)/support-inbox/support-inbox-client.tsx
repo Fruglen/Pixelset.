@@ -53,7 +53,7 @@ export default function SupportInboxClient({ messages, topics }: { messages: Msg
           <button
             key={id}
             onClick={() => setFilter(id)}
-            className={`text-xs px-3 py-1 rounded-full border ${filter === id ? "border-brand-500 bg-brand-50 text-brand-800" : "border-neutral-200 text-neutral-600"}`}
+            className={`text-xs px-3 py-1 rounded border ${filter === id ? "border-brand-500 bg-brand-50 text-brand-800" : "border-neutral-200 text-neutral-600"}`}
           >
             {label}
           </button>
@@ -71,7 +71,7 @@ export default function SupportInboxClient({ messages, topics }: { messages: Msg
                 {m.fromEmail} · {m.account} · {topics[m.topic] ?? m.topic} · {new Date(m.createdAt).toLocaleString()}
                 {m.page ? ` · sent from ${m.page}` : ""}
               </p>
-              <span className="ml-auto text-xs px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-600">{m.status.toLowerCase()}</span>
+              <span className="ml-auto text-xs px-2 py-0.5 rounded bg-neutral-100 text-neutral-600">{m.status.toLowerCase()}</span>
             </div>
             <p className="text-sm whitespace-pre-wrap">{m.body}</p>
             {m.reply ? (

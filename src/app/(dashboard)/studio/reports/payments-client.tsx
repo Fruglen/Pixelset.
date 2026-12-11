@@ -136,7 +136,7 @@ export function PaymentsClient({
                   {l.title} <span className="text-neutral-500 font-normal">· {l.amountCents ? money(l.amountCents) : "Client enters amount"}</span>
                 </p>
                 <p className="text-xs text-neutral-500">
-                  <span className={`inline-block rounded-full px-2 py-0.5 mr-1 ${l.payments > 0 ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-600"}`}>
+                  <span className={`inline-block rounded px-2 py-0.5 mr-1 ${l.payments > 0 ? "bg-ok-50 text-ok-700" : "bg-neutral-100 text-neutral-600"}`}>
                     {!l.active ? "Off" : l.payments > 0 ? "Paid" : "Not paid yet"}
                   </span>
                   {l.payments} payment{l.payments === 1 ? "" : "s"} · {money(l.collectedCents)} collected

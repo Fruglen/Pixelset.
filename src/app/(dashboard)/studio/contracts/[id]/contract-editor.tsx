@@ -22,7 +22,7 @@ function fmtDateTime(iso: string) {
 }
 
 const BADGE: Record<string, string> = {
-  SIGNED: "bg-emerald-100 text-emerald-700",
+  SIGNED: "bg-ok-100 text-ok-700",
   SENT: "bg-blue-100 text-blue-700",
   AWAITING_SECOND: "bg-amber-100 text-amber-700",
   AWAITING_BUSINESS: "bg-amber-200 text-amber-900",
@@ -198,12 +198,12 @@ export function ContractEditor({
           <Link href="/studio/contracts" className="text-sm text-neutral-500 hover:text-neutral-900">
             ← Contracts
           </Link>
-          <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${BADGE[contract.derived] ?? BADGE.DRAFT}`}>
+          <span className={`text-[10px] px-2 py-0.5 rounded font-medium ${BADGE[contract.derived] ?? BADGE.DRAFT}`}>
             {CONTRACT_STATUS_LABELS[contract.derived] ?? contract.derived.replace("_", " ")}
           </span>
         </div>
         <div className="flex items-center gap-2 flex-wrap [&_button]:min-h-[44px]">
-          {msg ? <span className="text-sm text-emerald-600">{msg}</span> : null}
+          {msg ? <span className="text-sm text-ok-600">{msg}</span> : null}
           {error ? <span className="text-sm text-red-600">{error}</span> : null}
           <button className="btn-danger" onClick={remove}>
             Delete
@@ -255,7 +255,7 @@ export function ContractEditor({
       ) : null}
 
       {(contract.signedAt || contract.secondSignedAt || contract.businessSignedAt) && (
-        <div className="card p-5 border-emerald-200 bg-emerald-50/40">
+        <div className="card p-5 border-ok-200 bg-ok-50/40">
           <h2 className="font-display text-lg mb-3">Signatures</h2>
           <div className="grid sm:grid-cols-2 gap-5 text-sm">
             {contract.signedAt ? (

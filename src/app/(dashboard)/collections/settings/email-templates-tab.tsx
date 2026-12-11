@@ -108,7 +108,7 @@ export function EmailTemplatesTab({ rows, custom }: { rows: Row[]; custom: Custo
         <button className="btn-secondary" onClick={() => setOpen(null)}>
           Cancel
         </button>
-        {msg && <span className={`text-sm ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</span>}
+        {msg && <span className={`text-sm ${msg.ok ? "text-ok-600" : "text-red-600"}`}>{msg.text}</span>}
       </div>
     </div>
   );
@@ -146,7 +146,7 @@ export function EmailTemplatesTab({ rows, custom }: { rows: Row[]; custom: Custo
               <p className="text-sm font-medium text-neutral-900">{r.label}</p>
               <div className="flex items-center gap-3">
                 <span className="text-xs text-neutral-500">{r.customized ? "Customized" : "Default"}</span>
-                <button className="text-sm text-[#1abc9c] hover:underline" onClick={() => edit(r.key, r.subject, r.body)}>
+                <button className="text-sm text-brand-600 underline underline-offset-4" onClick={() => edit(r.key, r.subject, r.body)}>
                   Edit
                 </button>
                 <Dots id={r.key} items={[{ label: "Reset to Default", onClick: () => reset(r.key) }]} />

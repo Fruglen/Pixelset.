@@ -23,7 +23,7 @@ export default async function StoreProductsPage({ searchParams }: { searchParams
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Link href="/store/products/all" className={`text-xs px-3 py-1.5 rounded-full border ${!filter ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}>
+        <Link href="/store/products/all" className={`text-xs px-3 py-1.5 rounded border ${!filter ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}>
           All ({products.length})
         </Link>
         {PRODUCT_CATEGORIES.map((c) => {
@@ -32,7 +32,7 @@ export default async function StoreProductsPage({ searchParams }: { searchParams
             <Link
               key={c.id}
               href={`/store/products/all?category=${c.id}`}
-              className={`text-xs px-3 py-1.5 rounded-full border ${filter === c.id ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}
+              className={`text-xs px-3 py-1.5 rounded border ${filter === c.id ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}
             >
               {c.label} ({n})
             </Link>

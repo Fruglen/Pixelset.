@@ -178,7 +178,7 @@ export default function GallerySettingsClient({
         <button className="btn-primary" onClick={save} disabled={saving}>
           {saving ? "Saving…" : "Save Gallery Settings"}
         </button>
-        {msg && <span className={`text-sm ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</span>}
+        {msg && <span className={`text-sm ${msg.ok ? "text-ok-600" : "text-red-600"}`}>{msg.text}</span>}
       </div>
     </div>
   );

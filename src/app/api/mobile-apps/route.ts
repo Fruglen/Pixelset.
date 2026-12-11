@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
       collectionId: collection.id,
       slug,
       appName,
-      accentColor: typeof body.accentColor === "string" && /^#[0-9a-fA-F]{6}$/.test(body.accentColor) ? body.accentColor : "#1c1c1c",
+      accentColor: typeof body.accentColor === "string" && /^#[0-9a-fA-F]{6}$/.test(body.accentColor) ? body.accentColor : "#111111",
       contactEmail: typeof body.contactEmail === "string" ? body.contactEmail.trim() : user.email,
       contactPhone: typeof body.contactPhone === "string" ? body.contactPhone.trim() : "",
     },

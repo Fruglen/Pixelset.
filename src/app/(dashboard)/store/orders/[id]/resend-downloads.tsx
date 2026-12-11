@@ -33,7 +33,7 @@ export default function ResendDownloads({ orderId, email, mailConnected }: { ord
         {busy ? "Sending…" : "Resend download links"}
       </button>
       {!mailConnected && !msg && <span className="text-xs text-neutral-400">Email: Not connected</span>}
-      {msg && <span className={`text-xs ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</span>}
+      {msg && <span className={`text-xs ${msg.ok ? "text-ok-600" : "text-red-600"}`}>{msg.text}</span>}
     </div>
   );
 }

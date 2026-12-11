@@ -32,7 +32,7 @@ export function LinkChecker() {
       </div>
       {data ? (
         <>
-          <p className={`text-sm ${data.broken ? "text-red-600" : "text-emerald-600"}`}>
+          <p className={`text-sm ${data.broken ? "text-red-600" : "text-ok-600"}`}>
             {data.checked} checked, {data.broken} broken.
           </p>
           {data.results.length ? (
@@ -58,7 +58,7 @@ export function LinkChecker() {
                         {r.url}
                       </td>
                       <td className="py-1.5 pr-3 whitespace-nowrap text-neutral-600">{r.where}</td>
-                      <td className={`py-1.5 whitespace-nowrap ${r.ok ? "text-emerald-600" : "text-red-600"}`}>{r.status}</td>
+                      <td className={`py-1.5 whitespace-nowrap ${r.ok ? "text-ok-600" : "text-red-600"}`}>{r.status}</td>
                     </tr>
                   ))}
                 </tbody>

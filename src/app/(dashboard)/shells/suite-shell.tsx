@@ -101,6 +101,34 @@ export function SuiteTopBar({ name, businessName, initial }: { name: string; bus
   );
 }
 
+// Phone tab bar (design: B-Home). Mono caps, thin black rule on top, the
+// current tab underlined in red. Wide screens use the top bar instead.
+const TABS = [
+  { label: "Home", href: "/dashboard" },
+  { label: "Galleries", href: "/collections" },
+  { label: "Bookings", href: "/studio/sessions" },
+  { label: "Store", href: "/store" },
+  { label: "Studio", href: "/studio" },
+];
+
+export function SuiteTabBar() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Main" className="md:hidden fixed bottom-0 inset-x-0 z-30 h-[68px] bg-white border-t-[1.5px] rule-ink flex pb-[env(safe-area-inset-bottom)]">
+      {TABS.map((tab) => (
+        <Link
+          key={tab.href}
+          href={tab.href}
+          aria-current={pathname === tab.href ? "page" : undefined}
+          className={`tabbar-item flex-1 min-w-0 flex items-center justify-center ${pathname === tab.href ? "is-active" : ""}`}
+        >
+          <L>{tab.label}</L>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export function SuiteShell({ children, name, businessName }: { children: React.ReactNode; name: string; businessName: string }) {
   const initial = (businessName || name || "P").charAt(0).toUpperCase();
   return (
@@ -109,6 +137,7 @@ export function SuiteShell({ children, name, businessName }: { children: React.R
       <main className="p-4 sm:p-6 md:p-10 max-w-6xl mx-auto">
         {children}
       </main>
+      <SuiteTabBar />
     </div>
   );
 }

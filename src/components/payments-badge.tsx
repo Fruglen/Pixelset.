@@ -13,13 +13,13 @@ export interface PaymentsStatusLite {
 export function PaymentsBadge({ status, className = "" }: { status: PaymentsStatusLite; className?: string }) {
   const tone =
     status.mode === "live"
-      ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+      ? "bg-ok-50 text-ok-800 border-ok-200"
       : status.mode === "test"
         ? "bg-sky-50 text-sky-800 border-sky-200"
         : "bg-amber-50 text-amber-900 border-amber-200";
-  const dot = status.mode === "live" ? "bg-emerald-500" : status.mode === "test" ? "bg-sky-500" : "bg-amber-500";
+  const dot = status.mode === "live" ? "bg-ok-500" : status.mode === "test" ? "bg-sky-500" : "bg-amber-500";
   return (
-    <span data-payments-status={status.mode ?? "none"} className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium ${tone} ${className}`}>
+    <span data-payments-status={status.mode ?? "none"} className={`inline-flex items-center gap-2 rounded border px-3 py-1 text-xs font-medium ${tone} ${className}`}>
       <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden />
       {status.label}
     </span>

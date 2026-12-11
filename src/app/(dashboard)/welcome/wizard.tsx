@@ -400,7 +400,7 @@ export default function WelcomeWizard({
                 <p className="text-sm font-medium">{busy ? "Uploading…" : "Drag photos here or click to choose"}</p>
                 <p className="text-xs text-neutral-400 mt-1">{UPLOAD_LIMITS_TEXT}</p>
               </div>
-              {uploaded > 0 && <p className="text-sm text-emerald-600">{uploaded} photo{uploaded === 1 ? "" : "s"} uploaded.</p>}
+              {uploaded > 0 && <p className="text-sm text-ok-600">{uploaded} photo{uploaded === 1 ? "" : "s"} uploaded.</p>}
               {uploadErrors.map((e) => (
                 <p key={e} className="text-xs text-red-600">
                   {e}

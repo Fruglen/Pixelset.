@@ -233,9 +233,9 @@ export function ContactImportDialog({
               </fieldset>
               {plan ? (
                 <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-md bg-emerald-50 py-2">
-                    <p className="text-lg font-semibold text-emerald-700">{plan.add}</p>
-                    <p className="text-xs text-emerald-700">to add</p>
+                  <div className="rounded-md bg-ok-50 py-2">
+                    <p className="text-lg font-semibold text-ok-700">{plan.add}</p>
+                    <p className="text-xs text-ok-700">to add</p>
                   </div>
                   <div className="rounded-md bg-sky-50 py-2">
                     <p className="text-lg font-semibold text-sky-700">{plan.update}</p>
@@ -261,7 +261,7 @@ export function ContactImportDialog({
                 {(["all", "added", "updated", "skipped"] as const).map((f) => (
                   <button
                     key={f}
-                    className={`text-xs px-3 min-h-[44px] sm:min-h-[36px] rounded-full border ${resultFilter === f ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}
+                    className={`text-xs px-3 min-h-[44px] sm:min-h-[36px] rounded border ${resultFilter === f ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}
                     onClick={() => setResultFilter(f)}
                   >
                     {f === "all" ? `All (${results.length})` : `${f[0].toUpperCase()}${f.slice(1)} (${results.filter((r) => r.outcome === f).length})`}
@@ -278,8 +278,8 @@ export function ContactImportDialog({
                         {r.name || r.email || "(blank)"}
                       </span>
                       <span
-                        className={`text-[11px] px-2 py-0.5 rounded-full whitespace-nowrap ${
-                          r.outcome === "added" ? "bg-emerald-100 text-emerald-700" : r.outcome === "updated" ? "bg-sky-100 text-sky-700" : "bg-neutral-100 text-neutral-600"
+                        className={`text-[11px] px-2 py-0.5 rounded whitespace-nowrap ${
+                          r.outcome === "added" ? "bg-ok-100 text-ok-700" : r.outcome === "updated" ? "bg-sky-100 text-sky-700" : "bg-neutral-100 text-neutral-600"
                         }`}
                       >
                         {r.outcome}

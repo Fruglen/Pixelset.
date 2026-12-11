@@ -30,14 +30,14 @@ export default async function BookingPayPage({ params, searchParams }: { params:
   const waiting = searchParams?.paid && fullDue > 0 && paid === 0;
 
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-ink py-10 px-4 branded" style={brandVars(brand)}>
+    <div className="min-h-screen bg-neutral-50 text-ink py-10 px-4 branded" style={brandVars(brand)}>
       <div className="max-w-xl mx-auto">
         <div className="mb-4"><BrandMark brand={brand} align="center" /></div>
         <h1 className="font-display text-2xl text-center">{b.title || "Your booking"}</h1>
         <p className="text-center text-sm text-neutral-500 mt-1 mb-6">{formatDateTime(b.startsAt)}</p>
 
         {searchParams?.paid && !waiting ? (
-          <p className="text-sm text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-md px-3 py-2 mb-4" role="status">Thank you, your payment was received.</p>
+          <p className="text-sm text-ok-800 bg-ok-50 border border-ok-200 rounded-md px-3 py-2 mb-4" role="status">Thank you, your payment was received.</p>
         ) : null}
         {waiting ? (
           <p className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-md px-3 py-2 mb-4" role="status">
@@ -64,7 +64,7 @@ export default async function BookingPayPage({ params, searchParams }: { params:
         {cancelled ? (
           <p className="text-sm text-neutral-600 text-center mt-5">This booking was cancelled. Nothing is due.</p>
         ) : fullDue <= 0 ? (
-          <p className="text-sm text-emerald-700 text-center mt-5">This booking is paid in full. Thank you!</p>
+          <p className="text-sm text-ok-700 text-center mt-5">This booking is paid in full. Thank you!</p>
         ) : (
           <div className="mt-5 bg-white border border-neutral-200 rounded-xl p-5">
             <PayBox

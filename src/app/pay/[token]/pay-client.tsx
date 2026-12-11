@@ -86,7 +86,7 @@ export function PayClient({
   }
   if (status === "PAID") {
     return (
-      <p className="text-center text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-4 py-3">
+      <p className="text-center text-sm text-ok-700 bg-ok-50 border border-ok-200 rounded-md px-4 py-3">
         This invoice is paid in full, thank you!
       </p>
     );
@@ -111,7 +111,7 @@ export function PayClient({
             <div
               key={inst.id}
               className={`flex items-center justify-between gap-3 rounded-md border px-4 py-3 text-sm ${
-                inst.paid ? "border-emerald-200 bg-emerald-50" : inst.overdue ? "border-red-200 bg-red-50" : "border-neutral-200"
+                inst.paid ? "border-ok-200 bg-ok-50" : inst.overdue ? "border-red-200 bg-red-50" : "border-neutral-200"
               }`}
             >
               <div>
@@ -123,7 +123,7 @@ export function PayClient({
               <div className="flex items-center gap-3">
                 <span className="font-medium">{money(inst.amountCents)}</span>
                 {inst.paid ? (
-                  <span className="text-emerald-600 text-xs font-medium">✓ Paid</span>
+                  <span className="text-ok-600 text-xs font-medium">✓ Paid</span>
                 ) : canPayOnline ? (
                   <button
                     className="btn-primary !py-1.5 !px-3"

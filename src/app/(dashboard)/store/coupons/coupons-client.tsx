@@ -273,7 +273,7 @@ export default function CouponsClient({ coupons, sheets }: { coupons: Coupon[]; 
                       <p className="label">Kinds of product</p>
                       <div className="flex flex-wrap gap-2">
                         {CATS.map((c) => (
-                          <button key={c} type="button" onClick={() => set({ categories: tick(draft.categories, c) })} className={`min-h-[44px] px-3 rounded-full border text-sm ${draft.categories.includes(c) ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300"}`}>
+                          <button key={c} type="button" onClick={() => set({ categories: tick(draft.categories, c) })} className={`min-h-[44px] px-3 rounded border text-sm ${draft.categories.includes(c) ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300"}`}>
                             {catName(c)}
                           </button>
                         ))}

@@ -39,7 +39,7 @@ export default async function QuotePage({ params }: { params: { token: string } 
   // Fix batch 2026-11-20: site palette + font theme for the document
   const theme = await documentTheme(quote.userId);
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-ink py-10 px-4 branded doc-themed" style={docVars(theme)} data-doc-palette={theme.paletteId} data-doc-font={theme.fontThemeId}>
+    <div className="min-h-screen bg-neutral-50 text-ink py-10 px-4 branded doc-themed" style={docVars(theme)} data-doc-palette={theme.paletteId} data-doc-font={theme.fontThemeId}>
       <DocThemeHead theme={theme} />
       <div className="max-w-2xl mx-auto">
         <div className="mb-3"><BrandMark brand={brand} /></div>
@@ -126,7 +126,7 @@ export default async function QuotePage({ params }: { params: { token: string } 
 
         <div className="mt-8">
           {quote.status === "ACCEPTED" ? (
-            <p className="text-center text-sm text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-md px-4 py-3">
+            <p className="text-center text-sm text-ok-700 bg-ok-50 border border-ok-200 rounded-md px-4 py-3">
               You accepted this quote{quote.acceptedAt ? ` on ${formatDate(quote.acceptedAt)}` : ""}. {business} will
               send an invoice shortly.
             </p>

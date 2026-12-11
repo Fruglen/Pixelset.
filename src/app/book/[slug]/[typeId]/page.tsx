@@ -71,7 +71,7 @@ export default async function BookSessionPage({
   const studioLimits = STUDIO_LIMITS[(await planFor(user.id)).studio];
   const brand = await brandFor(user.id);
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-ink branded" style={brandVars(brand)}>
+    <div className="min-h-screen bg-neutral-50 text-ink branded" style={brandVars(brand)}>
       <header className="border-b border-neutral-200 bg-white">
         <div className="max-w-2xl mx-auto px-6 py-6 flex items-center justify-between">
           <Link href={`/book/${params.slug}`} className="text-sm text-neutral-500 hover:text-neutral-900">

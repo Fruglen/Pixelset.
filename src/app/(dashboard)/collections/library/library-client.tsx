@@ -80,7 +80,7 @@ export default function LibraryClient({ photos, uploadHref, initialSort = "modif
           <button
             key={id}
             onClick={() => setChip(id)}
-            className={`px-3 py-1 rounded-full text-sm border transition-colors ${
+            className={`px-3 py-1 rounded text-sm border transition-colors ${
               chip === id ? "border-neutral-900 bg-neutral-900 text-white" : "border-neutral-200 text-neutral-600 hover:border-neutral-400"
             }`}
           >

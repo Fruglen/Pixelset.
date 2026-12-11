@@ -19,7 +19,7 @@ export async function PATCH(req: NextRequest) {
   for (const k of ["brandColor", "brandAccent"] as const) {
     if (typeof body[k] === "string") {
       const v = body[k].trim();
-      if (v && !validHex(v)) return NextResponse.json({ error: "Colours must be hex values like #8a7357" }, { status: 400 });
+      if (v && !validHex(v)) return NextResponse.json({ error: "Colours must be hex values like #111111" }, { status: 400 });
       data[k] = v;
     }
   }

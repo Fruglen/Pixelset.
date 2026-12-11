@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { BusinessProfile, ProfileField } from "@/lib/account-prefs";
 
 const SIZE_NOTE = "Upload JPG, PNG, or GIF. Recommended size: 300x300px.";
-const SWATCHES = ["#000000", "#FFFFFF", "#1ABC9C", "#2C3E50", "#8A7357", "#C0392B", "#FF3E7A", "#F39C12", "#2980B9", "#7F8C8D"];
+const SWATCHES = ["#000000", "#FFFFFF", "#2C3E50", "#8A7357", "#D7261E", "#FF3E7A", "#F39C12", "#2980B9", "#7F8C8D"];
 
 type Initial = {
   businessName: string;

@@ -72,7 +72,7 @@ export function PlanSwitcher({
         Studio Manager Pro unlocks: {unlocks.studioPro.join(", ")}.{" "}
         {v.studio === "pro" ? "Unlocked on your plan." : "Locked on your current Studio Manager plan."}
       </p>
-      {msg && <p className="text-sm text-emerald-600 mt-2">{msg}</p>}
+      {msg && <p className="text-sm text-ok-600 mt-2">{msg}</p>}
     </div>
   );
 }

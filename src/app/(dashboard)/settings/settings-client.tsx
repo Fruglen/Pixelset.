@@ -91,8 +91,8 @@ export default function AccountSettingsClient({
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg">Email sending</h2>
             <span
-              className={`text-xs px-2 py-1 rounded-full ${
-                email.connected ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"
+              className={`text-xs px-2 py-1 rounded ${
+                email.connected ? "bg-ok-50 text-ok-700" : "bg-neutral-100 text-neutral-500"
               }`}
             >
               {email.connected ? "Resend connected" : "Not connected"}
@@ -126,7 +126,7 @@ export default function AccountSettingsClient({
             </button>
             <span className="text-xs text-neutral-400">Sends to {user.email}</span>
           </div>
-          {testMsg && <p className="text-sm text-emerald-600">{testMsg}</p>}
+          {testMsg && <p className="text-sm text-ok-600">{testMsg}</p>}
           {testError && <p className="text-sm text-red-600">{testError}</p>}
         </section>
 
@@ -152,7 +152,7 @@ export default function AccountSettingsClient({
           </div>
         </section>
 
-        {msg && <p className="text-sm text-emerald-600">{msg}</p>}
+        {msg && <p className="text-sm text-ok-600">{msg}</p>}
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button className="btn-primary">Save Settings</button>
       </form>

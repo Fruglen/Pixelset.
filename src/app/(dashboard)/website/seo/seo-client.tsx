@@ -209,7 +209,7 @@ export function SeoClient({ siteSlug, logoText, pages: initialPages, redirects }
 
   return (
     <div className="space-y-10">
-      {note ? <p className="text-sm text-emerald-700">{note}</p> : null}
+      {note ? <p className="text-sm text-ok-700">{note}</p> : null}
 
       <section>
         <div className="flex items-center justify-between mb-3">
@@ -227,7 +227,7 @@ export function SeoClient({ siteSlug, logoText, pages: initialPages, redirects }
               <summary className="px-4 py-3 cursor-pointer flex items-center gap-3 list-none">
                 <span className="text-sm font-medium flex-1">{page.title}</span>
                 <span className="text-xs text-neutral-400">/{page.slug}</span>
-                <span className={`text-xs ${page.seoTitle || page.seoDescription ? "text-emerald-600" : "text-neutral-400"}`}>
+                <span className={`text-xs ${page.seoTitle || page.seoDescription ? "text-ok-600" : "text-neutral-400"}`}>
                   {page.seoTitle || page.seoDescription ? "customized" : "defaults"}
                 </span>
               </summary>
@@ -273,7 +273,7 @@ export function SeoClient({ siteSlug, logoText, pages: initialPages, redirects }
         <h2 className="font-medium">Image alt text</h2>
         <p className="text-sm text-neutral-500 mb-3">
           Describe each image for search engines and screen readers.{" "}
-          {missingAlt > 0 ? <span className="text-amber-600">{missingAlt} image{missingAlt === 1 ? "" : "s"} missing alt text.</span> : <span className="text-emerald-600">All images have alt text.</span>}
+          {missingAlt > 0 ? <span className="text-amber-600">{missingAlt} image{missingAlt === 1 ? "" : "s"} missing alt text.</span> : <span className="text-ok-600">All images have alt text.</span>}
         </p>
         <div className="space-y-3">
           {pages.filter((p) => p.images.length > 0).map((page) => (
@@ -281,7 +281,7 @@ export function SeoClient({ siteSlug, logoText, pages: initialPages, redirects }
               <summary className="px-4 py-3 cursor-pointer flex items-center gap-3 list-none">
                 <span className="text-sm font-medium flex-1">{page.title}</span>
                 <span className="text-xs text-neutral-400">{page.images.length} image{page.images.length === 1 ? "" : "s"}</span>
-                {page.images.some((im) => !im.alt.trim()) ? <span className="text-xs text-amber-600">missing alt</span> : <span className="text-xs text-emerald-600">✓</span>}
+                {page.images.some((im) => !im.alt.trim()) ? <span className="text-xs text-amber-600">missing alt</span> : <span className="text-xs text-ok-600">✓</span>}
               </summary>
               <div className="border-t border-neutral-100 px-4 py-4 space-y-2">
                 {page.images.map((im, i) => (

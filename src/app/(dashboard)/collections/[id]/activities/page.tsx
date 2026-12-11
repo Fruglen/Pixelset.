@@ -244,7 +244,7 @@ export default async function ActivitiesTab({
                   </div>
                   <div className="flex items-center gap-4 text-xs text-neutral-500 shrink-0">
                     <span>{formatCurrency(o.totalCents)}</span>
-                    <span className="px-2 py-0.5 rounded-full bg-neutral-100">{o.status.toLowerCase()}</span>
+                    <span className="px-2 py-0.5 rounded bg-neutral-100">{o.status.toLowerCase()}</span>
                     <span>{formatDateTime(o.createdAt)}</span>
                   </div>
                 </Link>

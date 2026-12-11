@@ -20,7 +20,7 @@ function fmtDate(iso: string) {
 }
 
 const BADGE: Record<string, string> = {
-  SIGNED: "bg-emerald-100 text-emerald-700",
+  SIGNED: "bg-ok-100 text-ok-700",
   SENT: "bg-blue-100 text-blue-700",
   AWAITING_SECOND: "bg-amber-100 text-amber-700",
   AWAITING_BUSINESS: "bg-amber-200 text-amber-900",
@@ -198,7 +198,7 @@ export function ContractsClient({
                     {c.signedAt ? ` · signed ${fmtDate(c.signedAt)}` : ""}
                   </p>
                 </div>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${BADGE[c.status] ?? BADGE.DRAFT}`}>
+                <span className={`text-[10px] px-2 py-0.5 rounded font-medium whitespace-nowrap ${BADGE[c.status] ?? BADGE.DRAFT}`}>
                   {CONTRACT_STATUS_LABELS[c.status] ?? c.status.replace("_", " ")}
                 </span>
               </Link>

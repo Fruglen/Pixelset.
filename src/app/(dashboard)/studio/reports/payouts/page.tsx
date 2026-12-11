@@ -100,7 +100,7 @@ export default async function StudioPayoutsPage() {
                       {new Date(`${d}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                     </td>
                     <td className="px-4 py-2">
-                      <span className="text-[11px] uppercase tracking-wide rounded px-1.5 py-0.5 bg-emerald-50 text-emerald-700">Received</span>
+                      <span className="text-[11px] uppercase tracking-wide rounded px-1.5 py-0.5 bg-ok-50 text-ok-700">Received</span>
                     </td>
                     <td className="px-4 py-2">{g.count}</td>
                     <td className="px-4 py-2 capitalize">{Array.from(g.methods).join(", ")}</td>

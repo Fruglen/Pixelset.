@@ -53,7 +53,7 @@ export function AnimationSettings({ initial }: { initial: { style: string; speed
           {ANIMATION_SPEEDS.map((s) => (
             <button
               key={s.id}
-              className={`px-3 py-1.5 rounded-full text-xs border ${speed === s.id ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300"}`}
+              className={`px-3 py-1.5 rounded text-xs border ${speed === s.id ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300"}`}
               onClick={() => apply(style, s.id)}
             >
               {s.name}

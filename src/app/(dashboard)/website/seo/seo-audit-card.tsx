@@ -9,7 +9,7 @@ const LEVEL: Record<AuditIssue["level"], { label: string; cls: string }> = {
 };
 
 export function SeoAuditCard({ score, issues, checked }: { score: number; issues: AuditIssue[]; checked: number }) {
-  const tone = score >= 85 ? "text-emerald-700" : score >= 60 ? "text-amber-700" : "text-red-700";
+  const tone = score >= 85 ? "text-ok-700" : score >= 60 ? "text-amber-700" : "text-red-700";
   return (
     <section className="card p-4 sm:p-5" id="seo-check" data-seo-score={score}>
       <div className="flex items-start gap-4 flex-wrap">

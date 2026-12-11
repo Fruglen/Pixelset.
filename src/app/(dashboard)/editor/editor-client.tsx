@@ -602,13 +602,13 @@ export default function EditorClient({ collections, destinations = [], aiConnect
                   Both live behind the same Photo Editor add-on gate. */}
               <div className="card p-2 flex flex-wrap items-center gap-2">
                 <button
-                  className={`text-xs px-3 py-1.5 rounded-full border ${mode === "standard" ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"}`}
+                  className={`text-xs px-3 py-1.5 rounded border ${mode === "standard" ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"}`}
                   onClick={() => setMode("standard")}
                 >
                   Standard editor
                 </button>
                 <button
-                  className={`text-xs px-3 py-1.5 rounded-full border ${mode === "pro" ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"}`}
+                  className={`text-xs px-3 py-1.5 rounded border ${mode === "pro" ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"}`}
                   onClick={() => setMode("pro")}
                 >
                   Pro Editor (Photopea)
@@ -709,7 +709,7 @@ export default function EditorClient({ collections, destinations = [], aiConnect
                       <button
                         key={a.id}
                         onClick={() => pickAspect(a.id)}
-                        className={`text-xs px-3 py-1 rounded-full border ${
+                        className={`text-xs px-3 py-1 rounded border ${
                           cropAspect === a.id
                             ? "bg-neutral-900 text-white border-neutral-900"
                             : "border-neutral-300 text-neutral-600 hover:border-neutral-500"
@@ -734,7 +734,7 @@ export default function EditorClient({ collections, destinations = [], aiConnect
                   <button
                     key={p.name}
                     onClick={() => applyPreset(p.name)}
-                    className={`text-xs px-3 py-1.5 rounded-full border ${
+                    className={`text-xs px-3 py-1.5 rounded border ${
                       preset === p.name ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600 hover:border-neutral-500"
                     }`}
                   >
@@ -744,7 +744,7 @@ export default function EditorClient({ collections, destinations = [], aiConnect
                 {styleInfo ? (
                   <button
                     onClick={() => { setAdjust(styleInfo.adjust); setPreset("Your style"); }}
-                    className={`text-xs px-3 py-1.5 rounded-full border ${
+                    className={`text-xs px-3 py-1.5 rounded border ${
                       preset === "Your style" ? "bg-violet-700 text-white border-violet-700" : "border-violet-300 text-violet-700 hover:border-violet-500"
                     }`}
                     title={`Learned from ${styleInfo.pairs} of your past edited photos`}
@@ -935,9 +935,9 @@ export default function EditorClient({ collections, destinations = [], aiConnect
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="text-sm font-medium">AI tools</p>
                   {aiToolsConnected ? (
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-brand-50 text-brand-700">Connected</span>
+                    <span className="text-xs px-2 py-0.5 rounded bg-brand-50 text-brand-700">Connected</span>
                   ) : (
-                    <span className="text-xs px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-500">Not connected</span>
+                    <span className="text-xs px-2 py-0.5 rounded bg-neutral-100 text-neutral-500">Not connected</span>
                   )}
                 </div>
                 {aiToolsConnected ? (
@@ -1109,7 +1109,7 @@ function CullingPanel({
         </p>
       ) : null}
       {note ? <p className="text-sm text-neutral-600 mb-3">{note}</p> : null}
-      {applied ? <p className="text-sm text-emerald-700 mb-3">{applied}</p> : null}
+      {applied ? <p className="text-sm text-ok-700 mb-3">{applied}</p> : null}
       {rows ? (
         <>
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2 max-h-[52vh] overflow-y-auto pr-1">
@@ -1123,7 +1123,7 @@ function CullingPanel({
                     <img src={r.url} alt={r.filename} className="w-full aspect-square object-cover" loading="lazy" />
                   </button>
                   <div className="absolute top-1 left-1 flex gap-1">
-                    <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${r.score >= 65 ? "bg-emerald-600 text-white" : r.score >= 40 ? "bg-amber-500 text-white" : "bg-red-600 text-white"}`}>{r.score}</span>
+                    <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${r.score >= 65 ? "bg-ok-600 text-white" : r.score >= 40 ? "bg-amber-500 text-white" : "bg-red-600 text-white"}`}>{r.score}</span>
                     {r.groupBest ? <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-neutral-900 text-white">Best of G{r.group + 1}</span> : null}
                   </div>
                   {call ? (

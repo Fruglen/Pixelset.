@@ -61,7 +61,7 @@ export function PayoutPanel() {
       <div className="card p-4 space-y-3" id="instant-payouts">
         <div className="flex items-center justify-between gap-2">
           <p className="text-sm font-medium">Card payouts</p>
-          <span data-payments-status={info.mode ?? "none"} className={`text-xs px-2 py-0.5 rounded-full ${info.mode === "live" ? "bg-emerald-50 text-emerald-700" : info.mode === "test" ? "bg-sky-50 text-sky-700" : "bg-amber-50 text-amber-800"}`}>
+          <span data-payments-status={info.mode ?? "none"} className={`text-xs px-2 py-0.5 rounded ${info.mode === "live" ? "bg-ok-50 text-ok-700" : info.mode === "test" ? "bg-sky-50 text-sky-700" : "bg-amber-50 text-amber-800"}`}>
             {info.label}
           </span>
         </div>
@@ -93,7 +93,7 @@ export function PayoutPanel() {
         ) : (
           <p className="text-sm text-neutral-600">Stripe could not show your balance right now.</p>
         )}
-        {msg ? <p className={`text-sm ${msg.ok ? "text-emerald-600" : "text-red-600"}`} role="status">{msg.text}</p> : null}
+        {msg ? <p className={`text-sm ${msg.ok ? "text-ok-600" : "text-red-600"}`} role="status">{msg.text}</p> : null}
       </div>
 
       <div className="card p-4 space-y-2" id="tax-forms">

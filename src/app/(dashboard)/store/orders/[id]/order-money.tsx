@@ -163,7 +163,7 @@ export default function OrderMoney(props: {
         </form>
       ) : null}
 
-      {msg ? <p className={`text-sm ${msg.ok ? "text-emerald-600" : "text-red-600"}`} role="status">{msg.text}</p> : null}
+      {msg ? <p className={`text-sm ${msg.ok ? "text-ok-600" : "text-red-600"}`} role="status">{msg.text}</p> : null}
     </div>
   );
 }

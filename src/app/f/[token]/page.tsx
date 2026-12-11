@@ -26,7 +26,7 @@ export default async function LeadFormPage({ params, searchParams }: { params: {
   const fields = parseQuestionFields(form.fields);
   const embed = searchParams.embed === "1";
   return (
-    <div className={`${embed ? "bg-white p-4" : "min-h-screen bg-[#faf9f7] py-12 px-4"} text-ink`}>
+    <div className={`${embed ? "bg-white p-4" : "min-h-screen bg-neutral-50 py-12 px-4"} text-ink`}>
       <div className="max-w-xl mx-auto">
         {!embed ? <p className="text-center text-xs uppercase tracking-[0.25em] text-neutral-400 mb-2">{user.businessName || user.name}</p> : null}
         <h1 className="font-display text-2xl text-center">{form.heading || form.name}</h1>

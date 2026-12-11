@@ -47,7 +47,7 @@ export default async function PayPage({ params, searchParams }: { params: { toke
   // Fix batch 2026-11-20: site palette + font theme for the document
   const theme = await documentTheme(invoice.userId);
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-ink py-10 px-4 branded doc-themed print-area print-page-number" style={docVars(theme)} data-doc-palette={theme.paletteId} data-doc-font={theme.fontThemeId}>
+    <div className="min-h-screen bg-neutral-50 text-ink py-10 px-4 branded doc-themed print-area print-page-number" style={docVars(theme)} data-doc-palette={theme.paletteId} data-doc-font={theme.fontThemeId}>
       <DocThemeHead theme={theme} />
       <div className="max-w-2xl mx-auto">
         {/* Night build (Extras): repeated studio header on printed invoices */}
@@ -73,9 +73,9 @@ export default async function PayPage({ params, searchParams }: { params: { toke
         ) : null}
         <p className={`text-sm mt-2 mb-8 ${minimal ? "" : "text-center"} ${modern ? "hidden" : ""}`}>
           <span
-            className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-medium ${
+            className={`inline-block px-2.5 py-0.5 rounded text-xs font-medium ${
               status === "PAID"
-                ? "bg-emerald-100 text-emerald-700"
+                ? "bg-ok-100 text-ok-700"
                 : status === "OVERDUE"
                   ? "bg-red-100 text-red-700"
                   : status === "PARTIAL"

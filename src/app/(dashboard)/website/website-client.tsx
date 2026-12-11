@@ -95,7 +95,7 @@ export function CreateWebsite({
           <div className="flex flex-wrap justify-center gap-2 mb-8">
             <button
               onClick={() => setCategory("all")}
-              className={`px-4 py-2 min-h-[44px] text-sm rounded-full transition-colors ${
+              className={`px-4 py-2 min-h-[44px] text-sm rounded transition-colors ${
                 category === "all"
                   ? "bg-neutral-900 text-white"
                   : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
@@ -107,7 +107,7 @@ export function CreateWebsite({
               <button
                 key={f.id}
                 onClick={() => setCategory(f.id)}
-                className={`px-4 py-2 min-h-[44px] text-sm rounded-full transition-colors ${
+                className={`px-4 py-2 min-h-[44px] text-sm rounded transition-colors ${
                   category === f.id
                     ? "bg-neutral-900 text-white"
                     : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
@@ -404,7 +404,7 @@ export function PagesList({ pages, siteSlug, landings }: { pages: PageRow[]; sit
           </div>
         )}
       </div>
-      {note ? <p className="text-sm text-emerald-700 mb-3">{note}</p> : null}
+      {note ? <p className="text-sm text-ok-700 mb-3">{note}</p> : null}
       {importOpen ? (
         <div className="card p-4 mb-4">
           <p className="text-sm font-medium mb-2">Import a page from a share code</p>

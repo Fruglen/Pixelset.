@@ -265,7 +265,7 @@ function AiAssist({ value, onChange }: { value: string; onChange: (v: unknown) =
             <button
               key={a.id}
               type="button"
-              className="text-[11px] border border-neutral-300 rounded-full px-2.5 py-1 hover:border-neutral-900 disabled:opacity-50"
+              className="text-[11px] border border-neutral-300 rounded px-2.5 py-1 hover:border-neutral-900 disabled:opacity-50"
               disabled={!!busy || !value.trim()}
               onClick={() => run(a.id)}
             >
@@ -520,7 +520,7 @@ function DeviceLayoutSettings({ block, onChange }: { block: Block; onChange: (ke
             key={d}
             type="button"
             onClick={() => setTab(d)}
-            className={`text-xs px-3 py-1 rounded-full border ${tab === d ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}
+            className={`text-xs px-3 py-1 rounded border ${tab === d ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}
           >
             {d === "tablet" ? "Tablet" : "Mobile"}
             {dev[d] ? " •" : ""}
@@ -916,7 +916,7 @@ export function PageEditor({
                     key={d.id}
                     type="button"
                     onClick={() => setPreviewDevice(d.id)}
-                    className={`text-xs px-3 py-1 rounded-full border ${previewDevice === d.id ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}
+                    className={`text-xs px-3 py-1 rounded border ${previewDevice === d.id ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-300 text-neutral-600"}`}
                   >
                     {d.label}
                   </button>

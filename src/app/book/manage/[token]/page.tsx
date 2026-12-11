@@ -46,7 +46,7 @@ export default async function ManageBookingPage({ params }: { params: { token: s
 
   const brand = await brandFor(b.userId);
   return (
-    <div className="min-h-screen bg-[#faf9f7] text-ink branded" style={brandVars(brand)}>
+    <div className="min-h-screen bg-neutral-50 text-ink branded" style={brandVars(brand)}>
       <header className="border-b border-neutral-200 bg-white">
         <div className="max-w-2xl mx-auto px-6 py-6 flex items-center justify-between">
           <span className="text-sm text-neutral-500">Your booking</span>
@@ -61,7 +61,7 @@ export default async function ManageBookingPage({ params }: { params: { token: s
         <div className="card p-5 text-sm space-y-2">
           <div className="flex justify-between">
             <span className="text-neutral-500">Status</span>
-            <span className={b.status === "CONFIRMED" ? "text-emerald-600" : b.status === "AWAITING_CLIENT" ? "text-amber-600" : ""}>
+            <span className={b.status === "CONFIRMED" ? "text-ok-600" : b.status === "AWAITING_CLIENT" ? "text-amber-600" : ""}>
               {b.approvalState === "REQUESTED" ? "Waiting for the photographer's approval" : STATUS_COPY[b.status] ?? b.status}
             </span>
           </div>
@@ -96,7 +96,7 @@ export default async function ManageBookingPage({ params }: { params: { token: s
               <span className="text-neutral-500">Contract</span>
               <span className="text-right">
                 {contractState === "TO_SIGN" ? null : (
-                  <span className={`block ${contractState === "SIGNED" ? "text-emerald-600" : "text-amber-600"}`}>{clientContractLabel(b.contract)}</span>
+                  <span className={`block ${contractState === "SIGNED" ? "text-ok-600" : "text-amber-600"}`}>{clientContractLabel(b.contract)}</span>
                 )}
                 <a className="underline inline-flex items-center min-h-[44px]" href={`/sign/${b.contract.token}`}>
                   {contractState === "TO_SIGN" ? "Open to sign" : "View"}

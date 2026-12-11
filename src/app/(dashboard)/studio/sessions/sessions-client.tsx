@@ -78,7 +78,7 @@ export function SessionsClient({ bookingSlug, types }: { bookingSlug: string; ty
             {t.isMini ? (
               <span
                 className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
-                  t.published ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
+                  t.published ? "bg-ok-100 text-ok-700" : "bg-amber-100 text-amber-700"
                 }`}
               >
                 {t.published ? "PUBLISHED" : "UNPUBLISHED"}
@@ -86,7 +86,7 @@ export function SessionsClient({ bookingSlug, types }: { bookingSlug: string; ty
             ) : (
               <span
                 className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${
-                  t.active ? "bg-emerald-100 text-emerald-700" : "bg-neutral-100 text-neutral-500"
+                  t.active ? "bg-ok-100 text-ok-700" : "bg-neutral-100 text-neutral-500"
                 }`}
               >
                 {t.active ? "BOOKABLE" : "HIDDEN"}

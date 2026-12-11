@@ -72,7 +72,7 @@ export function ReschedulePanel({ token, currentLabel }: { token: string; curren
     return post({ action: "reschedule", date, time });
   }
 
-  if (done) return <div className="card p-5 text-sm text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-md">{done}</div>;
+  if (done) return <div className="card p-5 text-sm text-ok-700 bg-ok-50 border border-ok-100 rounded-md">{done}</div>;
 
   return (
     <div className="card p-5 space-y-4">

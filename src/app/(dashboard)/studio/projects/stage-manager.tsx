@@ -150,7 +150,7 @@ export function StageManager({
 
         <div className="px-5 py-4 overflow-y-auto flex-1 space-y-3">
           {error ? <p className="text-sm text-red-600">{error}</p> : null}
-          {notice ? <p className="text-sm text-emerald-700">{notice}</p> : null}
+          {notice ? <p className="text-sm text-ok-700">{notice}</p> : null}
 
           {tab === "stages" ? (
             <>

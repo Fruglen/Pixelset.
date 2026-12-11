@@ -884,7 +884,7 @@ export default function PhotosClient({
                   </span>
                   <span
                     className={
-                      q.status === "done" ? "text-emerald-600" : q.status === "error" ? "text-red-600" : "text-neutral-500"
+                      q.status === "done" ? "text-ok-600" : q.status === "error" ? "text-red-600" : "text-neutral-500"
                     }
                   >
                     {q.status === "done" ? "Uploaded" : q.status === "error" ? "Failed" : q.status === "uploading" ? `${q.progress}%` : "Waiting"}
@@ -1024,7 +1024,7 @@ export default function PhotosClient({
           >
             Delete
           </button>
-          {bulkMsg && <span className={`text-xs ${bulkMsg.ok ? "text-emerald-600" : "text-red-600"}`}>{bulkMsg.text}</span>}
+          {bulkMsg && <span className={`text-xs ${bulkMsg.ok ? "text-ok-600" : "text-red-600"}`}>{bulkMsg.text}</span>}
         </div>
       )}
 
@@ -1073,7 +1073,7 @@ export default function PhotosClient({
             </button>
           </div>
           {picflowResult && (
-            <p className={`text-sm ${picflowResult.ok ? "text-emerald-600" : "text-red-600"}`}>
+            <p className={`text-sm ${picflowResult.ok ? "text-ok-600" : "text-red-600"}`}>
               {picflowResult.message}
             </p>
           )}
@@ -1124,7 +1124,7 @@ export default function PhotosClient({
           type="button"
           onClick={() => setStarredOnly((v) => !v)}
           aria-pressed={starredOnly}
-          className={`text-xs px-2 py-1 rounded border ${starredOnly ? "bg-amber-50 border-amber-300 text-amber-700" : "border-neutral-200 text-neutral-500 hover:text-neutral-900"}`}
+          className={`text-xs px-2 py-1 rounded border ${starredOnly ? "bg-brand-50 border-brand-500 text-brand-700" : "border-neutral-200 text-neutral-500 hover:text-neutral-900"}`}
         >
           ★ {starredOnly ? "Showing starred photos" : "Show starred only"} ({sets.reduce((n, st) => n + st.photos.filter((p) => p.starred).length, 0)})
         </button>
@@ -1268,7 +1268,7 @@ export default function PhotosClient({
             // Mobile fix 2026-12-10: 2 columns on phones up to 5 on desktop.
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-3">
               {set.photos.filter(shown).map((p) => (
-                <div key={p.id} className="group relative card overflow-hidden">
+                <div key={p.id} className={`group relative card ${selected.has(p.id) ? "pick-ring" : ""}`}>
                   <div className="aspect-square bg-neutral-100">
                     <Thumb p={p} />
                   </div>
@@ -1280,7 +1280,7 @@ export default function PhotosClient({
                     title="Select for bulk actions"
                   />
                   <div className="absolute top-8 left-2 flex flex-col gap-1 items-start">
-                    {p.starred && <span className="text-[10px] bg-amber-400 text-white px-1.5 py-0.5 rounded">★</span>}
+                    {p.starred && <span className="frame-tag is-picked" title="Starred">★</span>}
                     {p.hiddenByClient && <span className="text-[9px] bg-violet-600 text-white px-1.5 py-0.5 rounded" title={`Hidden from guests by ${p.hiddenByClient}`}>Hidden by client</span>}
                     {p.watermarkMode !== "inherit" && (
                       <span className="text-[9px] bg-neutral-800/80 text-white px-1.5 py-0.5 rounded">
@@ -1310,8 +1310,12 @@ export default function PhotosClient({
                       Private
                     </span>
                   )}
-                  <div className="p-1.5 flex items-center justify-between gap-1 text-[11px]">
-                    <span className="truncate text-neutral-500" title={p.filename}>
+                  <div className="p-1.5 flex items-center justify-between gap-1.5 text-[11px]">
+                    {/* Contact sheet: frame number (place in the set), then the file name */}
+                    <span className={`frame-no shrink-0 ${selected.has(p.id) || p.starred ? "is-picked" : ""}`}>
+                      {String(set.photos.indexOf(p) + 1).padStart(3, "0")}
+                    </span>
+                    <span className="truncate text-neutral-500 flex-1 min-w-0" title={p.filename}>
                       {p.filename}
                     </span>
                     {p.isExternal && (
@@ -1485,7 +1489,7 @@ export default function PhotosClient({
                     Preview email
                   </button>
                 </div>
-                {inviteSent && <p className="text-xs text-emerald-600">{inviteSent}</p>}
+                {inviteSent && <p className="text-xs text-ok-600">{inviteSent}</p>}
               </form>
               {invitePreview && (
                 <div className="mt-3 border border-neutral-200 rounded overflow-hidden">
@@ -1708,7 +1712,7 @@ export default function PhotosClient({
                   {chapterBusy ? "Saving…" : "Save chapters"}
                 </button>
               </div>
-              {chapterMsg && <p className="text-xs text-emerald-600 mt-1">{chapterMsg}</p>}
+              {chapterMsg && <p className="text-xs text-ok-600 mt-1">{chapterMsg}</p>}
               {chapterError && <p className="text-xs text-red-600 mt-1">{chapterError}</p>}
             </div>
             <div>

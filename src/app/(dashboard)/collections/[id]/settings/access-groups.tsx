@@ -181,7 +181,7 @@ export default function AccessGroupsSection({
           </button>
         </div>
         {error && <p className="text-sm text-red-600">{error}</p>}
-        {saved && <p className="text-sm text-emerald-600">{saved}</p>}
+        {saved && <p className="text-sm text-ok-600">{saved}</p>}
       </div>
     </section>
   );

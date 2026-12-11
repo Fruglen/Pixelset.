@@ -171,7 +171,7 @@ export default async function StudioHomePage() {
                     </Link>
                     <p className="text-sm text-neutral-500">{p.contact?.name ?? "No contact"}</p>
                   </div>
-                  <span className={`text-xs px-2 py-1 rounded-full ${colorClasses(stages.find((x) => x.key === p.stage)?.color).chip}`}>
+                  <span className={`text-xs px-2 py-1 rounded ${colorClasses(stages.find((x) => x.key === p.stage)?.color).chip}`}>
                     {stageLabel(stages, p.stage)}
                   </span>
                 </li>
@@ -201,8 +201,8 @@ export default async function StudioHomePage() {
                       {b.contact ? ` · ${b.contact.name}` : ""}
                     </p>
                   </div>
-                  <span className={`text-xs px-2 py-1 rounded-full ${
-                    b.paymentStatus === "PAID" ? "bg-emerald-100 text-emerald-700" :
+                  <span className={`text-xs px-2 py-1 rounded ${
+                    b.paymentStatus === "PAID" ? "bg-ok-100 text-ok-700" :
                     b.paymentStatus === "RETAINER_PAID" ? "bg-amber-100 text-amber-700" :
                     "bg-neutral-100 text-neutral-600"
                   }`}>
@@ -238,7 +238,7 @@ export default async function StudioHomePage() {
                   <div className="text-right">
                     <p className="font-medium text-neutral-900">{fmtMoney(inv.total)}</p>
                     <span className={`text-xs ${
-                      inv.status === "PAID" ? "text-emerald-600" :
+                      inv.status === "PAID" ? "text-ok-600" :
                       inv.status === "OVERDUE" ? "text-red-600" :
                       "text-neutral-500"
                     }`}>
@@ -273,8 +273,8 @@ export default async function StudioHomePage() {
                       {doc.type} · {doc.contact}
                     </p>
                   </div>
-                  <span className={`text-xs px-2 py-1 rounded-full ${
-                    doc.status === "SIGNED" || doc.status === "COMPLETED" || doc.status === "HAS_RESPONSES" ? "bg-emerald-100 text-emerald-700" :
+                  <span className={`text-xs px-2 py-1 rounded ${
+                    doc.status === "SIGNED" || doc.status === "COMPLETED" || doc.status === "HAS_RESPONSES" ? "bg-ok-100 text-ok-700" :
                     doc.status === "AWAITING_BUSINESS" ? "bg-amber-100 text-amber-800" :
                     doc.status === "SENT" || doc.status === "AWAITING_SECOND" ? "bg-blue-100 text-blue-700" :
                     "bg-neutral-100 text-neutral-600"

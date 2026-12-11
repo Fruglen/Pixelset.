@@ -69,7 +69,7 @@ export function PayBox(props: {
     setError(data.error || "We could not open the payment page. You have not been charged.");
   }
 
-  if (paid) return <p className="text-sm text-emerald-700 text-center" role="status">Paid with your gift card. Thank you!</p>;
+  if (paid) return <p className="text-sm text-ok-700 text-center" role="status">Paid with your gift card. Thank you!</p>;
 
   if (!online) {
     return (

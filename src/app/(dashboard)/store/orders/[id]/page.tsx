@@ -75,7 +75,7 @@ export default async function OrderDetailPage({ params, searchParams }: { params
           </Link>
           <h2 className="text-xl font-display mt-1">
             {order.number}
-            {order.atCost ? <span className="ml-2 align-middle text-xs font-sans px-2 py-1 rounded-full bg-neutral-100 text-neutral-700">Your order, at lab cost</span> : null}
+            {order.atCost ? <span className="ml-2 align-middle text-xs font-sans px-2 py-1 rounded bg-neutral-100 text-neutral-700">Your order, at lab cost</span> : null}
           </h2>
           <p className="text-sm text-neutral-500">
             {formatDateTime(order.createdAt)} · {order.collection ? (
@@ -110,7 +110,7 @@ export default async function OrderDetailPage({ params, searchParams }: { params
           {awaiting ? (
             <div className="space-y-2">
               <p className="text-sm">
-                <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 mr-1">Awaiting payment</span>
+                <span className="text-xs px-2 py-0.5 rounded bg-amber-50 text-amber-700 mr-1">Awaiting payment</span>
                 {order.paymentMethod === "offline" ? "Offline payment" : order.paymentMethod === "paypal" ? "PayPal payment" : "Card payment"} of {fmtMoney(order.totalCents)}
               </p>
               <p className="text-xs text-neutral-500">
@@ -123,11 +123,11 @@ export default async function OrderDetailPage({ params, searchParams }: { params
           ) : (
             <p className="text-sm">
               {order.paymentStatus === "REFUNDED" ? (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-700 mr-1">Refunded</span>
+                <span className="text-xs px-2 py-0.5 rounded bg-neutral-100 text-neutral-700 mr-1">Refunded</span>
               ) : order.paymentStatus === "PARTIALLY_REFUNDED" ? (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 mr-1">Part refunded</span>
+                <span className="text-xs px-2 py-0.5 rounded bg-amber-50 text-amber-700 mr-1">Part refunded</span>
               ) : (
-                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 mr-1">Paid</span>
+                <span className="text-xs px-2 py-0.5 rounded bg-ok-50 text-ok-700 mr-1">Paid</span>
               )}
               Paid by <span className="font-medium">{order.paymentMethod}</span>
               {order.processor ? <span className="text-neutral-500"> through {processorName(order.processor)}</span> : null}

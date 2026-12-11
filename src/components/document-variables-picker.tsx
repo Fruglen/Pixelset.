@@ -38,7 +38,7 @@ export function DocumentVariablesPicker({
     setEditing(false);
   }
 
-  const chip = "text-xs border rounded-full px-3 min-h-[36px] sm:min-h-[32px] hover:bg-neutral-100 disabled:opacity-50";
+  const chip = "text-xs border rounded px-3 min-h-[36px] sm:min-h-[32px] hover:bg-neutral-100 disabled:opacity-50";
 
   return (
     <div className="space-y-2">

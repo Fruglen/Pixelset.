@@ -113,7 +113,7 @@ export default function PreviewQualitySection({ initial }: { initial: { previewS
             <button className="btn-primary shrink-0 whitespace-nowrap" onClick={save} disabled={saving}>
               {saving ? "Saving…" : "Save Preview Quality"}
             </button>
-            {msg && <span className={`text-sm ${msg.ok ? "text-emerald-600" : "text-red-600"}`}>{msg.text}</span>}
+            {msg && <span className={`text-sm ${msg.ok ? "text-ok-600" : "text-red-600"}`}>{msg.text}</span>}
           </div>
         </div>
         <div>
