@@ -147,3 +147,90 @@ test("expiry reminders: each of the three reminders goes once, at its own time",
   assert.deepEqual(dueReminderSlots({ expiresAt: inDays(5), now, days: [14, null, null], sent: "", legacySent: true }), []);
   assert.deepEqual(dueReminderSlots({ expiresAt: inDays(-1), now, days: [14, 7, 1], sent: "", legacySent: false }), []);
 });
+
+// ---- Organising: QR matching, bulk share, CSV, homepage ----
+import QRCode from "qrcode";
+import jsQR from "jsqr";
+import sharp from "sharp";
+import { matchCode, parseMatchCode, planMatches } from "../src/lib/qr-match";
+import { bulkShareEmail, galleryDetailsCsv, csvCell } from "../src/lib/gallery-share";
+import { sortHome, homeShowList } from "../src/lib/gallery-home";
+import { sharpenSigma, renditionFile } from "../src/lib/previews";
+
+test("QR cards: a printed card photographed inside a larger photo is read back to its collection", async () => {
+  const id = "cmabc123def456ghi789";
+  const qr = await QRCode.toBuffer(matchCode(id), { width: 400, margin: 2, errorCorrectionLevel: "H" });
+  // Put the card on a grey "photo" so the code is only part of the frame.
+  const photo = await sharp({ create: { width: 1200, height: 800, channels: 3, background: { r: 120, g: 120, b: 120 } } })
+    .composite([{ input: qr, left: 380, top: 200 }])
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const found = jsQR(new Uint8ClampedArray(photo.data), photo.info.width, photo.info.height);
+  assert.equal(parseMatchCode(found?.data), id);
+  assert.equal(parseMatchCode("https://example.com"), null);
+});
+
+test("QR cards: photos follow the card before them, cards are left out", () => {
+  const plan = planMatches(
+    [
+      { name: "001.jpg", card: null },
+      { name: "002.jpg", card: "colA" },
+      { name: "003.jpg", card: null },
+      { name: "004.jpg", card: null },
+      { name: "005.jpg", card: "colB" },
+      { name: "006.jpg", card: null },
+      { name: "007.jpg", card: "gone" },
+      { name: "008.jpg", card: null },
+    ],
+    ["colA", "colB"]
+  );
+  assert.deepEqual(plan.groups, [
+    { collectionId: "colA", files: ["003.jpg", "004.jpg"] },
+    { collectionId: "colB", files: ["006.jpg"] },
+  ]);
+  assert.deepEqual(plan.unmatched, ["001.jpg", "008.jpg"]);
+  assert.deepEqual(plan.cards, ["002.jpg", "005.jpg", "007.jpg"]);
+  assert.deepEqual(plan.unknownCards, ["007.jpg"]);
+});
+
+test("bulk share email: each client gets their own link, password and PIN", () => {
+  const m = bulkShareEmail({ galleryName: "Smith <Wedding>", link: "https://app.example/g/smith", clientName: "Ann Smith", business: "Lake Studio", password: "rose-1234", pin: "4821", coverUrl: "https://img.example/c.jpg", note: "See you soon", expiryLabel: "March 1, 2027" });
+  assert.ok(m.text.startsWith("Hi Ann,"));
+  assert.ok(m.text.includes("https://app.example/g/smith") && m.text.includes("Gallery password: rose-1234") && m.text.includes("Download PIN: 4821"));
+  assert.ok(m.html.includes("Smith &lt;Wedding&gt;") && !m.html.includes("<Wedding>"));
+  const plain = bulkShareEmail({ galleryName: "A", link: "https://x/g/a", clientName: "", business: "B", password: "", pin: "", coverUrl: "", note: "", expiryLabel: "" });
+  assert.ok(!plain.text.includes("PIN") && !plain.html.includes("<img"));
+});
+
+test("gallery details CSV: quoted properly and safe to open in a spreadsheet", () => {
+  assert.equal(csvCell('a "b", c'), '"a ""b"", c"');
+  assert.equal(csvCell("=HYPERLINK(1)"), "'=HYPERLINK(1)");
+  const csv = galleryDetailsCsv([{ name: "Smith, Jones", link: "https://x/g/s", status: "Published", eventDate: "2027-01-02", expires: "", password: "pw", pin: "1234", client: "Ann", clientEmail: "a@b.co", tags: "wedding", photos: 12 }]);
+  const lines = csv.trim().split("\n");
+  assert.equal(lines.length, 2);
+  assert.ok(lines[0].startsWith("Collection,Link,Status"));
+  assert.ok(lines[1].startsWith('"Smith, Jones",https://x/g/s,Published,2027-01-02,,pw,1234,Ann,a@b.co,wedding,12'));
+});
+
+test("homepage: sort orders and which details show", () => {
+  const rows = [
+    { name: "Beta", eventDate: new Date("2026-05-01"), createdAt: new Date("2026-06-01") },
+    { name: "alpha", eventDate: new Date("2026-07-01"), createdAt: new Date("2026-01-01") },
+    { name: "Gamma", eventDate: null, createdAt: new Date("2026-08-01") },
+  ];
+  assert.deepEqual(sortHome(rows, "name").map((r) => r.name), ["alpha", "Beta", "Gamma"]);
+  assert.deepEqual(sortHome(rows, "newest").map((r) => r.name), ["Gamma", "Beta", "alpha"]);
+  assert.deepEqual(sortHome(rows, "oldest").map((r) => r.name), ["alpha", "Beta", "Gamma"]);
+  assert.deepEqual(sortHome(rows, "event").map((r) => r.name), ["alpha", "Beta", "Gamma"]);
+  assert.ok(homeShowList("about,email,phone,website,social").includes("address"));
+  assert.deepEqual(homeShowList("about"), ["about"]);
+  assert.deepEqual(homeShowList(""), []);
+});
+
+test("preview sharpening: off keeps the old cache file, on gets its own", () => {
+  assert.equal(sharpenSigma("standard"), 0);
+  assert.ok(sharpenSigma("strong") > sharpenSigma("light"));
+  assert.equal(renditionFile("p1", 1024, 85, "standard"), renditionFile("p1", 1024, 85));
+  assert.notEqual(renditionFile("p1", 1024, 85, "light"), renditionFile("p1", 1024, 85));
+});

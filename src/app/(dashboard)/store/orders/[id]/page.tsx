@@ -10,6 +10,9 @@ import LabPanel from "./lab-panel";
 import ResendDownloads from "./resend-downloads";
 import { resendConnected } from "@/lib/mailer";
 import MarkPaid from "./mark-paid";
+import OrderMoney from "./order-money";
+import { orderRefundable } from "@/lib/store-orders";
+import { isStripeTag, processorName } from "@/lib/processors";
 import { SupportActions } from "./support-actions";
 import { formatStoreMoney, regionName } from "@/lib/store-rates";
 
@@ -90,14 +93,27 @@ export default async function OrderDetailPage({ params }: { params: { id: string
             <div className="space-y-2">
               <p className="text-sm">
                 <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 mr-1">Awaiting payment</span>
-                Offline payment of {fmtMoney(order.totalCents)}
+                {order.paymentMethod === "offline" ? "Offline payment" : order.paymentMethod === "paypal" ? "PayPal payment" : "Card payment"} of {fmtMoney(order.totalCents)}
               </p>
-              <p className="text-xs text-neutral-500">Downloads and lab orders are held until you mark it received.</p>
+              <p className="text-xs text-neutral-500">
+                {order.paymentMethod === "offline"
+                  ? "Downloads and lab orders are held until you mark it received."
+                  : "The client has not finished paying yet. Downloads and lab orders are sent the moment the payment lands. If they pay you another way, mark it received."}
+              </p>
               {order.status !== "CANCELLED" && <MarkPaid orderId={order.id} />}
             </div>
           ) : (
             <p className="text-sm">
+              {order.paymentStatus === "REFUNDED" ? (
+                <span className="text-xs px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-700 mr-1">Refunded</span>
+              ) : order.paymentStatus === "PARTIALLY_REFUNDED" ? (
+                <span className="text-xs px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 mr-1">Part refunded</span>
+              ) : (
+                <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 mr-1">Paid</span>
+              )}
               Paid by <span className="font-medium">{order.paymentMethod}</span>
+              {order.processor ? <span className="text-neutral-500"> through {processorName(order.processor)}</span> : null}
+              {order.paidAt ? <span className="text-neutral-500"> on {formatDateTime(order.paidAt)}</span> : null}
             </p>
           )}
           {payout && (
@@ -122,6 +138,21 @@ export default async function OrderDetailPage({ params }: { params: { id: string
           </p>
         </div>
       </div>
+
+      <OrderMoney
+        orderId={order.id}
+        currencySymbol={fmtMoney(0).replace(/[\d.,\s]/g, "")}
+        refundableCents={order.status === "CANCELLED" && awaiting ? 0 : orderRefundable(order)}
+        refundableLabel={fmtMoney(orderRefundable(order))}
+        refundedLabel={order.refundedCents > 0 ? fmtMoney(order.refundedCents) : ""}
+        viaStripe={isStripeTag(order.processor) && order.paymentRef.startsWith("pi_")}
+        awaiting={awaiting}
+        cancelled={order.status === "CANCELLED"}
+        customerName={order.customerName}
+        customerEmail={order.customerEmail}
+        shippingAddress={order.shippingAddress}
+        items={order.items.map((i) => ({ id: i.id, label: `${i.productName}${i.variantName ? `, ${i.variantName}` : ""}${i.photoName ? ` (${i.photoName})` : ""}`, qty: i.qty, unit: fmtMoney(i.unitCents) }))}
+      />
 
       <div className="card overflow-x-auto">
         <table className="w-full text-sm">

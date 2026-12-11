@@ -47,6 +47,8 @@ type Product = {
   pricingMode: string;
   markupPct: number;
   packageItems: string;
+  allPhotos: boolean;
+  pickCount: number;
   variants: Variant[];
   frames: Frame[];
 };
@@ -71,6 +73,8 @@ type Draft = {
   pricingMode: string; // FIXED | MARKUP
   markupPct: string;
   components: PackageComponent[];
+  digitalKind: string; // SINGLE | PICK | ALL
+  pickCount: string;
 };
 
 const emptyDraft = (lab: boolean): Draft => ({
@@ -85,6 +89,8 @@ const emptyDraft = (lab: boolean): Draft => ({
   pricingMode: "FIXED",
   markupPct: "",
   components: [],
+  digitalKind: "SINGLE",
+  pickCount: "5",
 });
 
 export default function SheetEditor({ sheet }: { sheet: Sheet }) {
@@ -132,6 +138,8 @@ export default function SheetEditor({ sheet }: { sheet: Sheet }) {
       pricingMode: p.pricingMode,
       markupPct: String(p.markupPct),
       components: parseComponents(p.packageItems),
+      digitalKind: p.allPhotos ? "ALL" : p.pickCount > 0 ? "PICK" : "SINGLE",
+      pickCount: String(p.pickCount || 5),
     });
     setError("");
   }
@@ -169,6 +177,8 @@ export default function SheetEditor({ sheet }: { sheet: Sheet }) {
       pricingMode: draft.pricingMode,
       markupPct,
       packageItems: draft.category === "PACKAGE" ? draft.components : [],
+      allPhotos: draft.category === "DIGITAL" && draft.digitalKind === "ALL",
+      pickCount: draft.category === "DIGITAL" && draft.digitalKind === "PICK" ? Math.max(2, Math.round(Number(draft.pickCount) || 0)) : 0,
       variants,
       frames,
     };
@@ -305,7 +315,7 @@ export default function SheetEditor({ sheet }: { sheet: Sheet }) {
                 )}
                 <p className="text-[11px] text-neutral-400 mt-2">
                   {p.category === "DIGITAL"
-                    ? "Digital · 7-day download link"
+                    ? `${p.allPhotos ? "All photos in the gallery" : p.pickCount > 0 ? `Download package, client picks ${p.pickCount} photos` : "Single photo download"} · 7-day download link`
                     : `${p.selfFulfilled ? "Self-fulfilled" : `Lab (${sheet.lab || "WHCC"})`} · shipping $${(p.shippingCents / 100).toFixed(2)}`}
                 </p>
               </div>
@@ -640,6 +650,22 @@ export default function SheetEditor({ sheet }: { sheet: Sheet }) {
                   />
                   Self-fulfilled (you print & ship)
                 </label>
+              </div>
+            )}
+            {draft.category === "DIGITAL" && (
+              <div className="space-y-2">
+                <label className="label" htmlFor="digital-kind">What the client gets</label>
+                <select id="digital-kind" className="input" value={draft.digitalKind} onChange={(e) => setDraft({ ...draft, digitalKind: e.target.value })}>
+                  <option value="SINGLE">One photo per purchase</option>
+                  <option value="PICK">A package: the client picks a set number of photos</option>
+                  <option value="ALL">Every photo in the gallery for one price</option>
+                </select>
+                {draft.digitalKind === "PICK" ? (
+                  <div className="max-w-40">
+                    <label className="label" htmlFor="pick-count">Photos in the package</label>
+                    <input id="pick-count" className="input" type="number" min={2} max={200} value={draft.pickCount} onChange={(e) => setDraft({ ...draft, pickCount: e.target.value })} />
+                  </div>
+                ) : null}
               </div>
             )}
             {draft.category === "DIGITAL" && (

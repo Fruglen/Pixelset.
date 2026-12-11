@@ -34,6 +34,7 @@ A webhook is how Stripe tells Pixora "this payment went through".
 2. Endpoint address: `https://YOUR-PIXORA-ADDRESS/api/stripe/webhook`
 3. Choose these events:
    - `checkout.session.completed`
+   - `checkout.session.expired`
    - `payment_intent.succeeded`
    - `payment_intent.payment_failed`
    - `charge.refunded`

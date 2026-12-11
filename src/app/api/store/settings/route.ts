@@ -32,6 +32,9 @@ export async function PATCH(req: NextRequest) {
   if (typeof body.currency === "string" && (STORE_CURRENCIES as readonly string[]).includes(body.currency)) data.currency = body.currency;
   if (typeof body.cardPayments === "boolean") data.cardPayments = body.cardPayments;
   if (typeof body.offlinePayments === "boolean") data.offlinePayments = body.offlinePayments;
+  if (typeof body.paypalPayments === "boolean") data.paypalPayments = body.paypalPayments;
+  // Minimum order: goods after coupons, before shipping, tax and gift cards. 0 = no minimum.
+  if ("minOrderCents" in body) data.minOrderCents = Math.min(100000000, Math.max(0, Math.round(Number(body.minOrderCents) || 0)));
   if (typeof body.offlineInstructions === "string") data.offlineInstructions = body.offlineInstructions.slice(0, 1000);
   if (body.taxMode === "AUTO" || body.taxMode === "MANUAL") data.taxMode = body.taxMode;
   if (typeof body.taxShipping === "boolean") data.taxShipping = body.taxShipping;
@@ -49,7 +52,8 @@ export async function PATCH(req: NextRequest) {
   if (body.giftCardSharing === "Email" || body.giftCardSharing === "Link") data.giftCardSharing = body.giftCardSharing;
   const card = typeof data.cardPayments === "boolean" ? data.cardPayments : profile.cardPayments;
   const offline = typeof data.offlinePayments === "boolean" ? data.offlinePayments : profile.offlinePayments;
-  if (!card && !offline) return NextResponse.json({ error: "Keep at least one payment method switched on" }, { status: 400 });
+  const paypal = typeof data.paypalPayments === "boolean" ? data.paypalPayments : profile.paypalPayments;
+  if (!card && !offline && !paypal) return NextResponse.json({ error: "Keep at least one payment method switched on" }, { status: 400 });
 
   await db.storeProfile.update({ where: { id: profile.id }, data });
   return NextResponse.json({ ok: true });

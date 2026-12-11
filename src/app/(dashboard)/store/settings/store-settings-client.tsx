@@ -11,6 +11,8 @@ type Profile = {
   currency: string;
   cardPayments: boolean;
   offlinePayments: boolean;
+  paypalPayments: boolean;
+  minOrderCents: number;
   offlineInstructions: string;
   digitalLicense: string;
   termsOfSale: string;
@@ -29,8 +31,10 @@ export default function StoreSettingsClient({
   profile,
   labKeyPresent,
   webhookPresent,
+  payments,
 }: {
   profile: Profile;
+  payments: { label: string; mode: "test" | "live" | null; cardReady: boolean; paypalReady: boolean };
   labKeyPresent: boolean;
   webhookPresent: boolean;
 }) {
@@ -40,6 +44,8 @@ export default function StoreSettingsClient({
   const [currency, setCurrency] = useState(profile.currency);
   const [cardPayments, setCardPayments] = useState(profile.cardPayments);
   const [offlinePayments, setOfflinePayments] = useState(profile.offlinePayments);
+  const [paypalPayments, setPaypalPayments] = useState(profile.paypalPayments);
+  const [minOrder, setMinOrder] = useState(profile.minOrderCents ? (profile.minOrderCents / 100).toFixed(2) : "");
   const [offlineInstructions, setOfflineInstructions] = useState(profile.offlineInstructions);
   const [digitalLicense, setDigitalLicense] = useState(profile.digitalLicense);
   const [termsOfSale, setTermsOfSale] = useState(profile.termsOfSale);
@@ -69,6 +75,8 @@ export default function StoreSettingsClient({
         currency,
         cardPayments,
         offlinePayments,
+        paypalPayments,
+        minOrderCents: Math.round((parseFloat(minOrder.replace(",", ".")) || 0) * 100),
         offlineInstructions,
         digitalLicense,
         termsOfSale,
@@ -126,11 +134,26 @@ export default function StoreSettingsClient({
         <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Payment Methods</h2>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={cardPayments} onChange={(e) => setCardPayments(e.target.checked)} />
-          Card payments at checkout
+          Card, Apple Pay and Google Pay at checkout
+          <span
+            className={`text-xs px-2 py-0.5 rounded-full ${payments.cardReady ? (payments.mode === "live" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700") : "bg-neutral-100 text-neutral-600"}`}
+          >
+            {payments.cardReady ? payments.label : "Payments not connected yet"}
+          </span>
         </label>
-        <p className="text-xs text-neutral-400 -mt-1 ml-6">
-          Online card payment is not enabled yet. Orders stay awaiting payment until you mark them paid, whatever this setting says.
+        <p className="text-xs text-neutral-500 -mt-1 ml-6">
+          {payments.cardReady
+            ? "Clients pay on a secure Stripe page. The order turns Paid by itself, download links are emailed and lab orders are sent."
+            : "Clients can't pay by card yet. Orders wait as Awaiting payment until you mark them paid. "}
+          {!payments.cardReady ? <a className="underline" href="/studio/settings#payments">Set up payments</a> : null}
         </p>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={paypalPayments} onChange={(e) => setPaypalPayments(e.target.checked)} />
+          PayPal at checkout
+          <span className={`text-xs px-2 py-0.5 rounded-full ${payments.paypalReady ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-600"}`}>
+            {payments.paypalReady ? "Connected" : "Not connected yet"}
+          </span>
+        </label>
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={offlinePayments} onChange={(e) => setOfflinePayments(e.target.checked)} />
           Offline payment (cash, bank transfer, check)
@@ -144,6 +167,17 @@ export default function StoreSettingsClient({
             </p>
           </div>
         )}
+      </div>
+
+      <div id="minimum-order" className="card p-5 space-y-3 scroll-mt-32">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Minimum order</h2>
+        <div className="max-w-48">
+          <label className="label" htmlFor="min-order">Smallest order you accept</label>
+          <input id="min-order" className="input" inputMode="decimal" placeholder="0.00" value={minOrder} onChange={(e) => setMinOrder(e.target.value)} />
+        </div>
+        <p className="text-xs text-neutral-500">
+          Counts the products in the cart after any coupon, before shipping and tax. Leave empty for no minimum. Clients see how much more to add.
+        </p>
       </div>
 
       <div className="card p-5 space-y-3">

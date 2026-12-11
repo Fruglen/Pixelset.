@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { cancelUnpaidOrder } from "./order-checkout";
 import { applyInvoicePayment } from "./invoice-pay";
 import { processorTag, readStripeSession } from "./processors";
 import { recordLedgerRefund, settleBookingPayment, settlePayLinkPayment } from "./pay-settle";
@@ -107,6 +108,16 @@ export async function handleStripeEvent(event: StripeEvent): Promise<string> {
       }
       if (!s.paid) return "checkout not paid yet";
       return settleFromMetadata(md, s.paymentIntent || s.id, { sessionId: s.id, email: s.email, amountCents: s.amountTotal, account: event.account });
+    }
+
+    case "checkout.session.expired": {
+      // The client opened the payment page for a store order and never paid.
+      // Free the order (and any gift card balance it was holding) unless a
+      // newer payment page has been opened for it since.
+      if (md.kind !== "order" || !md.orderId) return "nothing to release";
+      const order = await db.order.findUnique({ where: { id: md.orderId }, select: { stripeSessionId: true } });
+      if (!order || order.stripeSessionId !== String(o.id ?? "")) return "a newer payment page exists";
+      return (await cancelUnpaidOrder(md.orderId, "The client opened the payment page but did not pay before it expired.")) ? "unpaid order cancelled" : "order already settled";
     }
 
     case "payment_intent.succeeded": {

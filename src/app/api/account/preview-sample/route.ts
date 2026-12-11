@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { loadPhotoBytes } from "@/lib/watermark";
-import { clampPreviewSize, clampQuality } from "@/lib/previews";
+import { clampPreviewSize, clampQuality, sharpenSigma } from "@/lib/previews";
 
 export const runtime = "nodejs";
 
@@ -23,9 +23,13 @@ export async function GET(req: NextRequest) {
   if (!src) {
     src = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: { r: 140, g: 120, b: 95 } } }).jpeg().toBuffer();
   }
-  const out = await sharp(src, { limitInputPixels: 300_000_000 })
+  let img = sharp(src, { limitInputPixels: 300_000_000 })
     .rotate()
-    .resize({ width: size, height: size, fit: "inside", withoutEnlargement: true })
+    .resize({ width: size, height: size, fit: "inside", withoutEnlargement: true });
+  // G16: preview the chosen sharpening too.
+  const sigma = sharpenSigma(req.nextUrl.searchParams.get("sharpen"));
+  if (sigma > 0) img = img.sharpen({ sigma });
+  const out = await img
     .jpeg({ quality, mozjpeg: true, chromaSubsampling: quality >= 90 ? "4:4:4" : "4:2:0" })
     .toBuffer();
   const meta = await sharp(out).metadata();

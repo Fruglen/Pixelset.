@@ -2,7 +2,7 @@
 // contact, footer). Pure presentational, so the public /gh page and the
 // Homepage editor's live preview render exactly the same thing.
 
-export type HomeCollection = { id: string; slug: string; name: string; dateLabel: string; cover: string };
+export type HomeCollection = { id: string; slug: string; name: string; dateLabel: string; cover: string; tags?: string[] };
 
 export type HomeViewData = {
   businessName: string;
@@ -12,6 +12,10 @@ export type HomeViewData = {
   about: string;
   contact: { email: string; phone: string; address: string };
   year: number;
+  // Gallery build 2026-12-11 (G88, G99)
+  tags?: string[];
+  activeTag?: string;
+  folders?: { name: string; slug: string; count: number; locked: boolean }[];
 };
 
 export function GalleryHomeView({ data, linkBase = "/g/", interactive = true }: { data: HomeViewData; linkBase?: string; interactive?: boolean }) {
@@ -51,6 +55,22 @@ export function GalleryHomeView({ data, linkBase = "/g/", interactive = true }: 
 
       <section className="max-w-5xl mx-auto px-6 py-14">
         <h2 className="text-center text-xs tracking-[0.3em] uppercase text-neutral-500 mb-8">Recent Galleries</h2>
+        {data.tags && data.tags.length > 0 ? (
+          <div className="flex flex-wrap justify-center gap-2 mb-8" data-testid="home-tags">
+            <a href={interactive ? "?" : undefined} className={`px-4 py-2.5 rounded-full text-xs tracking-wide border ${!data.activeTag ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-200 text-neutral-600"}`}>
+              All
+            </a>
+            {data.tags.map((t) => (
+              <a
+                key={t}
+                href={interactive ? `?tag=${encodeURIComponent(t)}` : undefined}
+                className={`px-4 py-2.5 rounded-full text-xs tracking-wide border ${data.activeTag === t ? "bg-neutral-900 text-white border-neutral-900" : "border-neutral-200 text-neutral-600"}`}
+              >
+                {t}
+              </a>
+            ))}
+          </div>
+        ) : null}
         {recent.length === 0 ? (
           <p className="text-center text-sm text-neutral-500">No galleries to show yet.</p>
         ) : (
@@ -70,6 +90,23 @@ export function GalleryHomeView({ data, linkBase = "/g/", interactive = true }: 
           </div>
         )}
       </section>
+
+      {data.folders && data.folders.length > 0 ? (
+        <section className="max-w-5xl mx-auto px-6 pb-14" data-testid="home-folders">
+          <h2 className="text-center text-xs tracking-[0.3em] uppercase text-neutral-500 mb-8">Folders</h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {data.folders.map((f) => (
+              <a key={f.slug} href={interactive ? `/folder/${f.slug}` : undefined} className="block border border-neutral-200 rounded-lg px-5 py-4 hover:border-neutral-400">
+                <p className="text-sm tracking-wide uppercase">{f.name}</p>
+                <p className="text-xs text-neutral-500 mt-1">
+                  {f.count} {f.count === 1 ? "gallery" : "galleries"}
+                  {f.locked ? " · password needed" : ""}
+                </p>
+              </a>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {data.about ? (
         <section className="bg-neutral-50 px-6 py-14">

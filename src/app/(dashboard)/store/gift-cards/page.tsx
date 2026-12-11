@@ -19,6 +19,9 @@ export default async function GiftCardsPage() {
           balanceCents: g.balanceCents,
           active: g.active,
           recipient: g.recipient,
+          kind: g.kind,
+          expiresAt: g.expiresAt ? g.expiresAt.toISOString().slice(0, 10) : "",
+          expired: Boolean(g.expiresAt && g.expiresAt.getTime() < Date.now()),
         }))}
       />
     </>

@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { isExpired } from "@/lib/utils";
+import { hasAccess } from "@/lib/home-access";
+import { PasswordGate } from "@/components/password-gate";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +17,7 @@ async function load(slug: string) {
   if (!folder || !folder.isPublic) return null;
   const collections = await db.collection.findMany({
     where: { folderId: folder.id, status: "PUBLISHED" },
-    orderBy: { createdAt: "desc" },
+    orderBy: folder.sortBy === "date" ? [{ eventDate: "desc" }, { createdAt: "desc" }] : { name: "asc" },
     include: { photos: { take: 1, orderBy: { order: "asc" } }, _count: { select: { photos: { where: { deletedAt: null } } } } },
   });
   return { folder, user: folder.user, collections: collections.filter((c) => !isExpired(c.expiresAt)) };
@@ -31,6 +33,8 @@ export default async function FolderSharePage({ params }: { params: { slug: stri
   if (!d) notFound();
   const { folder, user, collections } = d;
   const brand = user.businessName || user.name;
+  // G77: one password for the whole folder.
+  if (!hasAccess("folder", folder.id, folder.password)) return <PasswordGate kind="folder" slug={params.slug} title={folder.name} who={brand} />;
   return (
     <div className="min-h-screen bg-[#faf9f7] text-ink">
       <div className="max-w-5xl mx-auto px-4 py-14">
@@ -42,7 +46,7 @@ export default async function FolderSharePage({ params }: { params: { slug: stri
         {collections.length === 0 ? (
           <p className="text-sm text-neutral-500 text-center mt-10">No galleries are published here yet.</p>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-5 mt-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 mt-10">
             {collections.map((c) => (
               <Link key={c.id} href={`/g/${c.slug}`} className="card overflow-hidden group block">
                 <div className="aspect-[4/3] bg-neutral-100 overflow-hidden">

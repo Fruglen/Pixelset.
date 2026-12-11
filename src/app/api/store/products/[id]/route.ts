@@ -25,6 +25,12 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (PRODUCT_CATEGORIES.some((c) => c.id === body.category)) data.category = body.category;
   if (typeof body.selfFulfilled === "boolean") data.selfFulfilled = body.selfFulfilled;
   if (typeof body.active === "boolean") data.active = body.active;
+  {
+    const digital = String(data.category ?? product.category) === "DIGITAL";
+    if (typeof body.allPhotos === "boolean") data.allPhotos = digital && body.allPhotos;
+    if ("pickCount" in body) data.pickCount = digital && body.allPhotos !== true ? Math.min(200, Math.max(0, Math.round(Number(body.pickCount) || 0))) : 0;
+    if (!digital) Object.assign(data, { allPhotos: false, pickCount: 0 });
+  }
   if ("shippingCents" in body) data.shippingCents = Math.max(0, Math.round(Number(body.shippingCents) || 0));
   // Night build follow-up: markup pricing + package components.
   if (body.pricingMode === "MARKUP" || body.pricingMode === "FIXED") data.pricingMode = body.pricingMode;
