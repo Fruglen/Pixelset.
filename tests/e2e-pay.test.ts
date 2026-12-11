@@ -284,6 +284,28 @@ test("store: change an unpaid order, then cancel it and get the gift card back (
 
 // ---------------------------------------------------------------- studio
 
+test("M83: methods the studio switched off are left out of card checkout, bank debit only from $150", async () => {
+  const set = await api("/api/studio/profile", "PATCH", { payMethodsOff: ["klarna", "not-a-method", "link"] });
+  assert.equal(set.status, 200, set.text);
+  const prof = await db.studioProfile.findFirstOrThrow({ where: { userId } });
+  assert.equal(prof.payMethodsOff, "klarna,link", "unknown ids are dropped");
+  const excludedFor = async (totalCents: number) => {
+    const starts = new Date(Date.now() + 30 * 86400e3);
+    const b = await db.booking.create({ data: { userId, title: "Methods test", startsAt: starts, endsAt: new Date(starts.getTime() + 3600e3), totalCents, retainerCents: 0, paymentStatus: "UNPAID", source: "ONLINE" } });
+    const start = await api(`/api/pay-booking/${b.id}`, "POST", { method: "card", payFull: true }, false);
+    assert.equal(start.status, 200, start.text);
+    assert.match(String(start.json.url), /cs_test_/, "a new checkout was started");
+    const call = fake.calls.filter((c) => c.method === "POST" && c.path === "checkout/sessions").pop()!;
+    await db.booking.delete({ where: { id: b.id } }).catch(() => {});
+    return Object.values((call.params.excluded_payment_method_types ?? {}) as Record<string, string>).sort();
+  };
+  assert.deepEqual(await excludedFor(5000), ["klarna", "link", "us_bank_account"]);
+  assert.deepEqual(await excludedFor(20000), ["klarna", "link"], "bank debit can show from $150");
+  const reset = await api("/api/studio/profile", "PATCH", { payMethodsOff: [] });
+  assert.equal(reset.status, 200, reset.text);
+  assert.deepEqual(await excludedFor(20000), [], "nothing left out once everything is back on");
+});
+
 test("booking: retainer paid with a tip, then the balance in full (M20, M21, M22)", async () => {
   const starts = new Date(Date.now() + 20 * 86400e3);
   const b = await db.booking.create({ data: { userId, title: "Pay test session", startsAt: starts, endsAt: new Date(starts.getTime() + 3600e3), totalCents: 40000, retainerCents: 10000, paymentStatus: "UNPAID", source: "ONLINE" } });

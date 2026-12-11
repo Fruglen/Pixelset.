@@ -37,6 +37,7 @@ export default async function StudioSettingsPage(
         showStripe: p.showStripe,
         showPaypal: p.showPaypal,
         showManual: p.showManual,
+        payMethodsOff: p.payMethodsOff,
         tipsEnabled: p.tipsEnabled,
         terminalLocationId: p.terminalLocationId,
         googleCalendarSync: p.googleCalendarSync,
