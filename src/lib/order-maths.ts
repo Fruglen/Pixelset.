@@ -22,6 +22,13 @@ export async function settleOrderMaths(orderId: string) {
     include: { items: true },
   });
   if (!order) return null;
+  // Store build (labs builder), Dec 11: the photographer's own order at lab
+  // cost (S25) takes no commission and no fee; the lab bills their account.
+  if (order.atCost) {
+    const fixed = { labCostCents: order.subtotalCents, feeCents: 0, commissionCents: 0, payoutCents: 0 };
+    if (order.labCostCents === fixed.labCostCents && order.feeCents === 0 && order.commissionCents === 0 && order.payoutCents === 0) return order;
+    return db.order.update({ where: { id: orderId }, data: fixed });
+  }
 
   const productIds = Array.from(
     new Set(order.items.map((i) => i.productId).filter((x): x is string => !!x)),

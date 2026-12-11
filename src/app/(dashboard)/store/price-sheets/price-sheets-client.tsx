@@ -140,7 +140,7 @@ export function CreatePriceSheetForm({ onCancel }: { onCancel: () => void }) {
                   className={`border rounded-md p-3 text-left text-sm ${fulfillment === "LAB" ? "border-neutral-900 ring-1 ring-neutral-900" : "border-neutral-300"}`}
                 >
                   <span className="font-medium block">Automatic (WHCC)</span>
-                  <span className="text-xs text-neutral-500">Lab prints & ships white-label (mock).</span>
+                  <span className="text-xs text-neutral-500">Your connected lab prints and ships it; choose the lab on the sheet.</span>
                 </button>
               </div>
             </div>

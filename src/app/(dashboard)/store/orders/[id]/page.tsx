@@ -4,9 +4,13 @@ import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/utils";
 import { categoryLabel, getStoreProfile } from "@/lib/store";
-import { labConnected, labConnectionNote } from "@/lib/lab";
+import { selfHalfKey, selfHalfStatus, sweepHeldLabOrders } from "@/lib/lab";
+import { readLabAccounts } from "@/lib/labs/accounts";
+import { labIdFrom, labInfo } from "@/lib/labs/catalog";
+import { getAdapter } from "@/lib/labs/index";
+import { readLabSheet, splitOrderItems } from "@/lib/labs/plan";
 import OrderActions from "./order-actions";
-import LabPanel from "./lab-panel";
+import LabPanel, { SelfHalfCard } from "./lab-panel";
 import ResendDownloads from "./resend-downloads";
 import { resendConnected } from "@/lib/mailer";
 import MarkPaid from "./mark-paid";
@@ -20,11 +24,13 @@ export const dynamic = "force-dynamic";
 
 export default async function OrderDetailPage({ params }: { params: { id: string } }) {
   const user = (await requirePageUser());
+  // Lab orders held for the order delay go out when due, even before the cron is set up.
+  await sweepHeldLabOrders(new Date(), 10, user.id).catch(() => []);
   const order = await db.order.findFirst({
     where: { id: params.id, userId: user.id },
     include: {
       collection: true,
-      items: { include: { product: true } },
+      items: { include: { product: { include: { priceSheet: true } } } },
       labOrders: { orderBy: { createdAt: "asc" } },
     },
   });
@@ -35,21 +41,31 @@ export default async function OrderDetailPage({ params }: { params: { id: string
   ]);
   const awaiting = order.paymentStatus === "AWAITING_PAYMENT";
 
-  const selfItems = order.items.filter(
-    (i) => i.category !== "DIGITAL" && (i.product ? i.product.selfFulfilled : true)
-  );
-  const copyList = Array.from(new Set(selfItems.map((i) => i.photoName).filter(Boolean)));
-  const hasLabItems = order.items.some(
-    (i) => i.category !== "DIGITAL" && i.product && !i.product.selfFulfilled
-  );
   const storeProfile = await getStoreProfile(user.id);
   const fmtMoney = (c: number) => formatStoreMoney(c, storeProfile.currency);
-  const labSettings = {
-    labEnabled: storeProfile.labEnabled,
-    labName: storeProfile.labName,
-    labEmail: storeProfile.labEmail,
-    labEndpoint: storeProfile.labEndpoint,
+  // Store build (labs builder), Dec 11: the two halves of the order (S13).
+  const split = splitOrderItems(
+    order.items.map((i) => ({
+      ...i,
+      selfFulfilled: i.product ? i.product.selfFulfilled : null,
+      lab: i.product?.priceSheet?.fulfillment === "LAB" ? i.product.priceSheet.lab : "",
+    })),
+    storeProfile.labName
+  );
+  const selfItems = split.self;
+  const copyList = Array.from(new Set(selfItems.map((i) => i.photoName).filter(Boolean)));
+  const hasLabItems = split.lab.length > 0;
+  const madeBy = (id: string) => {
+    const lab = split.lab.find((x) => x.id === id);
+    if (lab) return `Lab · ${labInfo(labIdFrom(lab.lab || storeProfile.labName)).name}`;
+    if (split.self.some((x) => x.id === id)) return "Made by you";
+    return "";
   };
+  const labAccounts = readLabAccounts(storeProfile.labAccounts);
+  const selfKey = selfHalfKey(order.id);
+  const [selfStatus, selfEvents] = order.fulfillment === "MIXED" || (split.self.length > 0 && hasLabItems)
+    ? await Promise.all([selfHalfStatus(order.id), db.labOrderEvent.findMany({ where: { labOrderId: selfKey }, orderBy: { createdAt: "asc" } })])
+    : ["NOT_STARTED", []];
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -131,10 +147,8 @@ export default async function OrderDetailPage({ params }: { params: { id: string
           )}
           <p className="text-sm text-neutral-600 mt-1">
             Fulfillment: <span className="font-medium">{order.fulfillment}</span>
-            {hasLabItems &&
-              (labConnected(labSettings)
-                ? ` · lab orders go to ${labSettings.labName}`
-                : " · lab items queued, no lab connected")}
+            {order.atCost ? " · your own order at lab cost, billed to your lab account" : ""}
+            {hasLabItems && split.self.length > 0 ? ` · ${split.lab.length} lab item${split.lab.length === 1 ? "" : "s"}, ${split.self.length} made by you` : ""}
           </p>
         </div>
       </div>
@@ -174,6 +188,8 @@ export default async function OrderDetailPage({ params }: { params: { id: string
                     {i.frameName ? `, ${i.frameName}` : ""}
                   </p>
                   <p className="text-xs text-neutral-400">
+                    {madeBy(i.id) ? <span className="text-neutral-600">{madeBy(i.id)} · </span> : null}
+                    {i.colorCorrect ? <span className="text-neutral-600">colour correction · </span> : null}
                     {categoryLabel(i.category)}
                     {i.downloadToken
                       ? ` · download link ${i.downloadExpires && i.downloadExpires.getTime() > Date.now() ? `expires ${formatDateTime(i.downloadExpires)}` : "expired"}`
@@ -221,8 +237,8 @@ export default async function OrderDetailPage({ params }: { params: { id: string
           </div>
           {storeProfile.whiteLabelPackaging && hasLabItems ? (
             <p className="text-xs text-neutral-500 pt-1">
-              White label packaging is on for this store: lab shipments carry no Pixora or lab branding, only
-              your studio name.
+              White label packaging is on for this store. What each lab does with it is shown on the lab order
+              below.
             </p>
           ) : null}
           {(order.commissionCents > 0 || order.labCostCents > 0 || order.feeCents > 0 || order.payoutCents > 0) && (
@@ -241,28 +257,49 @@ export default async function OrderDetailPage({ params }: { params: { id: string
         </div>
       </div>
 
+      {split.self.length > 0 && hasLabItems && (
+        <SelfHalfCard
+          orderId={order.id}
+          status={selfStatus}
+          items={split.self.map((i) => ({ id: i.id, label: `${i.productName}${i.variantName ? `, ${i.variantName}` : ""}${i.frameName ? `, ${i.frameName}` : ""}`, qty: i.qty, filename: i.photoName }))}
+          events={selfEvents.map((e) => ({ id: e.id, status: e.status, note: e.note, at: formatDateTime(e.createdAt) }))}
+        />
+      )}
+
       <LabPanel
         orderId={order.id}
         hasLabItems={hasLabItems}
-        connected={labConnected(labSettings)}
-        connectionNote={labConnectionNote(labSettings)}
-        labOrders={order.labOrders.map((lo) => ({
-          id: lo.id,
-          status: lo.status,
-          lab: lo.lab,
-          payload: lo.payload,
-          isReprint: lo.isReprint,
-          sentAt: lo.sentAt ? formatDateTime(lo.sentAt) : "",
-          response: lo.response,
-          createdAt: formatDateTime(lo.createdAt),
-          trackingNumber: lo.trackingNumber,
-          carrier: lo.carrier,
-          labReference: lo.labReference,
-          events: events
-            .filter((e) => e.labOrderId === lo.id)
-            .map((e) => ({ id: e.id, status: e.status, note: e.note, source: e.source, at: formatDateTime(e.createdAt) })),
-        }))}
-        held={awaiting}
+        labCount={split.lab.reduce((s, i) => s + i.qty, 0)}
+        atCost={order.atCost}
+        canCreate={hasLabItems && order.status !== "CANCELLED" && !order.labOrders.some((l) => !l.isReprint && l.status !== "CANCELLED")}
+        labOrders={order.labOrders.map((lo) => {
+          const labId = labIdFrom(lo.lab);
+          const info = labInfo(labId);
+          const sheet = readLabSheet(lo.payload);
+          return {
+            id: lo.id,
+            status: lo.status,
+            lab: lo.lab,
+            kind: info.kind,
+            isReprint: lo.isReprint,
+            sentAt: lo.sentAt ? formatDateTime(lo.sentAt) : "",
+            response: lo.response,
+            createdAt: formatDateTime(lo.createdAt),
+            trackingNumber: lo.trackingNumber,
+            carrier: lo.carrier,
+            labReference: lo.labReference,
+            holdUntil: lo.holdUntil && lo.status === "QUEUED" ? formatDateTime(lo.holdUntil) : "",
+            ready: getAdapter(labId).ready(labAccounts[labId]),
+            colorCorrection: info.colorCorrection,
+            packaging: info.packaging,
+            whiteLabel: storeProfile.whiteLabelPackaging,
+            sheet: sheet ? { shipTo: sheet.shipTo, note: sheet.note, items: sheet.items } : null,
+            events: events
+              .filter((e) => e.labOrderId === lo.id)
+              .map((e) => ({ id: e.id, status: e.status, note: e.note, source: e.source, at: formatDateTime(e.createdAt) })),
+          };
+        })}
+        held={awaiting && !order.atCost}
       />
 
       <SupportActions orderId={order.id} />

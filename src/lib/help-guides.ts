@@ -238,7 +238,7 @@ export const HELP_GUIDES: HelpGuide[] = [
     steps: [
       "Build a price sheet with products and variants, then attach it to a collection.",
       "Clients choose Buy on any photo in the gallery. Coupons, gift cards, shipping methods and taxes are set up in the Store menu.",
-      "Orders appear under Orders with their status. Print lab connections are shown as coming soon until a lab account is connected.",
+      "Orders appear under Orders with their status. Connect your own lab under Store settings, Lab connections: WHCC and Prodigi by API key, other labs by their order email. Paid lab orders go out after your order delay.",
     ],
     links: [
       { href: "/store/price-sheets", label: "Price sheets" },

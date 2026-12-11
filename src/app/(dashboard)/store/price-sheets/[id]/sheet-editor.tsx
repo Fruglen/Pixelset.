@@ -249,9 +249,8 @@ export default function SheetEditor({ sheet }: { sheet: Sheet }) {
 
       {isLab && (
         <p className="text-xs text-neutral-500 card p-3">
-          Automatic lab fulfillment is planned but not yet available, so every product on this sheet is fulfilled by
-          you for now. Lab-priced products keep their {sheet.lab} catalog pricing so your sheet is ready when lab
-          routing arrives.
+          Lab products on this sheet are sent to {sheet.lab} automatically once an order is paid (after your order
+          delay). Products marked self-fulfilled stay with you, even in the same order.
         </p>
       )}
 

@@ -71,6 +71,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: { sta
           </Link>
         ))}
         <span className="flex-1" />
+        <Link href="/store/orders/at-cost" className="btn-secondary text-xs min-h-[44px] inline-flex items-center">
+          Buy prints at cost
+        </Link>
         <a href="/api/export?what=orders&format=csv" className="text-xs underline text-neutral-500">
           Export
         </a>
@@ -105,6 +108,9 @@ export default async function OrdersPage({ searchParams }: { searchParams: { sta
                   {o.collection?.name ?? "-"} · {o.items.reduce((s, i) => s + i.qty, 0)} item(s) · {formatDateTime(o.createdAt)}
                 </p>
               </div>
+              {o.atCost && (
+                <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-neutral-100 text-neutral-600 shrink-0">At cost</span>
+              )}
               {o.paymentStatus === "AWAITING_PAYMENT" && (
                 <span className="text-[11px] uppercase tracking-wide px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 shrink-0">Awaiting payment</span>
               )}

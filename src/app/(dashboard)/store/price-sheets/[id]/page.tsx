@@ -2,6 +2,11 @@ import { notFound } from "next/navigation";
 import { requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import SheetEditor from "./sheet-editor";
+import SheetLabOptions from "./sheet-lab-options";
+import { getStoreProfile } from "@/lib/store";
+import { readLabAccounts } from "@/lib/labs/accounts";
+import { labIdFrom } from "@/lib/labs/catalog";
+import { labStatusRows } from "@/lib/labs/index";
 import { parseFrames } from "@/lib/store-rates";
 
 export const dynamic = "force-dynamic";
@@ -16,8 +21,14 @@ export default async function PriceSheetEditorPage({ params }: { params: { id: s
     },
   });
   if (!sheet) notFound();
+  // Store build (labs builder), Dec 11: lab, colour correction and lab product codes.
+  const storeProfile = await getStoreProfile(user.id);
+  const labRows = labStatusRows(readLabAccounts(storeProfile.labAccounts));
+  const labProducts = sheet.products.filter((p) => !p.selfFulfilled && p.category !== "DIGITAL" && p.category !== "PACKAGE");
+  const showLab = sheet.fulfillment === "LAB" || labProducts.length > 0;
 
   return (
+    <div className="space-y-6">
     <SheetEditor
       sheet={{
         id: sheet.id,
@@ -48,5 +59,16 @@ export default async function PriceSheetEditorPage({ params }: { params: { id: s
         })),
       }}
     />
+    {showLab && (
+      <SheetLabOptions
+        sheetId={sheet.id}
+        isLabSheet={sheet.fulfillment === "LAB"}
+        labId={labIdFrom(sheet.fulfillment === "LAB" ? sheet.lab : storeProfile.labName)}
+        colorCorrection={sheet.colorCorrection}
+        labs={labRows.map((r) => ({ id: r.id, name: r.name, kind: r.kind, colorCorrection: r.colorCorrection, status: r.status, ready: r.ready }))}
+        products={labProducts.map((p) => ({ id: p.id, name: p.name, labSku: p.labSku, sizes: p.variants.map((v) => v.name) }))}
+      />
+    )}
+    </div>
   );
 }

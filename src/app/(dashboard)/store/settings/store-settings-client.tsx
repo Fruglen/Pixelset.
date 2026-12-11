@@ -29,7 +29,6 @@ type Profile = {
 
 export default function StoreSettingsClient({
   profile,
-  labKeyPresent,
   webhookPresent,
   payments,
 }: {
@@ -49,10 +48,6 @@ export default function StoreSettingsClient({
   const [offlineInstructions, setOfflineInstructions] = useState(profile.offlineInstructions);
   const [digitalLicense, setDigitalLicense] = useState(profile.digitalLicense);
   const [termsOfSale, setTermsOfSale] = useState(profile.termsOfSale);
-  const [labEnabled, setLabEnabled] = useState(profile.labEnabled);
-  const [labName, setLabName] = useState(profile.labName);
-  const [labEmail, setLabEmail] = useState(profile.labEmail);
-  const [labEndpoint, setLabEndpoint] = useState(profile.labEndpoint);
   const [whiteLabelPackaging, setWhiteLabelPackaging] = useState(profile.whiteLabelPackaging);
   const [orderDelayHours, setOrderDelayHours] = useState(profile.orderDelayHours);
   const [maintainMarkup, setMaintainMarkup] = useState(profile.maintainMarkup);
@@ -80,10 +75,6 @@ export default function StoreSettingsClient({
         offlineInstructions,
         digitalLicense,
         termsOfSale,
-        labEnabled,
-        labName,
-        labEmail,
-        labEndpoint,
         whiteLabelPackaging,
         orderDelayHours,
         maintainMarkup,
@@ -210,7 +201,8 @@ export default function StoreSettingsClient({
           <span className="text-sm text-neutral-500">hours</span>
         </div>
         <p className="text-xs text-neutral-400">
-          How long a new paid order waits before you start fulfilling it, so clients have time to ask for changes.
+          How long a new paid order waits before its lab order goes to the lab, so clients have time to ask for changes.
+          Each order page shows when it goes, and you can send it sooner or edit it first. 0 sends right away.
         </p>
       </div>
 
@@ -263,57 +255,20 @@ export default function StoreSettingsClient({
         <textarea className="input h-28" value={digitalLicense} onChange={(e) => setDigitalLicense(e.target.value)} />
       </div>
 
+      {/* Store build (labs builder), Dec 11: lab accounts moved to Lab connections (below this form). */}
       <div className="card p-5 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Lab Fulfillment</h2>
-          <span className="text-xs px-2 py-1 rounded-full bg-neutral-100 text-neutral-600">Planned</span>
-        </div>
-        <p className="text-sm text-neutral-500">
-          Automatic print lab fulfillment is planned but not yet available. The lab connection settings
-          below are saved with your store. For now, fulfill print orders yourself using the order details
-          and Lightroom copy list.
-        </p>
-        <fieldset disabled className="space-y-3 opacity-60">
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={labEnabled} onChange={(e) => setLabEnabled(e.target.checked)} />
-          Enable sending lab orders to the lab API
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-500">Lab Packaging</h2>
+        <label className="flex items-center gap-2 text-sm min-h-[44px]">
+          <input type="checkbox" checked={whiteLabelPackaging} onChange={(e) => setWhiteLabelPackaging(e.target.checked)} />
+          White label packaging
         </label>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="label">Lab name</label>
-            <input className="input" value={labName} onChange={(e) => setLabName(e.target.value)} placeholder="WHCC" />
-          </div>
-          <div>
-            <label className="label">Lab account email</label>
-            <input className="input" value={labEmail} onChange={(e) => setLabEmail(e.target.value)} placeholder="account@yourstudio.com" />
-          </div>
-        </div>
-        <div>
-          <label className="label">Lab API endpoint</label>
-          <input className="input" value={labEndpoint} onChange={(e) => setLabEndpoint(e.target.value)} placeholder="https://api.whcc.com/orders" />
-        </div>
         <p className="text-xs text-neutral-400">
-          Orders with lab products always generate a complete lab order payload. It is POSTed to the endpoint
-          only when the toggle is on, an endpoint is set, and the LAB_API_KEY environment variable exists
-          {labKeyPresent ? " (key detected)" : " (key not set)"}. Otherwise payloads stay queued on the order,
-          clearly marked as not sent.
+          Lab shipments go out with your studio name, not the lab&rsquo;s. Each lab handles it its own way, shown under
+          Lab connections. Status updates from a lab can also be posted to{" "}
+          <span className="font-mono">/api/store/lab-webhook</span>
+          {webhookPresent ? " (secret set)" : " once LAB_WEBHOOK_SECRET is set"}
+.
         </p>
-        <p className="text-xs text-neutral-400">
-          Lab status updates: the lab POSTs to <span className="font-mono">/api/store/lab-webhook</span> with the
-          LAB_WEBHOOK_SECRET bearer token{webhookPresent ? " (secret detected)" : ", which is not set, so the webhook is Not connected"}.
-          Until then, move lab orders through the timeline by hand on the order page.
-        </p>
-        <div className="border-t border-neutral-100 pt-3">
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={whiteLabelPackaging} onChange={(e) => setWhiteLabelPackaging(e.target.checked)} />
-            White label packaging
-          </label>
-          <p className="text-xs text-neutral-400 mt-1">
-            Lab shipments carry no Pixora or lab branding, only your studio name on the packing label. The
-            choice is written into every lab order payload.
-          </p>
-        </div>
-        </fieldset>
       </div>
 
       {error && <p className="text-sm text-red-600">{error}</p>}
