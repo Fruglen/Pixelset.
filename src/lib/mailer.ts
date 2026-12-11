@@ -56,6 +56,11 @@ export async function fromFor(userId?: string): Promise<string> {
   return defaultFrom();
 }
 
+/** The original Pixora logo at the top of Pixora's own account emails. */
+function pixoraHeader(): string {
+  return `<div style="max-width:560px;margin:0 auto;padding:24px 24px 0;"><img src="${absoluteUrl("/brand/pixora-wordmark.png")}" alt="Pixora" width="118" height="32" style="display:block;border:0;height:32px;width:auto;" /></div>`;
+}
+
 function textToHtml(text: string): string {
   const escaped = text
     .replace(/&/g, "&amp;")
@@ -84,6 +89,8 @@ export async function sendMail(opts: {
   text: string;
   html?: string;
   from?: string;
+  /** Pixora's own account mail (password, sign-in, account): shows the Pixora logo on top. */
+  pixoraBrand?: boolean;
   /** M70: optional files, sent through Resend's attachments field. */
   attachments?: MailAttachment[];
 }): Promise<MailResult> {
@@ -104,7 +111,7 @@ export async function sendMail(opts: {
       to,
       subject: opts.subject,
       text: opts.text,
-      html: opts.html || textToHtml(opts.text),
+      html: (opts.pixoraBrand ? pixoraHeader() : "") + (opts.html || textToHtml(opts.text)),
       ...(opts.attachments?.length
         ? { attachments: opts.attachments.map((a) => ({ filename: a.filename, content: a.content, ...(a.contentType ? { contentType: a.contentType } : {}) })) }
         : {}),

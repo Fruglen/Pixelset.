@@ -70,7 +70,7 @@ export async function maybeAlertNewLogin(loginUserId: string, sessionId: string,
     if (!user) return { alerted: false };
     const link = absoluteUrl("/settings/security");
     const { subject, text } = alertText({ name: user.name, device, ip, at: when(new Date(), user.timezone), link });
-    await sendMail({ to: user.email, subject, text });
+    await sendMail({ to: user.email, subject, text, pixoraBrand: true });
     // The bell lives on the studio account; a team member's sign-in shows there too.
     await notify(user.teamOwnerId || loginUserId, "SYSTEM", subject, ip ? `From ${ip}. Not you? End the session in Settings > Security.` : "Not you? End the session in Settings > Security.", "/settings/security");
     return { alerted: true };

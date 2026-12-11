@@ -1,13 +1,19 @@
-/** Pixora wordmark: a small aperture mark + the name in the heavy display sans. */
+/* eslint-disable @next/next/no-img-element */
+import { PIXORA_LOGO } from "@/lib/brand-logo";
+
+/**
+ * Pixora wordmark: the original Pixora logo (teal aperture in the "o").
+ * The light version swaps the dark letters for white on dark backgrounds.
+ */
 export function Wordmark({ tone = "ink", className = "" }: { tone?: "ink" | "light"; className?: string }) {
-  const color = tone === "light" ? "#fff" : "var(--mk-ink)";
   return (
-    <span className={`inline-flex items-center gap-2 ${className}`} style={{ color }}>
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none">
-        <circle cx="12" cy="12" r="10.25" stroke="currentColor" strokeWidth="1.5" />
-        <circle cx="12" cy="12" r="4" fill="var(--mk-accent)" />
-      </svg>
-      <span className="mk-serif text-[1.45rem] leading-none !tracking-[-0.04em]">Pixora</span>
-    </span>
+    <img
+      src={tone === "light" ? PIXORA_LOGO.wordmarkLight : PIXORA_LOGO.wordmark}
+      alt="Pixora"
+      width={104}
+      height={28}
+      className={`h-7 w-auto select-none ${className}`}
+      draggable={false}
+    />
   );
 }

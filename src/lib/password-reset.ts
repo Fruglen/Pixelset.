@@ -45,6 +45,7 @@ export async function requestPasswordReset(rawEmail: string): Promise<boolean> {
     userId: user.id,
     to: email,
     subject: "Reset your Pixora password",
+    pixoraBrand: true,
     text: [
       `Hi ${user.name.split(/\s+/)[0] || "there"},`,
       "",

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { PIXORA_ICON } from "@/lib/brand-assets";
+import { PIXORA_LOGO } from "@/lib/brand-logo";
 
 // Pixora's own faces (Inter Tight + IBM Plex Mono, the Contact Sheet look) are
 // self-hosted: woff2 files in /public/fonts, @font-face rules in globals.css.
@@ -14,8 +14,11 @@ export const metadata: Metadata = {
   title: "Pixora",
   description: "Client galleries, websites and studio tools for photographers.",
   icons: {
-    icon: PIXORA_ICON,
-    apple: PIXORA_ICON,
+    icon: [
+      { url: PIXORA_LOGO.favicon, sizes: "any" },
+      { url: PIXORA_LOGO.icon192, type: "image/png", sizes: "192x192" },
+    ],
+    apple: PIXORA_LOGO.appleTouch,
   },
 };
 
