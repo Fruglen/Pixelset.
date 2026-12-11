@@ -30,8 +30,24 @@ export function renditionWidth(asked: number, maxSize: number): number {
   return Math.min(w, clampPreviewSize(maxSize));
 }
 
-export function renditionFile(photoId: string, width: number, quality: number): string {
-  return path.join(process.cwd(), ".cache", "preview", `${photoId}-${width}-q${quality}.jpg`);
+// Gallery build 2026-12-11 (G16): optional sharpening after the resize.
+// "standard" is the resize on its own (what every account had before), so
+// existing cached previews stay valid; "light" and "strong" add a sharpening
+// pass and are cached under their own file names.
+export const SHARPEN_LEVELS = [
+  { id: "standard", label: "None (resize only)", sigma: 0 },
+  { id: "light", label: "Light", sigma: 0.5 },
+  { id: "strong", label: "Strong", sigma: 1.0 },
+] as const;
+export function sharpenSigma(level: string | undefined | null): number {
+  return SHARPEN_LEVELS.find((l) => l.id === level)?.sigma ?? 0;
+}
+function sharpenTag(level: string | undefined | null): string {
+  return sharpenSigma(level) > 0 ? `-s${level}` : "";
+}
+
+export function renditionFile(photoId: string, width: number, quality: number, sharpen?: string): string {
+  return path.join(process.cwd(), ".cache", "preview", `${photoId}-${width}-q${quality}${sharpenTag(sharpen)}.jpg`);
 }
 
 /** True when the rendition is already on disk (generated at upload or on an earlier view). */
@@ -63,7 +79,7 @@ export function warmRenditions(photoId: string): Promise<number[]> {
   const job = queue.then(async () => {
     const photo = await (await import("./db")).db.photo.findUnique({
       where: { id: photoId },
-      include: { collection: { select: { user: { select: { previewSize: true, previewQuality: true } } } } },
+      include: { collection: { select: { user: { select: { previewSize: true, previewQuality: true, previewSharpen: true } } } } },
     });
     if (!photo) return [];
     const src = photo.mediaType === "RAW" ? photo.posterUrl : photo.mediaType === "IMAGE" ? photo.url : "";
@@ -71,7 +87,7 @@ export function warmRenditions(photoId: string): Promise<number[]> {
     const quality = clampQuality(photo.collection.user.previewQuality);
     const done: number[] = [];
     for (const w of accountRenditionWidths(photo.collection.user.previewSize)) {
-      const out = await previewRendition({ id: photo.id, url: src, isExternal: photo.isExternal && photo.mediaType === "IMAGE" }, w, quality);
+      const out = await previewRendition({ id: photo.id, url: src, isExternal: photo.isExternal && photo.mediaType === "IMAGE" }, w, quality, photo.collection.user.previewSharpen);
       if (out) done.push(w);
     }
     return done;
@@ -84,9 +100,10 @@ export function warmRenditions(photoId: string): Promise<number[]> {
 export async function previewRendition(
   photo: { id: string; url: string; isExternal: boolean },
   width: number,
-  quality: number
+  quality: number,
+  sharpen?: string
 ): Promise<Buffer | null> {
-  const file = renditionFile(photo.id, width, quality);
+  const file = renditionFile(photo.id, width, quality, sharpen);
   const dir = path.dirname(file);
   try {
     await stat(file);
@@ -96,9 +113,12 @@ export async function previewRendition(
   if (!src) return null;
   try {
     const sharp = (await import("sharp")).default;
-    const out = await sharp(src, { limitInputPixels: 300_000_000 })
+    let img = sharp(src, { limitInputPixels: 300_000_000 })
       .rotate()
-      .resize({ width, height: width, fit: "inside", withoutEnlargement: true })
+      .resize({ width, height: width, fit: "inside", withoutEnlargement: true });
+    const sigma = sharpenSigma(sharpen);
+    if (sigma > 0) img = img.sharpen({ sigma });
+    const out = await img
       .jpeg({ quality, mozjpeg: true, chromaSubsampling: quality >= 90 ? "4:4:4" : "4:2:0" })
       .toBuffer();
     await mkdir(dir, { recursive: true });

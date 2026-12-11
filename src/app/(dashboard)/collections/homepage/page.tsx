@@ -2,8 +2,10 @@ import { db } from "@/lib/db";
 import { requirePageUser } from "@/lib/auth";
 import { getStudioProfile } from "@/lib/studio";
 import { isExpired } from "@/lib/utils";
-import { HOME_COLLECTION_SELECT, homeCollection } from "@/lib/gallery-home";
+import { HOME_COLLECTION_SELECT, homeCollection, homeShowList } from "@/lib/gallery-home";
 import HomepageClient from "./homepage-client";
+import HomeOptions from "./home-options";
+import { openForOwner } from "@/lib/secret-vault";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +14,10 @@ export const dynamic = "force-dynamic";
 // live preview on the right rendered by the same view as the public /gh page.
 export default async function HomepagePage() {
   const user = (await requirePageUser());
+  const [extra, folders] = await Promise.all([
+    db.user.findUnique({ where: { id: user.id }, select: { galleryHomePassword: true, galleryHomeSort: true, galleryHomeShow: true } }),
+    db.folder.findMany({ where: { userId: user.id, isPublic: true }, orderBy: { name: "asc" }, select: { id: true, name: true, showOnHomepage: true } }),
+  ]);
   const [collections, profile] = await Promise.all([
     db.collection.findMany({
       where: { userId: user.id, deletedAt: null },
@@ -34,6 +40,12 @@ export default async function HomepagePage() {
         address: profile.businessAddress,
       }}
       logoUrl={user.brandLogoUrl}
+      options={
+        <HomeOptions
+          initial={{ password: openForOwner(extra?.galleryHomePassword || ""), sort: extra?.galleryHomeSort || "newest", show: homeShowList(extra?.galleryHomeShow).join(",") }}
+          folders={folders.map((f) => ({ id: f.id, name: f.name, show: f.showOnHomepage }))}
+        />
+      }
       collections={collections.map((c) => ({
         ...homeCollection(c),
         status: c.status,

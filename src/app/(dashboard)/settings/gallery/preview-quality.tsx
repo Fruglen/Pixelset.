@@ -15,7 +15,14 @@ const SIZES = [
   { v: 3200, label: "3200 px, maximum detail" },
 ];
 
-export default function PreviewQualitySection({ initial }: { initial: { previewSize: number; previewQuality: number } }) {
+const SHARPEN = [
+  { v: "standard", label: "None (resize only)" },
+  { v: "light", label: "Light" },
+  { v: "strong", label: "Strong" },
+];
+
+export default function PreviewQualitySection({ initial }: { initial: { previewSize: number; previewQuality: number; previewSharpen?: string } }) {
+  const [sharpen, setSharpen] = useState(initial.previewSharpen === "light" || initial.previewSharpen === "strong" ? initial.previewSharpen : "standard");
   const router = useRouter();
   const [size, setSize] = useState(initial.previewSize);
   const [quality, setQuality] = useState(initial.previewQuality);
@@ -27,7 +34,7 @@ export default function PreviewQualitySection({ initial }: { initial: { previewS
     let cancelled = false;
     let made = "";
     const t = setTimeout(async () => {
-      const res = await fetch(`/api/account/preview-sample?size=${size}&quality=${quality}`);
+      const res = await fetch(`/api/account/preview-sample?size=${size}&quality=${quality}&sharpen=${sharpen}`);
       if (!res.ok || cancelled) return;
       const blob = await res.blob();
       made = URL.createObjectURL(blob);
@@ -45,7 +52,7 @@ export default function PreviewQualitySection({ initial }: { initial: { previewS
       cancelled = true;
       clearTimeout(t);
     };
-  }, [size, quality]);
+  }, [size, quality, sharpen]);
 
   async function save() {
     setSaving(true);
@@ -55,9 +62,10 @@ export default function PreviewQualitySection({ initial }: { initial: { previewS
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ previewSize: size, previewQuality: quality }),
     });
+    const res2 = res.ok ? await fetch("/api/account/preview-sharpen", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sharpen }) }) : res;
     setSaving(false);
-    const d = await res.json().catch(() => ({}));
-    if (res.ok) {
+    const d = await (res.ok ? res2 : res).json().catch(() => ({}));
+    if (res.ok && res2.ok) {
       setMsg({ ok: true, text: "Preview quality saved. Galleries now serve previews at this size and quality." });
       router.refresh();
     } else setMsg({ ok: false, text: d.error || "Could not save" });
@@ -90,7 +98,18 @@ export default function PreviewQualitySection({ initial }: { initial: { previewS
             <input type="range" min={60} max={95} value={quality} onChange={(e) => setQuality(Number(e.target.value))} className="w-full" />
             <p className="text-xs text-neutral-400 mt-1">85 is a good balance. 90 and above keeps full colour detail (no chroma subsampling).</p>
           </div>
-          <div className="flex items-center gap-3">
+          <div>
+            <label className="label">Sharpening after resize</label>
+            <select className="input" value={sharpen} onChange={(e) => setSharpen(e.target.value)} data-testid="preview-sharpen">
+              {SHARPEN.map((s) => (
+                <option key={s.v} value={s.v}>
+                  {s.label}
+                </option>
+              ))}
+            </select>
+            <p className="text-xs text-neutral-400 mt-1">Shrinking a photo softens it a little. Light or Strong adds crispness back. Check the result on the right.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
             <button className="btn-primary shrink-0 whitespace-nowrap" onClick={save} disabled={saving}>
               {saving ? "Saving…" : "Save Preview Quality"}
             </button>

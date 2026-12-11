@@ -17,7 +17,7 @@ type Initial = {
   address: string;
 };
 type Coll = HomeCollection & { status: string; expired: boolean; show: boolean };
-type SectionId = "cover" | "collections" | "about" | "contact" | "footer";
+type SectionId = "cover" | "collections" | "about" | "contact" | "footer" | "options";
 
 function Panel({ id, title, open, onToggle, children }: { id: SectionId; title: string; open: boolean; onToggle: (id: SectionId) => void; children: React.ReactNode }) {
   return (
@@ -41,7 +41,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   );
 }
 
-export default function HomepageClient({ initial, logoUrl, collections }: { initial: Initial; logoUrl: string; collections: Coll[] }) {
+export default function HomepageClient({ initial, logoUrl, collections, options }: { initial: Initial; logoUrl: string; collections: Coll[]; options?: React.ReactNode }) {
   const router = useRouter();
   const [v, setV] = useState(initial);
   const [show, setShow] = useState<Record<string, boolean>>(() => Object.fromEntries(collections.map((c) => [c.id, c.show])));
@@ -114,8 +114,8 @@ export default function HomepageClient({ initial, logoUrl, collections }: { init
         </div>
       </div>
 
-      <div className="flex flex-1 min-h-0">
-        <aside className="w-80 shrink-0 border-r border-neutral-200 bg-white overflow-y-auto">
+      <div className="flex flex-col md:flex-row flex-1 min-h-0 overflow-y-auto md:overflow-visible">
+        <aside className="w-full md:w-80 shrink-0 border-r border-neutral-200 bg-white md:overflow-y-auto">
           <Panel id="cover" title="Cover" open={open === "cover"} onToggle={toggle}>
             <div className="flex items-center justify-between">
               <span className="text-sm text-neutral-900">Homepage enabled</span>
@@ -162,6 +162,11 @@ export default function HomepageClient({ initial, logoUrl, collections }: { init
               </ul>
             )}
           </Panel>
+          {options ? (
+            <Panel id="options" title="Password, order and details" open={open === "options"} onToggle={toggle}>
+              {options}
+            </Panel>
+          ) : null}
           <Panel id="about" title="About" open={open === "about"} onToggle={toggle}>
             <Field label="About Text" hint="Shown on your gallery homepage only. Your booking page has its own welcome text.">
               <textarea className="input h-32" value={v.about} onChange={set("about")} />

@@ -24,6 +24,7 @@ export default async function CollectionsPage() {
       include: {
         _count: { select: { photos: { where: { deletedAt: null } }, downloadLogs: true, comments: true } },
         photos: { where: { deletedAt: null }, take: 1, orderBy: { order: "asc" } },
+        contact: { select: { name: true, email: true } },
       },
     }),
     db.folder.findMany({ where: { userId: user.id }, orderBy: { name: "asc" } }),
@@ -54,6 +55,9 @@ export default async function CollectionsPage() {
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),
     cover: c.photos[0]?.url ?? "",
+    tags: c.tags.split(",").filter(Boolean),
+    clientEmail: c.contact?.email ?? "",
+    clientName: c.contact?.name ?? "",
   }));
 
   return (

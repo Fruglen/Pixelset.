@@ -82,7 +82,7 @@ export default async function CollectionLayout({
           <a href={`/g/${collection.slug}`} target="_blank" rel="noreferrer" className="btn-secondary">
             Preview
           </a>
-          <ShareButton slug={collection.slug} />
+          <ShareButton slug={collection.slug} status={collection.status} />
         </div>
       </div>
       <CollectionTabs id={collection.id} />
