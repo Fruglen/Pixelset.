@@ -37,8 +37,12 @@ export function ApiTokenCard({ hasToken, siteOrigin = "" }: { hasToken: boolean;
         </span>
       </div>
       <p className="text-sm text-neutral-500">
-        Upload photos into any collection from scripts or an export action, through the same limits as the dashboard. A
-        Lightroom Classic plugin is not available yet; this API is what such a plugin would call.{" "}
+        Upload photos into any collection from Lightroom Classic, scripts or an export action, through the same limits as the
+        dashboard.{" "}
+        <a href="/api/lightroom-plugin" className="underline" data-testid="lightroom-plugin-download">
+          Download the Lightroom Classic plugin
+        </a>{" "}
+        (publish, republish edits, rename and remove, all from Lightroom's Publish Services).{" "}
         <Link href="/help?q=lightroom#connect-lightroom" className="underline" data-testid="lightroom-guide-link">
           How to connect Lightroom Classic
         </Link>

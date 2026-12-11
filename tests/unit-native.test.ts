@@ -146,3 +146,47 @@ test("Apple and Google payloads carry the link the app should open", () => {
   assert.equal(f.message.data.href, "/invoices/9");
   assert.equal(f.message.notification.body, "Ana paid $350");
 });
+
+test("Lightroom plugin download holds every file with this Pixora's address", async () => {
+  const JSZip = (await import("jszip")).default;
+  const { buildLightroomPlugin, PLUGIN_FILES } = await import("../src/lib/lightroom-plugin");
+  const zip = await JSZip.loadAsync(await buildLightroomPlugin("https://studio.mypixora.com/"));
+  for (const name of PLUGIN_FILES) assert.ok(zip.file(`Pixora.lrplugin/${name}`), name);
+  assert.ok(zip.file("How to install.txt"));
+  const config = await zip.file("Pixora.lrplugin/PixoraConfig.lua")!.async("string");
+  assert.match(config, /serverUrl = "https:\/\/studio\.mypixora\.com"/);
+  const info = await zip.file("Pixora.lrplugin/Info.lua")!.async("string");
+  assert.match(info, /LrExportServiceProvider/);
+  const provider = await zip.file("Pixora.lrplugin/PixoraPublishServiceProvider.lua")!.async("string");
+  for (const fn of ["processRenderedPhotos", "deletePhotosFromPublishedCollection", "renamePublishedCollection", "deletePublishedCollection", "getCollectionBehaviorInfo"])
+    assert.match(provider, new RegExp(`function provider\\.${fn}\\(`), fn);
+  assert.ok(!/pixieset/i.test(provider + info + config));
+});
+
+test("only a plain address is written into the plugin's settings file", async () => {
+  const { pluginServerUrl, pluginConfig } = await import("../src/lib/lightroom-plugin");
+  assert.equal(pluginServerUrl("https://mypixora.com/"), "https://mypixora.com");
+  assert.equal(pluginServerUrl("http://localhost:3000"), "http://localhost:3000");
+  assert.equal(pluginServerUrl('https://x.com" } os.execute("rm") --'), "");
+  assert.equal(pluginServerUrl("javascript:alert(1)"), "");
+  assert.match(pluginConfig('https://a.com"'), /serverUrl = ""/);
+});
+
+test("the plugin's Lua endpoints match the API routes that exist", async () => {
+  const { readFileSync, existsSync } = await import("node:fs");
+  const lua = readFileSync("integrations/lightroom/Pixora.lrplugin/PixoraAPI.lua", "utf8");
+  const routes: [RegExp, string][] = [
+    [/"\/me"/, "src/app/api/v1/me/route.ts"],
+    [/"\/collections"/, "src/app/api/v1/collections/route.ts"],
+    [/"\/collections\/" \.\. id\b/, "src/app/api/v1/collections/[id]/route.ts"],
+    [/\/sets", \{ name/, "src/app/api/v1/collections/[id]/sets/route.ts"],
+    [/"\/sets\/" \.\. setId/, "src/app/api/v1/sets/[id]/route.ts"],
+    [/\/photos", content/, "src/app/api/v1/collections/[id]/photos/route.ts"],
+    [/"\/photos\/" \.\. photoId \.\. "\/file"/, "src/app/api/v1/photos/[id]/file/route.ts"],
+    [/"\/photos\/" \.\. photoId\)/, "src/app/api/v1/photos/[id]/route.ts"],
+  ];
+  for (const [re, file] of routes) {
+    assert.match(lua, re, file);
+    assert.ok(existsSync(file), file);
+  }
+});
