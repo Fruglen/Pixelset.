@@ -10,8 +10,7 @@ export const dynamic = "force-dynamic";
 // address. The ticket carries the same access as the cookie for this gallery
 // only and lasts ten minutes; /api/download still checks the PIN, allowed
 // emails, sizes and per set switches on every request.
-export async function POST(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { slug: string } }) {
   const opened = await openGallery(req, params.slug);
   if ("error" in opened && opened.error) return opened.error;
   const { collection, access } = opened as Exclude<typeof opened, { error: NextResponse }>;

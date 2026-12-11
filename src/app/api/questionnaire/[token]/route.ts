@@ -20,8 +20,7 @@ async function loadDraft(requestId: string, responseId: string) {
   }
 }
 
-export async function GET(_req: NextRequest, props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export async function GET(_req: NextRequest, { params }: { params: { token: string } }) {
   const r = await db.questionnaireRequest.findUnique({ where: { token: params.token } });
   if (!r) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (r.completedAt) return NextResponse.json({ completed: true, answers: {} });
@@ -36,8 +35,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ token: s
 
 // Phase 5B: public submission for a sent questionnaire (including post delivery
 // feedback with an optional testimonial permission).
-export async function POST(req: NextRequest, props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { token: string } }) {
   const r = await db.questionnaireRequest.findUnique({ where: { token: params.token } });
   if (!r) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (r.completedAt) return NextResponse.json({ error: "These answers were already submitted, thank you." }, { status: 400 });

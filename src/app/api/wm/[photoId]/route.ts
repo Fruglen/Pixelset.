@@ -12,8 +12,7 @@ export const runtime = "nodejs";
 // carries it. Width is clamped to sensible preview sizes.
 // Phase 5B platform: width and JPEG quality follow Settings, Gallery, Preview quality.
 
-export async function GET(req: NextRequest, props: { params: Promise<{ photoId: string }> }) {
-  const params = await props.params;
+export async function GET(req: NextRequest, { params }: { params: { photoId: string } }) {
   const photo = await db.photo.findUnique({
     where: { id: params.photoId },
     include: { set: true, collection: { include: { accessGroups: true, user: true } } },

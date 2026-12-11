@@ -23,20 +23,18 @@ async function load(slug: string) {
   return { folder, user: folder.user, collections: collections.filter((c) => !isExpired(c.expiresAt)) };
 }
 
-export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const params = await props.params;
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const d = await load(params.slug);
   return { title: d ? `${d.folder.name}, ${d.user.businessName || d.user.name}` : "Galleries" };
 }
 
-export default async function FolderSharePage(props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export default async function FolderSharePage({ params }: { params: { slug: string } }) {
   const d = await load(params.slug);
   if (!d) notFound();
   const { folder, user, collections } = d;
   const brand = user.businessName || user.name;
   // G77: one password for the whole folder.
-  if (!await hasAccess("folder", folder.id, folder.password)) return <PasswordGate kind="folder" slug={params.slug} title={folder.name} who={brand} />;
+  if (!hasAccess("folder", folder.id, folder.password)) return <PasswordGate kind="folder" slug={params.slug} title={folder.name} who={brand} />;
   return (
     <div className="min-h-screen bg-neutral-50 text-ink">
       <div className="max-w-5xl mx-auto px-4 py-14">

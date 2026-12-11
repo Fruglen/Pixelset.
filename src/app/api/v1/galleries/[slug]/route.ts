@@ -10,8 +10,7 @@ export const dynamic = "force-dynamic";
 // photographer's watermark and privacy rules apply here too. Originals are
 // only ever reached through the download rules (see /downloads).
 // ?setId= &limit= &cursor=
-export async function GET(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export async function GET(req: NextRequest, { params }: { params: { slug: string } }) {
   const opened = await openGallery(req, params.slug);
   if ("error" in opened && opened.error) return opened.error;
   const { collection, access } = opened as Exclude<typeof opened, { error: NextResponse }>;

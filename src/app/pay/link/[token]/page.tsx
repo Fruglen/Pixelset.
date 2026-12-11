@@ -11,11 +11,7 @@ import { fmtMoney } from "@/lib/studio";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Payment" };
 
-export default async function PayLinkPage(
-  props: { params: Promise<{ token: string }>; searchParams?: Promise<{ paid?: string; cancelled?: string; failed?: string }> }
-) {
-  const searchParams = await props.searchParams;
-  const params = await props.params;
+export default async function PayLinkPage({ params, searchParams }: { params: { token: string }; searchParams?: { paid?: string; cancelled?: string; failed?: string } }) {
   const link = await db.paymentLink.findUnique({ where: { token: params.token } });
   if (!link || !link.active) notFound();
   const user = await db.user.findUnique({ where: { id: link.userId } });

@@ -8,8 +8,7 @@ export const dynamic = "force-dynamic";
 
 // Website batch 2 (W52): per site robots.txt. "Hide from search engines"
 // disallows the whole site; pages hidden one by one are listed as Disallow.
-export async function GET(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export async function GET(req: NextRequest, { params }: { params: { slug: string } }) {
   const website = await db.website.findUnique({
     where: { slug: params.slug },
     include: { pages: { where: { deletedAt: null }, orderBy: { order: "asc" } } },

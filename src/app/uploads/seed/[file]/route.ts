@@ -18,8 +18,7 @@ export const runtime = "nodejs";
 //     in src/lib/seed-assets.ts.
 //   - DSC_4411.nef: the seed's stand-in RAW is "NEFDEMO0" + random filler
 //     by design (an undecodable original); synthesize the same shape.
-export async function GET(_req: NextRequest, props: { params: Promise<{ file: string }> }) {
-  const params = await props.params;
+export async function GET(_req: NextRequest, { params }: { params: { file: string } }) {
   const file = decodeURIComponent(params.file ?? "");
 
   const photo = SEED_PHOTO_MAP[file];

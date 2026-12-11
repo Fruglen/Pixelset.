@@ -50,13 +50,13 @@ export const PERMISSION_LABELS: { id: Permission; label: string }[] = [
 const ROLE_COOKIE = "pxl_role";
 
 /** The role the current session is working as (Owner unless previewing a seat). */
-export async function activeRole(): Promise<Role> {
-  const v = (await cookies()).get(ROLE_COOKIE)?.value;
+export function activeRole(): Role {
+  const v = cookies().get(ROLE_COOKIE)?.value;
   return ROLES.includes(v as Role) ? (v as Role) : "OWNER";
 }
 
-export async function setActiveRole(role: Role) {
-  (await cookies()).set(ROLE_COOKIE, role, { httpOnly: true, secure: SECURE_COOKIES, sameSite: "lax", path: "/" });
+export function setActiveRole(role: Role) {
+  cookies().set(ROLE_COOKIE, role, { httpOnly: true, secure: SECURE_COOKIES, sameSite: "lax", path: "/" });
 }
 
 /**
@@ -69,7 +69,7 @@ export async function effectiveRole(): Promise<Role> {
   if (session && session.role !== "OWNER" && ROLES.includes(session.role as Role)) {
     return session.role as Role;
   }
-  return await activeRole();
+  return activeRole();
 }
 
 /** True when the current session belongs to a team member login (not the owner). */

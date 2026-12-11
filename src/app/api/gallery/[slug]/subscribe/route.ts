@@ -6,12 +6,11 @@ import { addSubscriber } from "@/lib/subscribers";
 import { rateLimitKey, recordFailure, retryAfterSeconds, tooManyAttempts } from "@/lib/rate-limit";
 
 // Gallery build 2026-12-11 (G112): the gallery sign-up pop-up posts here.
-export async function POST(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { slug: string } }) {
   const collection = await db.collection.findUnique({ where: { slug: params.slug } });
   if (!collection) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (!collection.signupPopup && !collection.campaignOptIn) return NextResponse.json({ error: "Sign-ups are turned off for this gallery" }, { status: 403 });
-  if (galleryGate(collection, await readGalleryAccess(collection.id))) return NextResponse.json({ error: "Open the gallery first" }, { status: 403 });
+  if (galleryGate(collection, readGalleryAccess(collection.id))) return NextResponse.json({ error: "Open the gallery first" }, { status: 403 });
   const key = rateLimitKey("gallery-subscribe", req.headers, collection.id);
   const wait = retryAfterSeconds(key);
   if (wait > 0) return tooManyAttempts(wait);

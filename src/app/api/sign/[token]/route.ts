@@ -39,8 +39,7 @@ You can review the signature record in Studio Manager under Contracts.`,
 }
 
 // Public e-sign endpoint: typed signature + timestamp + IP / user-agent capture.
-export async function POST(req: NextRequest, props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { token: string } }) {
   await applyScheduledSends(undefined, params.token);
   const contract = await db.contract.findUnique({
     where: { token: params.token },

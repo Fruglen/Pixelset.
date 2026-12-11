@@ -7,8 +7,7 @@ import { RANGES, siteReport } from "@/lib/site-analytics";
 export const dynamic = "force-dynamic";
 
 // Website batch 2 (W55): built in visitor statistics, no cookies.
-export default async function WebsiteAnalyticsPage(props: { searchParams: Promise<{ days?: string }> }) {
-  const searchParams = await props.searchParams;
+export default async function WebsiteAnalyticsPage({ searchParams }: { searchParams: { days?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const website = await db.website.findUnique({ where: { userId: user.id }, select: { id: true, publishedAt: true } });

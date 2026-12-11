@@ -6,8 +6,7 @@ import { FormEditor } from "./form-editor";
 
 export const dynamic = "force-dynamic";
 
-export default async function LeadFormEditPage(props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export default async function LeadFormEditPage({ params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const form = await db.leadForm.findFirst({ where: { id: params.id, userId: user.id } });

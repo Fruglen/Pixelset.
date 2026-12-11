@@ -5,8 +5,7 @@ import { apiError } from "@/lib/api-v1";
 
 // Owner view of client favorites: every list in a collection with the file
 // names picked, ready to turn into a filter in an editing app.
-export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await userFromBearer(req);
   if (!user) return tokenUnauthorized();
   const collection = await db.collection.findFirst({ where: { id: params.id, userId: user.id, deletedAt: null }, select: { id: true } });

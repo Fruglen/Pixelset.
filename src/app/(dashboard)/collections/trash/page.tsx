@@ -6,8 +6,7 @@ import TrashClient from "./trash-client";
 export const dynamic = "force-dynamic";
 
 // GLE-203 / GLE-213: Trash — tabs Collections / Photos (?tab=photos).
-export default async function TrashPage(props: { searchParams: Promise<{ tab?: string }> }) {
-  const searchParams = await props.searchParams;
+export default async function TrashPage({ searchParams }: { searchParams: { tab?: string } }) {
   const user = (await requirePageUser());
   const tab = searchParams.tab === "photos" ? "photos" : "collections";
   await purgeExpiredPhotoTrash(user.id);

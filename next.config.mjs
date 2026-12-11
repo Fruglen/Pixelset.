@@ -29,7 +29,9 @@ const nextConfig = {
   eslint: { ignoreDuringBuilds: true },
   images: { unoptimized: true },
   poweredByHeader: false,
-  serverExternalPackages: ["sharp"],
+  experimental: {
+    serverComponentsExternalPackages: ["sharp"],
+  },
   async headers() {
     return [
       { source: "/:path*", headers: baseHeaders },

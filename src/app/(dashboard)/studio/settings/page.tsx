@@ -7,12 +7,11 @@ import { StudioSettings } from "./studio-settings";
 
 export const dynamic = "force-dynamic";
 
-export default async function StudioSettingsPage(
-  props: {
-    searchParams?: Promise<{ google?: string }>;
-  }
-) {
-  const searchParams = await props.searchParams;
+export default async function StudioSettingsPage({
+  searchParams,
+}: {
+  searchParams?: { google?: string };
+}) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const p = await getStudioProfile(user.id);
@@ -37,6 +36,7 @@ export default async function StudioSettingsPage(
         showStripe: p.showStripe,
         showPaypal: p.showPaypal,
         showManual: p.showManual,
+        payMethodsOff: p.payMethodsOff,
         tipsEnabled: p.tipsEnabled,
         terminalLocationId: p.terminalLocationId,
         googleCalendarSync: p.googleCalendarSync,

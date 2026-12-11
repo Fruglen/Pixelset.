@@ -33,8 +33,8 @@ export async function POST(req: NextRequest) {
   const code = String(form.get("code") ?? "");
   if (!state || !code) return to("/login?apple=failed");
   if (SECURE_COOKIES) {
-    const seen = (await cookies()).get(STATE_COOKIE)?.value;
-    (await cookies()).delete(STATE_COOKIE);
+    const seen = cookies().get(STATE_COOKIE)?.value;
+    cookies().delete(STATE_COOKIE);
     if (seen !== state.nonce) return to("/login?apple=failed");
   }
 

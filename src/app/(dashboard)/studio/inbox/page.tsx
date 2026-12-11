@@ -12,10 +12,7 @@ export const dynamic = "force-dynamic";
 // Unified inbox: Studio Manager events (bookings, payments, contracts, quotes,
 // sent and received email), Client Gallery invite and delivery emails, campaign
 // sends, and the website's form submissions, all in one list (Phase 5B).
-export default async function StudioInboxPage(
-  props: { searchParams: Promise<{ email?: string; compose?: string; name?: string }> }
-) {
-  const searchParams = await props.searchParams;
+export default async function StudioInboxPage({ searchParams }: { searchParams: { email?: string; compose?: string; name?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   let profile = await getStudioProfile(user.id);

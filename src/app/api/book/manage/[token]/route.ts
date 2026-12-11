@@ -34,8 +34,7 @@ function remainingSteps(b: NonNullable<Awaited<ReturnType<typeof load>>>): strin
 // Night build: reschedule options for the client. Regular session types get
 // live open times from the availability engine (this booking excluded); mini
 // sessions get the other open slots on their dates.
-export async function GET(_req: NextRequest, props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export async function GET(_req: NextRequest, { params }: { params: { token: string } }) {
   const b = await load(params.token);
   if (!b) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   if (!b.sessionType) return NextResponse.json({ error: "This booking cannot be rescheduled online" }, { status: 400 });
@@ -57,8 +56,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ token: s
   return NextResponse.json({ mini: false, days });
 }
 
-export async function POST(req: NextRequest, props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { token: string } }) {
   const b = await load(params.token);
   if (!b) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
   const body = await req.json();

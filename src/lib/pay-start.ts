@@ -107,6 +107,7 @@ export async function startClientPayment(opts: {
       cancelUrl: `${opts.origin}${opts.cancelPath}`,
       customerEmail: opts.email || undefined,
       stripeAccount: setup.stripeAccount,
+      payMethodsOff: setup.payMethodsOff,
       metadata,
     });
     if ("error" in out) return { error: out.error, status: 502 };

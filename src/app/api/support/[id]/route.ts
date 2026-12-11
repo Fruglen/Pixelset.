@@ -5,8 +5,7 @@ import { isSupportOwner } from "@/lib/support";
 import { deliveryNote, sendMail } from "@/lib/mailer";
 
 // Fix batch 2026-11-20: the site owner replies to (by email) or closes a support message.
-export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getCurrentSession();
   const me = session ? await db.user.findUnique({ where: { id: session.userId }, select: { email: true } }) : null;
   if (!isSupportOwner(me?.email)) return NextResponse.json({ error: "Not found" }, { status: 404 });

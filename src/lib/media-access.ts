@@ -58,7 +58,7 @@ type PhotoAccessRow = Pick<PhotoRow, "id" | "isPrivate"> & {
 async function visitorMayViewPhoto(photo: PhotoAccessRow, qsToken: string): Promise<boolean> {
   const c = photo.collection;
   if (photo.isPrivate) return false;
-  const access = await readGalleryAccess(c.id);
+  const access = readGalleryAccess(c.id);
   if (photo.set.clientExclusive && !access.sets.includes(photo.set.id)) return false;
   const group = access.group ? c.accessGroups.find((g) => g.id === access.group) : undefined;
   if (group) {
@@ -137,7 +137,7 @@ export async function canReadMediaKey(key: string, qsToken: string): Promise<boo
       if (user?.id === collection.userId) return true;
       if (!urls.includes(collection.coverImageUrl) && !urls.includes(collection.slideshowMusicUrl)) return false;
       if (await quickShareCovers(qsToken, collection.id)) return true;
-      return galleryGate(collection, await readGalleryAccess(collection.id)) === null;
+      return galleryGate(collection, readGalleryAccess(collection.id)) === null;
     }
   }
 

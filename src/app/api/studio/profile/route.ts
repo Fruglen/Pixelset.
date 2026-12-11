@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getStudioProfile } from "@/lib/studio";
 import { slugify } from "@/lib/utils";
 import { permissionError } from "@/lib/team";
+import { parsePayMethodsOff } from "@/lib/processors";
 
 export async function PATCH(req: NextRequest) {
   const user = await getCurrentUser();
@@ -15,6 +16,7 @@ export async function PATCH(req: NextRequest) {
   const paymentKeys = [
     "pixoraPaymentsConnected", "stripeConnected", "paypalConnected", "manualEnabled",
     "showStripe", "showPaypal", "showManual", "stripeAccount", "paypalEmail", "manualInstructions", "tipsEnabled",
+    "payMethodsOff",
   ];
   if (paymentKeys.some((k) => k in body)) {
     const denied = await permissionError("payments");
@@ -50,6 +52,7 @@ export async function PATCH(req: NextRequest) {
     "googleMeetLinks", // M30
   ];
   for (const k of bools) if (typeof body[k] === "boolean") data[k] = body[k];
+  if (body.payMethodsOff !== undefined) data.payMethodsOff = parsePayMethodsOff(body.payMethodsOff).join(",");
   if (body.defaultTaxRate !== undefined) {
     const r = Number(body.defaultTaxRate);
     if (!isNaN(r) && r >= 0 && r <= 100) data.defaultTaxRate = r;

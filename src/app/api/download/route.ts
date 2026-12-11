@@ -56,7 +56,7 @@ export async function GET(req: NextRequest) {
   const ticket = sp.get("t") || "";
   const ticketAccess = ticket ? readDownloadTicket(collection.id, ticket) : null;
   if (ticket && !ticketAccess) return err("This download link has expired. Open the gallery and try again.", 401, { ticketExpired: true });
-  const access = ticketAccess ?? await readGalleryAccess(collection.id);
+  const access = ticketAccess ?? readGalleryAccess(collection.id);
   const group = access.group ? await db.accessGroup.findFirst({ where: { id: access.group, collectionId: collection.id } }) : null;
 
   let quickPhotoIds: string[] | null = null;
@@ -164,7 +164,7 @@ export async function GET(req: NextRequest) {
     pinUnlocked = true;
   }
 
-  const clientKey = access.email || await ensureClientKey();
+  const clientKey = access.email || ensureClientKey();
   const unlockedSetIds = new Set(access.sets);
   const groupSetIds = group ? group.setIds.split(",").filter(Boolean) : [];
   const visibleSetIds = new Set(

@@ -13,8 +13,7 @@ import { clientSignedContract } from "@/lib/client-steps";
 // when a contract or retainer is still outstanding, moves it to Awaiting Client
 // and emails the client their link to sign and pay (payments mocked per the
 // owner's payments exclusion). Declining cancels it and tells the client.
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const denied = await permissionError("send_documents");

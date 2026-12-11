@@ -16,10 +16,7 @@ const STATUS_STYLES: Record<string, string> = {
   CANCELLED: "bg-neutral-100 text-neutral-400",
 };
 
-export default async function OrdersPage(
-  props: { searchParams: Promise<{ status?: string; q?: string; email?: string }> }
-) {
-  const searchParams = await props.searchParams;
+export default async function OrdersPage({ searchParams }: { searchParams: { status?: string; q?: string; email?: string } }) {
   const user = (await requirePageUser());
   const filter = searchParams.status;
   const q = (searchParams.q ?? "").trim();

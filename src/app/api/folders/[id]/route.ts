@@ -6,8 +6,7 @@ import { randomBytes } from "crypto";
 import { sealForOwner } from "@/lib/secret-vault";
 import { friendlyPassword } from "@/lib/home-access";
 
-export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const folder = await db.folder.findFirst({ where: { id: params.id, userId: user.id } });
@@ -60,8 +59,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
   return NextResponse.json({ ok: true, slug: fresh?.slug ?? null, isPublic: fresh?.isPublic ?? false, hasPassword: !!fresh?.password, ...(password !== undefined ? { password } : {}) });
 }
 
-export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const folder = await db.folder.findFirst({ where: { id: params.id, userId: user.id } });

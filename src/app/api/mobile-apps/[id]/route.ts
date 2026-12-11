@@ -24,8 +24,7 @@ async function owned(id: string) {
 
 const bad = (error: string, status = 400) => NextResponse.json({ error }, { status });
 
-export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const found = await owned(params.id);
   if (!found) return bad("Not found", 404);
   const { app, user } = found;
@@ -115,8 +114,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const found = await owned(params.id);
   if (!found) return bad("Not found", 404);
   await db.mobileAppClient.deleteMany({ where: { appId: found.app.id } }); // Phase 5B per client installs

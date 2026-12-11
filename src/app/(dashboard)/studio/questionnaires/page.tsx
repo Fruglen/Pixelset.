@@ -5,8 +5,7 @@ import { QuestionnairesClient } from "./questionnaires-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function QuestionnairesPage(props: { searchParams: Promise<{ new?: string }> }) {
-  const searchParams = await props.searchParams;
+export default async function QuestionnairesPage({ searchParams }: { searchParams: { new?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 

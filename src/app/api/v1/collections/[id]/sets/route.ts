@@ -11,8 +11,7 @@ async function owned(req: NextRequest, id: string) {
 }
 
 // GET the sets of a collection, in order.
-export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const { user, collection } = await owned(req, params.id);
   if (!user) return tokenUnauthorized();
   if (!collection) return apiError("Collection not found", 404);
@@ -26,8 +25,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
 
 // POST { name } adds a set at the end. Sending the name of a set that already
 // exists returns that set (existing: true), so a publish can be retried safely.
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const { user, collection } = await owned(req, params.id);
   if (!user) return tokenUnauthorized();
   if (!collection) return apiError("Collection not found", 404);

@@ -8,10 +8,7 @@ export const dynamic = "force-dynamic";
 // /unsubscribe?t=<token> (one per recipient); older ones used
 // ?c=<campaignId>&e=<email>. Either way the address is taken off the
 // photographer's marketing list and marked on their contact record.
-export default async function UnsubscribePage(
-  props: { searchParams: Promise<{ c?: string; e?: string; t?: string; u?: string; s?: string }> }
-) {
-  const searchParams = await props.searchParams;
+export default async function UnsubscribePage({ searchParams }: { searchParams: { c?: string; e?: string; t?: string; u?: string; s?: string } }) {
   let message = "You have been unsubscribed and will no longer receive these emails.";
   let userId = "";
   let email = "";

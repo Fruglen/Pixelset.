@@ -6,8 +6,7 @@ import { siteRootDomain } from "@/lib/site-domains";
 export const runtime = "nodejs";
 
 // Website batch 2 (W55): the cookie free page view beacon from public sites.
-export async function POST(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { slug: string } }) {
   const ua = req.headers.get("user-agent") ?? "";
   if (isBot(ua) || req.headers.get("dnt") === "1" || req.headers.get("sec-gpc") === "1") return new NextResponse(null, { status: 204 });
   const website = await db.website.findUnique({ where: { slug: params.slug }, select: { id: true, slug: true, customDomain: true, publishedAt: true } });

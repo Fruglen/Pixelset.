@@ -8,8 +8,7 @@ import { buildEmailContext, fillTemplate } from "@/lib/email-template-fill";
 // M72: a saved template with its smart fields filled for one recipient: the
 // contact with that email (their next session, else their latest one), the
 // studio's business details and custom variables. Body: { email?, name? }.
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const t = await db.studioEmailTemplate.findFirst({ where: { id: params.id, userId: user.id } });

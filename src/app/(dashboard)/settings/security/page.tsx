@@ -14,8 +14,7 @@ export const dynamic = "force-dynamic";
 // Manager Volume plan features from the research: IP whitelisting (enforced
 // at sign-in while a Volume plan is active), unlimited login sessions and
 // no bandwidth restrictions (both already true for every account here).
-export default async function SecuritySettingsPage(props: { searchParams?: Promise<{ apple?: string }> }) {
-  const searchParams = await props.searchParams;
+export default async function SecuritySettingsPage({ searchParams }: { searchParams?: { apple?: string } }) {
   const user = (await requirePageUser());
   const plan = await planFor(user.id);
   const currentSession = await getCurrentSession();
@@ -35,7 +34,7 @@ export default async function SecuritySettingsPage(props: { searchParams?: Promi
       <IpAllowlistCard
         initialEntries={plan.security.ipAllowlist}
         enforced={!!plan.billing.volume}
-        currentIp={clientIp(await headers())}
+        currentIp={clientIp(headers())}
       />
       <SessionsCard
         sessions={sessions.map((s) => ({

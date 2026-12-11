@@ -27,13 +27,13 @@ export async function getSiteBySlug(slug: string) {
   const user = await getCurrentUser();
   const isOwner = !!user && user.id === row.userId;
   if (!row.published && !isOwner) return null;
-  const draftMode = isOwner && (await cookies()).get(DRAFT_COOKIE)?.value === "1";
-  const hostRouted = (await headers()).get(HOST_ROUTED_HEADER) === "1";
+  const draftMode = isOwner && cookies().get(DRAFT_COOKIE)?.value === "1";
+  const hostRouted = headers().get(HOST_ROUTED_HEADER) === "1";
   // Phase 5B platform: subdirectory hosting. A reverse proxy on the
   // photographer's own domain (for example yourstudio.com/photos) forwards to
   // this site and sends X-Forwarded-Prefix: /photos; links are then built under
   // that prefix so the site works inside the existing domain's path.
-  const prefix = forwardedPrefix((await headers()).get("x-forwarded-prefix"));
+  const prefix = forwardedPrefix(headers().get("x-forwarded-prefix"));
   const basePath = prefix || (hostRouted ? "" : `/site/${row.slug}`);
   // Website batch 2 (W66): paid website plans may remove the Pixora badge.
   const plan = await planFor(row.userId).catch(() => null);

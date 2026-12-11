@@ -16,10 +16,7 @@ const PERIODS = [
   ["last-year", "Last year"],
 ] as const;
 
-export default async function TaxReportPage(
-  props: { searchParams: Promise<{ period?: string; from?: string; to?: string }> }
-) {
-  const searchParams = await props.searchParams;
+export default async function TaxReportPage({ searchParams }: { searchParams: { period?: string; from?: string; to?: string } }) {
   const user = await requirePageUser();
   const profile = await getStoreProfile(user.id);
   const period = PERIODS.some(([id]) => id === searchParams.period) ? String(searchParams.period) : "this-quarter";

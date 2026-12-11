@@ -8,8 +8,7 @@ export const runtime = "nodejs";
 // A client request never marks an invoice paid: that happens only when
 // Stripe's webhook or a PayPal capture confirms the money, or when a gift
 // card the photographer issued covers the whole amount.
-export async function POST(req: NextRequest, props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { token: string } }) {
   const body = await req.json().catch(() => ({}));
   return startInvoicePayment(req, params.token, body);
 }

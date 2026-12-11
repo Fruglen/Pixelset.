@@ -8,8 +8,7 @@ import { formatAnswer, parseQuestionFields, validateAnswers } from "@/lib/form-f
 // Phase 5B: public lead form submission. Creates or updates the contact (as a
 // lead), logs the message to the Studio inbox, opens an Inquiry project card
 // when the form is set to, and notifies the photographer.
-export async function POST(req: NextRequest, props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { token: string } }) {
   const form = await db.leadForm.findUnique({ where: { token: params.token } });
   if (!form || !form.active) return NextResponse.json({ error: "This form is not accepting submissions." }, { status: 404 });
   const body = await req.json();

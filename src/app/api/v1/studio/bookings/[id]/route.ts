@@ -5,8 +5,7 @@ import { apiUnauthorized, bookingOut, invoiceOut, studioApiContext } from "@/lib
 
 // Studio build 2026-12-11 (D07): one booking with everything tied to it.
 // GET /api/v1/studio/bookings/{id}
-export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const ctx = await studioApiContext();
   if (!ctx) return apiUnauthorized();
   const b = await db.booking.findFirst({

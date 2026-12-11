@@ -787,6 +787,8 @@ model StudioProfile {
   showStripe                Boolean @default(true)
   showPaypal                Boolean @default(true)
   showManual                Boolean @default(true)
+  // M83: Stripe methods the studio switched off, comma list of Stripe type ids
+  payMethodsOff             String  @default("")
 
   googleCalendarSync Boolean @default(false)
   feedbackQuestionnaireId String @default("") // Phase 5B: auto-sent when a project reaches Delivered

@@ -2,7 +2,7 @@ import { db } from "./db";
 import { legacyPaid } from "./pay-math";
 import { fmtMoney, getStudioProfile, logStudioMessage } from "./studio";
 import { notify } from "./notify";
-import { clientPaymentMethods, createStripeRefund, isStripeTag, processorFeeCents, processorName, stripeAccountOf, stripeMode } from "./processors";
+import { clientPaymentMethods, parsePayMethodsOff, createStripeRefund, isStripeTag, processorFeeCents, processorName, stripeAccountOf, stripeMode } from "./processors";
 import { checkRefund } from "./pay-math";
 import { sendMail } from "./mailer";
 import { sendBookingConfirmation } from "./studio-flow";
@@ -22,6 +22,7 @@ export async function chargeSetup(userId: string) {
     paypalLive: methods.paypalLive,
     mode: methods.stripeLive ? stripeMode() : null,
     stripeAccount: profile.stripeConnected && profile.stripeAccount ? profile.stripeAccount : undefined,
+    payMethodsOff: parsePayMethodsOff(profile.payMethodsOff),
   };
 }
 

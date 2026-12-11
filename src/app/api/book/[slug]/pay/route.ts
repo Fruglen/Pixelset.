@@ -7,8 +7,7 @@ export const runtime = "nodejs";
 // Public booking payment. POST { bookingId, choice: "retainer" | "full",
 // tipCents?, giftCardCode?, method } returns { url } for Stripe Checkout or
 // PayPal. The booking's payment state only changes when the money is confirmed.
-export async function POST(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { slug: string } }) {
   const profile = await db.studioProfile.findUnique({ where: { bookingSlug: params.slug } });
   if (!profile) return NextResponse.json({ error: "Booking site not found" }, { status: 404 });
   const body = await req.json().catch(() => ({}));

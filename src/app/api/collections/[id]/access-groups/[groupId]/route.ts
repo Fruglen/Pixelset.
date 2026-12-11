@@ -3,11 +3,7 @@ import { db } from "@/lib/db";
 import { hashSecret, publicGroup } from "@/lib/gallery-secrets";
 import { cleanGroup, codeTaken, ownedCollection } from "../shared";
 
-export async function PATCH(
-  req: NextRequest,
-  props: { params: Promise<{ id: string; groupId: string }> }
-) {
-  const params = await props.params;
+export async function PATCH(req: NextRequest, { params }: { params: { id: string; groupId: string } }) {
   const c = await ownedCollection(params.id);
   if (!c) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const existing = await db.accessGroup.findFirst({ where: { id: params.groupId, collectionId: c.id } });
@@ -24,11 +20,7 @@ export async function PATCH(
   return NextResponse.json({ group: publicGroup(group) });
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  props: { params: Promise<{ id: string; groupId: string }> }
-) {
-  const params = await props.params;
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string; groupId: string } }) {
   const c = await ownedCollection(params.id);
   if (!c) return NextResponse.json({ error: "Not found" }, { status: 404 });
   await db.accessGroup.deleteMany({ where: { id: params.groupId, collectionId: c.id } });

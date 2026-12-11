@@ -22,6 +22,6 @@ export async function GET(req: NextRequest) {
   const { state, nonce } = makeAppleState({ ref: q.get("ref") ?? "", next: q.get("next") ?? "", link });
   // Apple posts back from its own site, so this cookie must be allowed on a
   // cross-site POST (SameSite=None needs Secure). It ties the answer to this browser.
-  if (SECURE_COOKIES) (await cookies()).set("pxl_apple", nonce, { httpOnly: true, secure: true, sameSite: "none", path: "/api/auth/apple", maxAge: 600 });
+  if (SECURE_COOKIES) cookies().set("pxl_apple", nonce, { httpOnly: true, secure: true, sameSite: "none", path: "/api/auth/apple", maxAge: 600 });
   return NextResponse.redirect(appleAuthorizeUrl(origin, state, nonce), 303);
 }

@@ -132,6 +132,6 @@ export async function DELETE(req: NextRequest) {
   if (!out.ok) return NextResponse.json({ error: out.error }, { status: 409 });
   const { cookies } = await import("next/headers");
   const { SESSION_COOKIE } = await import("@/lib/auth");
-  (await cookies()).delete(SESSION_COOKIE);
+  cookies().delete(SESSION_COOKIE);
   return NextResponse.json({ ok: true, galleries: out.galleries, planCancelled: out.planCancelled });
 }

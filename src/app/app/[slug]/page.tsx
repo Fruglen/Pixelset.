@@ -12,8 +12,7 @@ async function getApp(slug: string) {
   return (await resolveMobileApp(slug))?.app ?? null;
 }
 
-export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const params = await props.params;
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const app = await getApp(params.slug);
   if (!app || !app.enabled) return { title: "Gallery App" };
   return {
@@ -24,14 +23,12 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   };
 }
 
-export async function generateViewport(props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export async function generateViewport({ params }: { params: { slug: string } }) {
   const app = await getApp(params.slug);
   return { themeColor: app?.accentColor ?? "#111111" };
 }
 
-export default async function MobileAppPage(props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export default async function MobileAppPage({ params }: { params: { slug: string } }) {
   const resolved = await resolveMobileApp(params.slug);
   const app = resolved?.app;
   if (!resolved || !app || !app.enabled) notFound();

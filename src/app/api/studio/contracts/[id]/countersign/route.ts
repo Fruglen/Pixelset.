@@ -25,8 +25,7 @@ async function own(id: string) {
   return contract ? { user, contract } : null;
 }
 
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const ctx = await own(params.id);
   if (!ctx) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const denied = await permissionError("send_documents");
@@ -88,8 +87,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 }
 
 // Take your signature back, only while the client has not signed yet.
-export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const ctx = await own(params.id);
   if (!ctx) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const denied = await permissionError("send_documents");

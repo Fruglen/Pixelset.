@@ -16,8 +16,7 @@ export const runtime = "nodejs";
 // to a short-lived presigned GET so bytes flow straight from Backblaze, not
 // through this 512 MB server. Without B2 (dev), stream the local file.
 
-export async function GET(req: NextRequest, props: { params: Promise<{ path: string[] }> }) {
-  const params = await props.params;
+export async function GET(req: NextRequest, { params }: { params: { path: string[] } }) {
   const key = (params.path ?? []).map((seg) => decodeURIComponent(seg)).join("/");
   if (!key || key.includes("..")) return NextResponse.json({ error: "Not found" }, { status: 404 });
 

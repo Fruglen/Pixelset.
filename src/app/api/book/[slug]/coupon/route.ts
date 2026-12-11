@@ -5,8 +5,7 @@ import { resolveBookingCoupon } from "@/lib/booking-coupons";
 // Public coupon check for the booking flow: the client enters a code in the
 // price summary and sees the discount before booking. The booking endpoint
 // re-validates the same code when the booking is created.
-export async function POST(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { slug: string } }) {
   const profile = await db.studioProfile.findUnique({ where: { bookingSlug: params.slug } });
   if (!profile) return NextResponse.json({ error: "Booking site not found" }, { status: 404 });
   const body = await req.json().catch(() => ({}));

@@ -5,8 +5,7 @@ import { generateSlots } from "@/lib/studio";
 
 // Duplicate a session type (incl. add-ons; for minis also dates + freshly generated,
 // unbooked slots). The copy starts unpublished so it can be adjusted before going live.
-export async function POST(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const src = await db.sessionType.findFirst({

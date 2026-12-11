@@ -6,8 +6,7 @@ import type { SiteWithPages } from "@/lib/site-data";
 
 export const dynamic = "force-dynamic";
 
-export default async function PreviewTemplatePage(props: { params: Promise<{ templateId: string }> }) {
-  const params = await props.params;
+export default async function PreviewTemplatePage({ params }: { params: { templateId: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 

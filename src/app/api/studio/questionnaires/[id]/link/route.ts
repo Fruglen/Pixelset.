@@ -5,8 +5,7 @@ import { permissionError } from "@/lib/team";
 
 // M54: turn a questionnaire's public link on or off (one link per
 // questionnaire; it is created the first time it is switched on).
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const denied = await permissionError("send_documents");

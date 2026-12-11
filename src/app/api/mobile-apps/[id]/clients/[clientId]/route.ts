@@ -2,11 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 
-export async function PATCH(
-  req: NextRequest,
-  props: { params: Promise<{ id: string; clientId: string }> }
-) {
-  const params = await props.params;
+export async function PATCH(req: NextRequest, { params }: { params: { id: string; clientId: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const client = await db.mobileAppClient.findFirst({ where: { id: params.clientId, appId: params.id, userId: user.id } });
@@ -19,11 +15,7 @@ export async function PATCH(
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(
-  _req: NextRequest,
-  props: { params: Promise<{ id: string; clientId: string }> }
-) {
-  const params = await props.params;
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string; clientId: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const client = await db.mobileAppClient.findFirst({ where: { id: params.clientId, appId: params.id, userId: user.id } });

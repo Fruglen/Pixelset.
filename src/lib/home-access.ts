@@ -28,15 +28,15 @@ export function passwordMatches(sealed: string, presented: string): boolean {
 }
 
 /** True when there is no password, or this visitor already entered it. */
-export async function hasAccess(kind: "home" | "folder", id: string, sealed: string): Promise<boolean> {
+export function hasAccess(kind: "home" | "folder", id: string, sealed: string): boolean {
   if (!sealed) return true;
-  const got = (await cookies()).get(accessCookieName(kind, id))?.value || "";
+  const got = cookies().get(accessCookieName(kind, id))?.value || "";
   const want = sign(kind, id, sealed);
   return got.length === want.length && timingSafeEqual(Buffer.from(got), Buffer.from(want));
 }
 
-export async function grantAccess(kind: "home" | "folder", id: string, sealed: string): Promise<void> {
-  (await cookies()).set(accessCookieName(kind, id), sign(kind, id, sealed), {
+export function grantAccess(kind: "home" | "folder", id: string, sealed: string): void {
+  cookies().set(accessCookieName(kind, id), sign(kind, id, sealed), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production" && process.env.COOKIE_INSECURE !== "1",

@@ -4,8 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { permissionError } from "@/lib/team";
 
 // GLE-213: Trash > Photos > Restore.
-export async function POST(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const denied = await permissionError("delete");

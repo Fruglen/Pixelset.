@@ -20,6 +20,8 @@ export function fileExt(name: string): string {
 /** Classify an upload by extension + MIME. Returns null for unsupported files. */
 export function mediaTypeFor(name: string, mime: string): "IMAGE" | "VIDEO" | "RAW" | null {
   const ext = fileExt(name);
+  // E05: HEIC is converted to JPEG in the browser; the server cannot read it.
+  if (ext === "heic" || ext === "heif" || /^image\/hei[cf]/i.test(mime || "")) return null;
   if (RAW_EXTS.includes(ext)) return "RAW";
   if (VIDEO_EXTS.includes(ext) || (mime || "").startsWith("video/")) {
     // Only the researched formats are accepted

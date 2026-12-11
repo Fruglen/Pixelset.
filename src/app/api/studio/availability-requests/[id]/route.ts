@@ -6,8 +6,7 @@ import { sendStudioEmail } from "@/lib/studio-flow";
 // Accept: the dashboard first books the chosen time (POST /api/studio/bookings
 // with force), then records it here with { action: "accept", bookingId }.
 // Decline: emails the client a short note and closes the request.
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const r = await db.availabilityRequest.findFirst({ where: { id: params.id, userId: user.id } });

@@ -16,15 +16,13 @@ async function load(token: string) {
   return q && user ? { link, q, user } : null;
 }
 
-export async function generateMetadata(props: { params: Promise<{ token: string }> }): Promise<Metadata> {
-  const params = await props.params;
+export async function generateMetadata({ params }: { params: { token: string } }): Promise<Metadata> {
   const d = await load(params.token);
   return { title: d ? `${d.link.title || d.q.name}, ${d.user.businessName || d.user.name}` : "Questionnaire" };
 }
 
 // M54: public questionnaire link, one link that collects many submissions.
-export default async function PublicQuestionnaireLinkPage(props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export default async function PublicQuestionnaireLinkPage({ params }: { params: { token: string } }) {
   const d = await load(params.token);
   if (!d) notFound();
   const { link, q, user } = d;

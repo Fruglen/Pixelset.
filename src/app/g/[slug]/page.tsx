@@ -22,8 +22,7 @@ export const dynamic = "force-dynamic";
 
 // Final pass: the per gallery SEO toggle (Collection.seoIndexing) drives the
 // robots meta. Default is noindex until the photographer opts in.
-export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const params = await props.params;
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const c = await db.collection.findUnique({
     where: { slug: params.slug },
     select: { name: true, seoIndexing: true, user: { select: { galleryFaviconUrl: true } } },
@@ -36,14 +35,13 @@ export async function generateMetadata(props: { params: Promise<{ slug: string }
   };
 }
 
-export default async function GalleryPage(
-  props: {
-    params: Promise<{ slug: string }>;
-    searchParams: Promise<{ qs?: string; list?: string }>;
-  }
-) {
-  const searchParams = await props.searchParams;
-  const params = await props.params;
+export default async function GalleryPage({
+  params,
+  searchParams,
+}: {
+  params: { slug: string };
+  searchParams: { qs?: string; list?: string };
+}) {
   const collection = await db.collection.findUnique({
     where: { slug: params.slug },
     include: {
@@ -112,7 +110,7 @@ export default async function GalleryPage(
   if (!quickPhotoIds) {
     // Status gates (owner always previews)
     // One access decision, shared with the /media route (GLE-115).
-    const gate = isOwner ? null : galleryGate(collection, await readGalleryAccess(collection.id));
+    const gate = isOwner ? null : galleryGate(collection, readGalleryAccess(collection.id));
     if (!isOwner) {
       if (gate === "draft") {
         return (
@@ -172,7 +170,7 @@ export default async function GalleryPage(
     }
   }
 
-  const access = await readGalleryAccess(collection.id);
+  const access = readGalleryAccess(collection.id);
   // Phase 5B platform: a viewer who entered with an access group code sees only
   // that group's sets (none chosen = every non exclusive set) and gets the
   // group's own download rights. The download route enforces the same rules.
@@ -400,7 +398,7 @@ export default async function GalleryPage(
       }));
 
   // G48 / G49: what this client already downloaded, and how many downloads are left.
-  const dlKey = access.email || (await cookies()).get("pxl_cid")?.value || "";
+  const dlKey = access.email || cookies().get("pxl_cid")?.value || "";
   const capsOn = !isOwner && (collection.freeDownloadCap !== null || collection.downloadCapTotal !== null);
   let downloadedIds: string[] = [];
   let downloadsLeft: number | null = null;
