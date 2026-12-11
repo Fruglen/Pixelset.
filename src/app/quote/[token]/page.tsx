@@ -70,6 +70,7 @@ export default async function QuotePage({ params }: { params: { token: string } 
           </div>
 
           {items.length ? (
+          <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className="text-xs uppercase tracking-wide text-neutral-400 border-b border-neutral-200">
@@ -90,6 +91,7 @@ export default async function QuotePage({ params }: { params: { token: string } 
               ))}
             </tbody>
           </table>
+          </div>
           ) : null}
 
           <div className={`flex justify-end mt-4 ${open && hasChoices ? "hidden" : ""}`}>

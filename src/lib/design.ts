@@ -85,12 +85,23 @@ export const GRID_SPACINGS = [
   { id: "large", name: "Large" },
 ] as const;
 
+// Download fix 2026-12-10: four distinct tiers (Original / High / Medium /
+// Web) instead of three labels where two could serve the same file.
 export const DOWNLOAD_SIZES = [
   { id: "original", label: "Original", px: null as number | null },
   { id: "high3600", label: "High Resolution (3600px)", px: 3600 },
-  { id: "web2048", label: "Web Size (2048px)", px: 2048 },
-  { id: "web1024", label: "Web Size (1024px)", px: 1024 },
-  { id: "web640", label: "Web Size (640px)", px: 640 },
+  { id: "web2048", label: "Medium (2048px)", px: 2048 },
+  { id: "web1024", label: "Web (1024px)", px: 1024 },
+  { id: "web640", label: "Small (640px)", px: 640 },
+] as const;
+
+// Download fix 2026-12-10: output formats for resized image downloads (the
+// sharp pipeline re-encodes resized sizes anyway; Original always keeps the
+// untouched camera file).
+export const DOWNLOAD_FORMATS = [
+  { id: "jpg", label: "JPEG" },
+  { id: "png", label: "PNG" },
+  { id: "webp", label: "WebP" },
 ] as const;
 
 export const COLLECTION_STATUSES = [

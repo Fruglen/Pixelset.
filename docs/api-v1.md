@@ -67,7 +67,7 @@ download PIN, which the photographer can read in the collection settings.
 | `POST /api/v1/collections/{id}/photos` | Upload. `multipart/form-data` with one or more `file` fields (20 at most) and an optional `setId` (defaults to the first set). The answer lists every file with `ok` and `photoId` or `error`, so you can retry exactly the ones that failed. |
 | `GET /api/v1/photos/{photoId}` | One photo. |
 | `PATCH /api/v1/photos/{photoId}` | Rename sync: `{ "filename": "smith-0042" }`. The file type never changes, so the real extension is kept whatever you send. Also accepts `setId` (move to another set of the same collection), `isPrivate` and `starred`. |
-| `PUT /api/v1/photos/{photoId}/file` | Republish. `multipart/form-data` with exactly one `file`. The photo keeps its id, its place in the set, and its favorites and comments. Only the picture changes. If the new file is refused the old one stays. `POST` works too. |
+| `PUT /api/v1/photos/{photoId}/file` | Republish. `multipart/form-data` with exactly one `file`. The photo keeps its id, its place in the set, and its favorites and comments. The picture changes and the file name becomes the name of the new file. If the new file is refused the old one stays. `POST` works too. |
 | `DELETE /api/v1/photos/{photoId}` | Moves the photo to Trash, where it can be restored for 30 days. Add `?forever=1` to remove it straight away. |
 
 A photo looks like this:

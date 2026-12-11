@@ -25,24 +25,27 @@ export async function GET(req: NextRequest, { params }: { params: { slug: string
   let source: Buffer | null = null;
   if (cover) {
     // Videos and RAW files use their poster/preview image.
-    const src = cover.posterUrl || cover.url;
-    if (isStoredUrl(src)) {
-      source = await readStoredBytes(src);
-    } else {
-      source = await safeFetchBytes(src);
+    const src = cover.mediaType === "IMAGE" ? cover.url : cover.posterUrl;
+    if (src) {
+      if (!(cover.isExternal && cover.mediaType === "IMAGE") && isStoredUrl(src)) {
+        source = await readStoredBytes(src);
+      } else {
+        source = await safeFetchBytes(src);
+      }
     }
   }
 
   let png: Buffer | null = null;
   if (source) {
     png = await sharp(source)
+      .rotate()
       .resize(size, size, { fit: "cover" })
       .png()
       .toBuffer()
       .catch(() => null); // not an image: fall back to the monogram
   }
   if (!png) {
-    const letter = (app.appName[0] ?? "P").toUpperCase();
+    const letter = (app.appName.match(/[A-Za-z0-9\u00C0-\u024F]/)?.[0] ?? "P").toUpperCase();
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">
       <rect width="100%" height="100%" fill="${app.accentColor}"/>
       <text x="50%" y="54%" font-family="Georgia, serif" font-size="${size * 0.5}" fill="rgba(255,255,255,0.92)"

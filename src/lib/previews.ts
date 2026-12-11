@@ -1,6 +1,8 @@
-import { mkdir, readFile, stat, writeFile } from "fs/promises";
+import { mkdir, readFile, rename, stat, writeFile } from "fs/promises";
 import path from "path";
 import { loadPhotoBytes } from "./watermark";
+import { b2Enabled, getBytes, putBuffer } from "./storage";
+import { withRenderSlot } from "./render-slots";
 
 // Phase 5B platform: photographer controlled preview renditions.
 //
@@ -86,7 +88,10 @@ export function warmRenditions(photoId: string): Promise<number[]> {
     if (!src || /\.gif$/i.test(src)) return [];
     const quality = clampQuality(photo.collection.user.previewQuality);
     const done: number[] = [];
-    for (const w of accountRenditionWidths(photo.collection.user.previewSize)) {
+    // Largest first: the smaller sizes are then cut from the cached large
+    // rendition instead of decoding the multi-MB original three times.
+    const widths = [...accountRenditionWidths(photo.collection.user.previewSize)].sort((a, b) => b - a);
+    for (const w of widths) {
       const out = await previewRendition({ id: photo.id, url: src, isExternal: photo.isExternal && photo.mediaType === "IMAGE" }, w, quality, photo.collection.user.previewSharpen);
       if (out) done.push(w);
     }
@@ -96,6 +101,69 @@ export function warmRenditions(photoId: string): Promise<number[]> {
   return job.catch(() => []);
 }
 
+// ---------------------------------------------------------------------------
+// Mobile fix 2026-12-10 (gallery photos failing / slow to load on phones).
+//
+// Root causes found in this pipeline:
+//  1. Every on-demand rendition ran its own unbounded sharp job. A phone
+//     opening a gallery fires 20-40 tile requests at once; on a cold instance
+//     (the .cache disk is wiped on every Render deploy) that meant 20-40
+//     parallel decodes of 10-50 MB originals on a 512 MB server, which starved
+//     memory and made a share of the requests fail (tiles never loaded).
+//  2. Two requests for the same rendition both rendered it.
+//  3. A 640px tile was always cut from the full original even when a 2048px
+//     rendition of the same photo was already cached next to it.
+//  4. Renditions lived only on the ephemeral disk, so after each deploy every
+//     photo was re-rendered from its original on first view.
+//
+// Fixes: a small render slot limiter shared with the watermark route, an
+// in-flight map so identical requests share one job, deriving smaller sizes
+// from the largest cached rendition, and (when B2 is configured) a durable
+// copy of each rendition under renditions/<photoId>/ that cold instances read
+// instead of re-rendering.
+// ---------------------------------------------------------------------------
+
+/** Durable copy of a rendition in object storage (B2 only). */
+export function renditionKey(photoId: string, width: number, quality: number, sharpen?: string): string {
+  return `renditions/${photoId}/${width}-q${quality}${sharpenTag(sharpen)}.jpg`;
+}
+
+async function readCachedRendition(file: string): Promise<Buffer | null> {
+  try {
+    await stat(file);
+    return await readFile(file);
+  } catch {
+    return null;
+  }
+}
+
+async function writeCachedRendition(file: string, out: Buffer): Promise<void> {
+  await mkdir(path.dirname(file), { recursive: true });
+  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  await writeFile(tmp, out);
+  await rename(tmp, file);
+}
+
+/**
+ * Bytes to resize from: the smallest cached rendition that is still larger
+ * than the requested width (already rotated and colour-managed), else the
+ * original file.
+ */
+async function renditionSource(
+  photo: { id: string; url: string; isExternal: boolean },
+  width: number,
+  quality: number
+): Promise<Buffer | null> {
+  for (const w of PREVIEW_WIDTHS) {
+    if (w <= width) continue;
+    const larger = await readCachedRendition(renditionFile(photo.id, w, quality));
+    if (larger) return larger;
+  }
+  return loadPhotoBytes(photo.url, photo.isExternal);
+}
+
+const inflight = new Map<string, Promise<Buffer | null>>();
+
 /** Cached JPEG rendition of a photo at a width and quality. */
 export async function previewRendition(
   photo: { id: string; url: string; isExternal: boolean },
@@ -104,30 +172,56 @@ export async function previewRendition(
   sharpen?: string
 ): Promise<Buffer | null> {
   const file = renditionFile(photo.id, width, quality, sharpen);
-  const dir = path.dirname(file);
+  const key = renditionKey(photo.id, width, quality, sharpen);
+  const cached = await readCachedRendition(file);
+  if (cached) return cached;
+
+  const running = inflight.get(file);
+  if (running) return running;
+
+  const job = (async (): Promise<Buffer | null> => {
+    // Durable copy from an earlier instance (survives deploys).
+    if (b2Enabled()) {
+      const stored = await getBytes(key);
+      if (stored && stored.length > 0) {
+        await writeCachedRendition(file, stored).catch(() => undefined);
+        return stored;
+      }
+    }
+    return withRenderSlot(async () => {
+      // Another request may have finished this rendition while we waited.
+      const now = await readCachedRendition(file);
+      if (now) return now;
+      // The source is the original or a larger rendition WITHOUT sharpening,
+      // so the sharpening pass below is only ever applied once.
+      const src = await renditionSource(photo, width, quality);
+      if (!src) return null;
+      try {
+        const sharp = (await import("sharp")).default;
+        let img = sharp(src, { limitInputPixels: 300_000_000 })
+          .rotate()
+          .resize({ width, height: width, fit: "inside", withoutEnlargement: true });
+        const sigma = sharpenSigma(sharpen);
+        if (sigma > 0) img = img.sharpen({ sigma });
+        const out = await img
+          .jpeg({ quality, mozjpeg: true, chromaSubsampling: quality >= 90 ? "4:4:4" : "4:2:0" })
+          .toBuffer();
+        await writeCachedRendition(file, out).catch(() => undefined);
+        if (b2Enabled()) {
+          // Best effort, after responding: the next cold instance reads this
+          // ~100-500 KB file instead of the multi-MB original.
+          putBuffer(key, out, "image/jpeg").catch(() => undefined);
+        }
+        return out;
+      } catch {
+        return null;
+      }
+    });
+  })();
+  inflight.set(file, job);
   try {
-    await stat(file);
-    return await readFile(file);
-  } catch {}
-  const src = await loadPhotoBytes(photo.url, photo.isExternal);
-  if (!src) return null;
-  try {
-    const sharp = (await import("sharp")).default;
-    let img = sharp(src, { limitInputPixels: 300_000_000 })
-      .rotate()
-      .resize({ width, height: width, fit: "inside", withoutEnlargement: true });
-    const sigma = sharpenSigma(sharpen);
-    if (sigma > 0) img = img.sharpen({ sigma });
-    const out = await img
-      .jpeg({ quality, mozjpeg: true, chromaSubsampling: quality >= 90 ? "4:4:4" : "4:2:0" })
-      .toBuffer();
-    await mkdir(dir, { recursive: true });
-    const tmp = `${file}.${process.pid}.tmp`;
-    await writeFile(tmp, out);
-    const { rename } = await import("fs/promises");
-    await rename(tmp, file);
-    return out;
-  } catch {
-    return null;
+    return await job;
+  } finally {
+    inflight.delete(file);
   }
 }

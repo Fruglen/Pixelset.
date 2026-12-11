@@ -139,6 +139,7 @@ export default async function PayPage({ params, searchParams }: { params: { toke
             </div>
           </div>
 
+          <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
               <tr className={`text-xs uppercase tracking-wide text-neutral-400 ${minimal ? "" : "border-b border-neutral-200"}`}>
@@ -159,6 +160,7 @@ export default async function PayPage({ params, searchParams }: { params: { toke
               ))}
             </tbody>
           </table>
+          </div>
 
           <div className="flex justify-end mt-4">
             <div className="w-56 space-y-1.5">

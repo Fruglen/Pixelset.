@@ -1,5 +1,6 @@
 "use client";
 
+import { ownerThumb } from "@/lib/utils";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -460,7 +461,7 @@ function PhotosTab({ app, photos, sets, initialIds }: { app: AppInfo; photos: Ph
           {photos.map((p, i) => (
             <div key={p.id} className={`relative aspect-square bg-neutral-100 rounded overflow-hidden ${i >= MAX_APP_PHOTOS ? "opacity-30" : ""}`} title={p.filename}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.url} alt={p.filename} loading="lazy" className="w-full h-full object-cover" />
+              <img src={ownerThumb(p)} alt={p.filename} loading="lazy" className="w-full h-full object-cover" />
             </div>
           ))}
         </div>
@@ -479,7 +480,7 @@ function PhotosTab({ app, photos, sets, initialIds }: { app: AppInfo; photos: Ph
                 className={`relative aspect-square rounded overflow-hidden bg-neutral-100 ${on ? "ring-2 ring-brand-500 ring-offset-1" : full ? "opacity-50" : ""}`}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                <img src={ownerThumb(p)} alt="" loading="lazy" className="w-full h-full object-cover" />
                 <span
                   className={`absolute top-1 right-1 h-6 min-w-[1.5rem] px-1 rounded-full text-[11px] font-semibold flex items-center justify-center ${
                     on ? "bg-brand-500 text-white" : "bg-white/85 text-neutral-500 border border-neutral-300"
@@ -502,7 +503,7 @@ function PhotosTab({ app, photos, sets, initialIds }: { app: AppInfo; photos: Ph
               <li key={id} className="flex items-center gap-3 px-2 py-1.5">
                 <span className="w-8 text-right text-xs text-neutral-400">{i + 1}</span>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url} alt="" loading="lazy" className="h-11 w-11 rounded object-cover bg-neutral-100" />
+                <img src={ownerThumb(p, 160)} alt="" loading="lazy" className="h-11 w-11 rounded object-cover bg-neutral-100" />
                 <span className="flex-1 min-w-0 truncate text-sm text-neutral-700">{p.filename}</span>
                 <button type="button" className="h-11 w-11 rounded hover:bg-neutral-100 disabled:opacity-30" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Move ${p.filename} up`}>
                   ↑
@@ -683,7 +684,7 @@ function DesignTab({
                     className={`aspect-square rounded overflow-hidden ${d.coverPhotoId === p.id ? "ring-2 ring-brand-500 ring-offset-1" : ""}`}
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.url} alt="" loading="lazy" className="w-full h-full object-cover" />
+                    <img src={ownerThumb(p)} alt="" loading="lazy" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>
@@ -857,7 +858,7 @@ function PhonePreview({
             <div className="grid grid-cols-2 gap-0.5 px-0.5 pb-4">
               {grid.map((p) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={p.id} src={p.url} alt="" className="w-full aspect-square object-cover" />
+                <img key={p.id} src={ownerThumb(p)} alt="" className="w-full aspect-square object-cover" />
               ))}
             </div>
           )}
@@ -865,7 +866,7 @@ function PhonePreview({
             <div className="columns-2 gap-1 px-1 pb-4">
               {grid.map((p, i) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={p.id} src={p.url} alt="" className={`w-full mb-1 object-cover ${i % 3 === 0 ? "aspect-[3/4]" : i % 3 === 1 ? "aspect-[4/3]" : "aspect-square"}`} />
+                <img key={p.id} src={ownerThumb(p)} alt="" className={`w-full mb-1 object-cover ${i % 3 === 0 ? "aspect-[3/4]" : i % 3 === 1 ? "aspect-[4/3]" : "aspect-square"}`} />
               ))}
             </div>
           )}
@@ -873,7 +874,7 @@ function PhonePreview({
             <div className="space-y-2 px-2 pb-4">
               {grid.map((p) => (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img key={p.id} src={p.url} alt="" className="w-full aspect-[4/5] object-cover" />
+                <img key={p.id} src={ownerThumb(p)} alt="" className="w-full aspect-[4/5] object-cover" />
               ))}
             </div>
           )}
