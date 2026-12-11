@@ -1,5 +1,6 @@
 "use client";
 
+import { HEIC_UNSUPPORTED, heicToJpeg, isHeic } from "@/lib/heic";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
@@ -49,7 +50,7 @@ const SORTS: { id: string; label: string }[] = [
 ];
 
 const UPLOAD_ACCEPT =
-  "image/*,video/mp4,video/quicktime,video/x-m4v,video/x-msvideo,.mp4,.mov,.m4v,.avi,.cr2,.cr3,.nef,.arw,.dng,.raf,.orf,.rw2,.pef,.crw,.raw";
+  "image/*,video/mp4,video/quicktime,video/x-m4v,video/x-msvideo,.mp4,.mov,.m4v,.avi,.cr2,.cr3,.nef,.arw,.dng,.raf,.orf,.rw2,.pef,.crw,.raw,.heic,.heif";
 
 
 
@@ -420,14 +421,23 @@ export default function PhotosClient({
   }
 
   async function uploadFiles(files: FileList | File[] | null, setId = targetSet) {
-    const list = files ? Array.from(files) : [];
-    if (list.length === 0 || !setId) return;
+    const picked = files ? Array.from(files) : [];
+    if (picked.length === 0 || !setId) return;
     const setName = sets.find((x) => x.id === setId)?.name ?? "";
     const stamp = Date.now();
+    // E05: iPhone HEIC photos become full-size JPEGs here, where the browser can read them.
+    const refused: QueueItem[] = [];
+    const list: File[] = [];
+    for (const f of picked) {
+      if (!isHeic(f)) { list.push(f); continue; }
+      const jpg = await heicToJpeg(f);
+      if (jpg) list.push(jpg);
+      else refused.push({ key: `${stamp}-h${refused.length}`, name: f.name, size: f.size, setName, status: "error", progress: 0, error: HEIC_UNSUPPORTED, setId });
+    }
     const items: QueueItem[] = list.map((f, i) => ({ key: `${stamp}-${i}`, name: f.name, size: f.size, setName, status: "queued", progress: 0, file: f, setId }));
-    setQueue((q) => [...items, ...q.filter((x) => x.status !== "done")]);
+    setQueue((q) => [...items, ...refused, ...q.filter((x) => x.status !== "done")]);
     if (fileRef.current) fileRef.current.value = "";
-    await runQueue(items);
+    if (items.length) await runQueue(items);
   }
 
   function retryFailed() {
