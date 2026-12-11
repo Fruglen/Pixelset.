@@ -3,17 +3,17 @@
 // The file is fetched with the gallery cookie (see api.fetchFile), because the
 // download rules (password, email, PIN) are checked on every request.
 //
-// On iPhone the file is written straight to disk as it arrives, so a big film
-// never has to fit in memory: the system download shares the cookie store with
-// the app's other requests. Android's system download keeps no cookies, so
-// there the file is fetched first and then written.
+// The file is written straight to disk by the system download as it arrives,
+// so a big film never has to fit in memory. The system download carries no
+// gallery cookie on Android, so every download asks the server for a ten minute
+// ticket first and adds it to the address. If that fails, the ordinary fetch
+// (with the cookie) runs instead, which also shows the server's own reason.
 import { Directory, File, Paths } from "expo-file-system";
-import { Platform } from "react-native";
 import { Asset, requestPermissionsAsync } from "expo-media-library";
 import * as Sharing from "expo-sharing";
-import { PHONE_AGENT } from "../api/gallery";
+import { PHONE_AGENT, withTicket, type DownloadTicket } from "../api/gallery";
 import { api } from "./api";
-import { contentTypeFor } from "./logic";
+import { contentTypeFor, downloadErrorStatus, ticketFresh } from "./logic";
 
 export type SaveResult = "saved" | "shared" | "needs-permission";
 
@@ -30,13 +30,33 @@ function cacheFile(name: string): File {
   return file;
 }
 
-/** Fetch the file and keep it in the app's cache. */
-export async function fetchToCache(url: string, fallbackName: string): Promise<{ file: File; contentType: string }> {
-  if (Platform.OS === "ios") {
+const tickets = new Map<string, DownloadTicket>();
+
+async function ticketFor(slug: string, fresh = false): Promise<string> {
+  const have = tickets.get(slug);
+  if (!fresh && ticketFresh(have)) return have!.ticket;
+  const t = await api.downloadTicket(slug);
+  tickets.set(slug, t);
+  return t.ticket;
+}
+
+async function systemDownload(url: string, fallbackName: string): Promise<{ file: File; contentType: string }> {
+  const file = await File.downloadFileAsync(url, downloadsDir(), { headers: { "User-Agent": PHONE_AGENT }, idempotent: true });
+  const type = contentTypeFor(file.name);
+  return { file, contentType: type === "application/octet-stream" ? contentTypeFor(fallbackName) : type };
+}
+
+/** Download the file straight into the app's cache. */
+export async function fetchToCache(url: string, fallbackName: string, slug?: string): Promise<{ file: File; contentType: string }> {
+  if (slug) {
     try {
-      const file = await File.downloadFileAsync(url, downloadsDir(), { headers: { "User-Agent": PHONE_AGENT }, idempotent: true });
-      const type = contentTypeFor(file.name);
-      return { file, contentType: type === "application/octet-stream" ? contentTypeFor(fallbackName) : type };
+      try {
+        return await systemDownload(withTicket(url, await ticketFor(slug)), fallbackName);
+      } catch (e) {
+        // An expired ticket: ask for a new one once.
+        if (downloadErrorStatus(e) !== 401) throw e;
+        return await systemDownload(withTicket(url, await ticketFor(slug, true)), fallbackName);
+      }
     } catch {
       // A refused download (PIN, email, size) lands here without the server's
       // words. Asking again the ordinary way shows the visitor the real reason.
@@ -64,3 +84,8 @@ export async function shareFile(file: File, contentType: string): Promise<SaveRe
 }
 
 export const canGoToPhotos = (contentType: string) => /^(image|video)\//i.test(contentType);
+
+/** A ZIP address for the browser, with a ticket so it works without the app's cookie. */
+export async function browserZipUrl(slug: string, url: string): Promise<string> {
+  return withTicket(url, await ticketFor(slug));
+}

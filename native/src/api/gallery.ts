@@ -133,6 +133,16 @@ const FRIENDLY_DOWNLOAD: Record<number, string> = {
   502: "The photo couldn't be prepared. Please try again.",
 };
 
+/** A short-lived pass for /api/download, so a download needs no cookie (Android, the browser). */
+export type DownloadTicket = { ticket: string; expiresAt: string; ttlSeconds: number };
+
+/** Add a download ticket to an /api/download address. */
+export function withTicket(url: string, ticket: string | null | undefined): string {
+  if (!ticket) return url;
+  const clean = url.replace(/([?&])t=[^&#]*(&)?/, (_m, a: string, b?: string) => (b ? a : "")).replace(/[?&]$/, "");
+  return `${clean}${clean.includes("?") ? "&" : "?"}t=${encodeURIComponent(ticket)}`;
+}
+
 /** Sent on the download checks so the server knows this is a phone (desktop-only ZIP rule). */
 export const PHONE_AGENT = "PixoraGallery/1.0 (Mobile)";
 
@@ -219,6 +229,14 @@ export function createGalleryApi(base: string, fetcher: FetchLike = (i, init) =>
 
     singlePhotoUrl(slug: string, info: Pick<DownloadsInfo, "how"> | null, o: { photoId: string; size: string; pin?: string }): string {
       return absUrl(base, fillTemplate(pattern(info, slug, "singlePhoto"), { photoId: o.photoId, sizeId: o.size, pin: o.pin }))!;
+    },
+
+    /**
+     * A ten minute download ticket for this gallery. Ask while the app holds the
+     * gallery cookie; the PIN and download rules are still checked per file.
+     */
+    downloadTicket(slug: string): Promise<DownloadTicket> {
+      return client.send<DownloadTicket>("POST", `${g(slug)}/download-ticket`, undefined, { "User-Agent": PHONE_AGENT });
     },
 
     /** Address of one ZIP (or one part of a split ZIP) to open in the browser. */

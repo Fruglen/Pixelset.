@@ -166,11 +166,14 @@ export function defaultSize(info: DownloadsInfo | null): string {
 
 /**
  * A browser on the phone has none of the app's gallery cookie, so a ZIP opened
- * there only works when the gallery needs no password and no email.
+ * there carries a ten minute download ticket instead, which covers the password
+ * and email steps. A favorites list ZIP is checked against the list's owner,
+ * which only the app's own requests prove, so lists stay in the app.
  */
-export function browserCanDownload(info: DownloadsInfo | null, o: { locked: boolean; listId?: string }): boolean {
-  // A favorites list ZIP is checked against the list's owner, which only the app's cookie proves.
-  return !!info && !o.locked && !o.listId && !info.emailNeeded.forWholeGallery;
+export function browserCanDownload(info: DownloadsInfo | null, o: { locked: boolean; listId?: string; tickets?: boolean }): boolean {
+  if (!info || o.listId) return false;
+  if (o.tickets) return true;
+  return !o.locked && !info.emailNeeded.forWholeGallery;
 }
 
 /** A simple email check before we send it to the server. */
@@ -232,4 +235,18 @@ const TYPES: Record<string, string> = {
 export function contentTypeFor(name: string): string {
   const ext = /\.([a-z0-9]+)$/i.exec(name.trim())?.[1]?.toLowerCase();
   return (ext && TYPES[ext]) || "application/octet-stream";
+}
+
+/** A cached download ticket is reused while it has more than a minute left. */
+export function ticketFresh(t: { expiresAt: string } | null | undefined, now: Date = new Date()): boolean {
+  if (!t) return false;
+  const exp = Date.parse(t.expiresAt);
+  return Number.isFinite(exp) && exp - now.getTime() > 60_000;
+}
+
+/** The HTTP status in a system download's error ("response has status: 401"), or 0. */
+export function downloadErrorStatus(e: unknown): number {
+  const text = e instanceof Error ? e.message : typeof e === "string" ? e : "";
+  const m = /status:?\s*(\d{3})/i.exec(text);
+  return m ? Number(m[1]) : 0;
 }

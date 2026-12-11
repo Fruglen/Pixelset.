@@ -303,3 +303,13 @@ test("helpers: absolute addresses, templates and file names", () => {
   assert.equal(filenameFromDisposition(null, "x.jpg"), "x.jpg");
   assert.equal(createGalleryApi(BASE).webUrl("emma-james"), `${BASE}/g/emma-james`);
 });
+
+test("downloadTicket posts to the gallery's download-ticket route as a phone", async () => {
+  const { calls, fetcher } = fake([{ body: { ticket: "tk.sig", expiresAt: "2026-12-11T18:10:00Z", ttlSeconds: 600 } }]);
+  const api = createGalleryApi(BASE, fetcher);
+  const t = await api.downloadTicket("emma-james");
+  assert.equal(t.ticket, "tk.sig");
+  assert.equal(calls[0].url, `${BASE}/api/v1/galleries/emma-james/download-ticket`);
+  assert.equal(calls[0].init.method, "POST");
+  assert.equal(headersOf(calls[0])["User-Agent"], "PixoraGallery/1.0 (Mobile)");
+});

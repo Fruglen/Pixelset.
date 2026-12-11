@@ -69,7 +69,7 @@ export default function ViewerScreen({ navigation, route }: ScreenProps<"Viewer"
     try {
       const url = api.singlePhotoUrl(slug, info, { photoId: photo.id, size, pin: usePin });
       const fallback = photo.filename || `pixora-${frame(photos.indexOf(photo) + 1)}${photo.mediaType === "VIDEO" ? ".mp4" : ".jpg"}`;
-      const { file, contentType } = await fetchToCache(url, fallback);
+      const { file, contentType } = await fetchToCache(url, fallback, slug);
       if (usePin) store.rememberPin(usePin);
       if (canGoToPhotos(contentType)) {
         const r = await saveToPhotos(file);

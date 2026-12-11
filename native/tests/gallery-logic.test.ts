@@ -181,6 +181,11 @@ test("downloads: a ZIP opens in the browser only when the browser can get in", (
   assert.equal(browserCanDownload(info({ emailNeeded: { forSinglePhoto: false, forWholeGallery: true, invitedClientsOnly: true } }), { locked: false }), false);
   assert.equal(browserCanDownload(info(), { locked: false, listId: "l1" }), false);
   assert.equal(browserCanDownload(null, { locked: false }), false);
+  // With download tickets the browser covers the password and email steps; lists stay in the app.
+  assert.equal(browserCanDownload(info(), { locked: true, tickets: true }), true);
+  assert.equal(browserCanDownload(info({ emailNeeded: { forSinglePhoto: false, forWholeGallery: true, invitedClientsOnly: true } }), { locked: false, tickets: true }), true);
+  assert.equal(browserCanDownload(info(), { locked: true, listId: "l1", tickets: true }), false);
+  assert.equal(browserCanDownload(null, { locked: false, tickets: true }), false);
 });
 
 test("email check", () => {
@@ -221,4 +226,31 @@ test("a saved file's type comes from its name", () => {
   assert.equal(contentTypeFor("clip.MOV"), "video/quicktime");
   assert.equal(contentTypeFor("set.zip"), "application/zip");
   assert.equal(contentTypeFor("noext"), "application/octet-stream");
+});
+
+// ---------- Download tickets ----------
+import { downloadErrorStatus, ticketFresh } from "../src/gallery/logic";
+import { withTicket } from "../src/api/gallery";
+
+test("a download ticket is added to the address once", () => {
+  assert.equal(withTicket("https://x/api/download?slug=a&photo=1&size=web&pin=", "abc.def"), "https://x/api/download?slug=a&photo=1&size=web&pin=&t=abc.def");
+  assert.equal(withTicket("https://x/api/download?slug=a&t=old&size=web", "new"), "https://x/api/download?slug=a&size=web&t=new");
+  assert.equal(withTicket("https://x/api/download?slug=a&t=old", "new"), "https://x/api/download?slug=a&t=new");
+  assert.equal(withTicket("https://x/api/download?slug=a", null), "https://x/api/download?slug=a");
+  assert.equal(withTicket("https://x/api/download", "a+b"), "https://x/api/download?t=a%2Bb");
+});
+
+test("a cached ticket is reused only with more than a minute left", () => {
+  const now = new Date("2026-12-11T18:00:00Z");
+  assert.equal(ticketFresh({ expiresAt: "2026-12-11T18:05:00Z" }, now), true);
+  assert.equal(ticketFresh({ expiresAt: "2026-12-11T18:00:30Z" }, now), false);
+  assert.equal(ticketFresh({ expiresAt: "garbage" }, now), false);
+  assert.equal(ticketFresh(null, now), false);
+});
+
+test("the status is read from a system download's error", () => {
+  assert.equal(downloadErrorStatus(new Error("response has status: 401")), 401);
+  assert.equal(downloadErrorStatus(new Error("response has status 403")), 403);
+  assert.equal(downloadErrorStatus(new Error("no response")), 0);
+  assert.equal(downloadErrorStatus(undefined), 0);
 });

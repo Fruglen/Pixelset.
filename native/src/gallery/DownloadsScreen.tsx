@@ -12,6 +12,7 @@ import { plural } from "../lib/format";
 import { gateReason, type ZipManifest } from "../api/gallery";
 import { ApiError } from "../api/http";
 import { api, useGallery } from "./api";
+import { browserZipUrl } from "./save";
 import { browserCanDownload, defaultSize, looksLikeEmail } from "./logic";
 import { loadSaved } from "./saved";
 import { TopBar } from "./parts";
@@ -48,7 +49,7 @@ export default function DownloadsScreen({ navigation, route }: ScreenProps<"Down
   const zipAllowed = !!info && (listId ? true : info.wholeGallery);
   const needEmail = !!info && info.emailNeeded.forWholeGallery && !g?.signedInAs;
   const needPin = !!info?.pin.forWholeGallery;
-  const inBrowser = browserCanDownload(info, { locked: lockedBefore || state.usedPassword, listId });
+  const inBrowser = browserCanDownload(info, { locked: lockedBefore || state.usedPassword, listId, tickets: true });
   const email = g?.signedInAs ?? "";
 
   const reset = () => {
@@ -99,8 +100,15 @@ export default function DownloadsScreen({ navigation, route }: ScreenProps<"Down
     }
   };
 
-  const openPart = (part?: number) => {
-    const url = api.zipUrl(slug, info, { size: chosen, pin: pin.trim(), listId, part });
+  const openPart = async (part?: number) => {
+    // The browser has no gallery cookie, so the address carries a download ticket.
+    let url: string;
+    try {
+      url = await browserZipUrl(slug, api.zipUrl(slug, info, { size: chosen, pin: pin.trim(), listId, part }));
+    } catch (e) {
+      setError(e instanceof Error && e.message ? e.message : "The download couldn't be prepared. Please try again.");
+      return;
+    }
     Linking.openURL(url).catch(() => setError("Your phone couldn't open the browser. Try the email link instead."));
   };
 
