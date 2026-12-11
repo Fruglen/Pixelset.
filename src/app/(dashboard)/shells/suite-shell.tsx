@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { NotificationBell } from "@/components/notification-bell";
-import { PIXORA_WORDMARK } from "@/lib/brand-assets";
+import { PIXORA_LOGO } from "@/lib/brand-logo";
 import { L, useDashT } from "@/components/dash-lang";
 import { ChevronDownIcon, DashboardIcon, GalleryIcon, WebsiteIcon, StoreIcon, StudioIcon, EditorIcon, MobileIcon, HelpIcon } from "@/components/icons";
 
@@ -86,7 +86,7 @@ export function SuiteTopBar({ name, businessName, initial }: { name: string; bus
     <header className="h-14 border-b border-neutral-200 bg-white flex items-center px-4 sm:px-6 gap-3 sm:gap-4 sticky top-0 z-20">
       <Link href="/dashboard" className="flex items-center gap-6 mr-auto sm:mr-4" aria-label="Home">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={PIXORA_WORDMARK} alt="Pixora" className="h-5 w-auto tracking-widest" />
+        <img src={PIXORA_LOGO.wordmark} alt="Pixora" className="h-5 w-auto tracking-widest" />
       </Link>
       <ProductSwitcherSuite />
       <div className="flex-1" />

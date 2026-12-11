@@ -93,6 +93,7 @@ export async function deleteAccount(userId: string): Promise<DeleteReport> {
   await sendMail({
     to: user.email,
     subject: "Your Pixora account has been deleted",
+    pixoraBrand: true,
     text: `Hi ${user.name || "there"},\n\nYour Pixora account and everything in it has been deleted, as you asked: ${collections.length} ${collections.length === 1 ? "gallery" : "galleries"} with their photos, your website, clients, bookings, invoices and store.${planCancelled ? " Your paid plan was cancelled and will not be charged again." : ""}\n\nIf this was not you, reply to this email straight away.\n\nPixora`,
   }).catch(() => undefined);
 

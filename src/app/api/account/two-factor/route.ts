@@ -53,6 +53,7 @@ export async function POST(req: NextRequest) {
     await sendMail({
       to: user.email,
       subject: "Two-step sign-in is on for your Pixora account",
+      pixoraBrand: true,
       text: `Two-step sign-in is now on. From now on Pixora asks for a code from your authenticator app after your password.\n\nIf you didn't turn this on, change your password and check Settings > Security: ${absoluteUrl("/settings/security")}`,
     }).catch(() => undefined);
     return NextResponse.json({ ok: true, recovery: out.recovery });
@@ -70,6 +71,7 @@ export async function POST(req: NextRequest) {
     await sendMail({
       to: user.email,
       subject: "Two-step sign-in was turned off for your Pixora account",
+      pixoraBrand: true,
       text: `Two-step sign-in is now off, so your password alone signs in.\n\nIf you didn't do this, change your password now in Settings > Security: ${absoluteUrl("/settings/security")}`,
     }).catch(() => undefined);
     return NextResponse.json({ ok: true });

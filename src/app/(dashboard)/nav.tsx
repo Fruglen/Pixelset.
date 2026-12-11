@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { NotificationBell } from "@/components/notification-bell";
-import { PIXORA_WORDMARK } from "@/lib/brand-assets";
+import { PIXORA_LOGO } from "@/lib/brand-logo";
 import { useDashT } from "@/components/dash-lang";
 import type { DashKey } from "@/lib/dashboard-i18n";
 import {
@@ -149,7 +149,7 @@ export function Sidebar({ supportInbox = false }: { supportInbox?: boolean }) {
       <div className="px-6 py-5 border-b border-neutral-100">
         <Link href="/dashboard" className="block" aria-label={t("homeLabel")}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={PIXORA_WORDMARK} alt="Pixora" className="h-8 w-auto" />
+          <img src={PIXORA_LOGO.wordmark} alt="Pixora" className="h-8 w-auto" />
         </Link>
         {product ? <p className="text-xs text-neutral-400 mt-1.5">{t(product.labelKey)}</p> : null}
       </div>

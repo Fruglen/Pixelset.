@@ -14,8 +14,8 @@ self.addEventListener("push", (event) => {
     tag: data.tag || undefined,
     renotify: !!data.tag,
     data: { href },
-    icon: "/push-icon.svg",
-    badge: "/push-icon.svg",
+    icon: "/brand/pixora-icon-192.png",
+    badge: "/brand/pixora-icon-64.png",
   }));
 });
 

@@ -119,26 +119,25 @@ export function DomainConnect({ target, domain, onFinished }: { target: Target; 
     }
   }
 
-  const btn = "min-h-[44px] px-4 rounded-md text-sm font-medium border transition disabled:opacity-50";
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className={`${btn} bg-black text-white border-black`}
+          className="btn-primary min-h-[44px]"
           disabled={!!busy || !domain.trim()}
           onClick={() => start("CONNECT")}
         >
           {busy === "CONNECT" ? "Opening…" : "Connect automatically"}
         </button>
-        <button type="button" className={`${btn} bg-white text-black border-neutral-300`} disabled={!!busy} onClick={() => start("PURCHASE")}>
+        <button type="button" className="btn-secondary min-h-[44px]" disabled={!!busy} onClick={() => start("PURCHASE")}>
           {busy === "PURCHASE" ? "Opening…" : "Buy a new domain"}
         </button>
       </div>
       <p className="text-xs text-neutral-500">
         Connect automatically signs in to your domain company with you and adds the records, so there is nothing to copy. Buying a new domain sets it up for Pixora in the same step.
       </p>
-      {message ? <p className={`text-sm ${message.ok ? "text-emerald-700" : "text-red-600"}`}>{message.text}</p> : null}
+      {message ? <p className={`text-sm ${message.ok ? "text-ok-700" : "text-brand-600"}`}>{message.text}</p> : null}
     </div>
   );
 }

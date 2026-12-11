@@ -123,8 +123,9 @@ export interface InvoiceLike {
 /** Totals and what is still owed, the same way the dashboard counts them. */
 export function invoiceMoney(inv: InvoiceLike) {
   // Same maths as the dashboard: several tax rates and the invoice's own currency.
-  const totals = storedInvoiceMoney({ items: inv.items, taxRate: inv.taxRate, taxLines: inv.taxLines ?? "", discountType: inv.discountType, discountValue: inv.discountValue, tipCents: inv.tipCents, currency: inv.currency ?? "USD" });
-  const status = invoiceEffectiveStatus(inv.status, inv.installments);
+  const totals = storedInvoiceMoney({ items: inv.items, taxRate: inv.taxRate, taxLines: inv.taxLines ?? "", discountType: inv.discountType, discountValue: inv.discountValue, tipCents: inv.tipCents, currency: inv.currency || "USD" });
+  // The invoice's own due date counts too, so one with no payment schedule also turns overdue.
+  const status = invoiceEffectiveStatus(inv.status, inv.installments, inv.dueDate);
   let balanceCents = 0;
   if (status !== "PAID" && status !== "CANCELLED" && status !== "DRAFT") {
     balanceCents = inv.installments.length ? inv.installments.filter((i) => !i.paidAt).reduce((n, i) => n + i.amountCents, 0) : totals.total;

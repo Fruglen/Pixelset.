@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { L } from "@/components/dash-lang";
 import { NotificationBell } from "@/components/notification-bell";
-import { PIXORA_WORDMARK } from "@/lib/brand-assets";
+import { PIXORA_LOGO } from "@/lib/brand-logo";
 import {
   ChevronDownIcon,
   DashboardIcon,
@@ -124,7 +124,7 @@ export function MobileShell({
         <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center gap-3 sm:gap-4">
           <Link href="/dashboard" className="flex items-center mr-4" aria-label="Home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={PIXORA_WORDMARK} alt="Pixora" className="h-5 w-auto" />
+            <img src={PIXORA_LOGO.wordmark} alt="Pixora" className="h-5 w-auto" />
           </Link>
           <ProductSwitcherMobile />
           <div className="flex-1" />

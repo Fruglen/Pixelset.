@@ -3,7 +3,7 @@
 import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { PIXORA_WORDMARK } from "@/lib/brand-assets";
+import { PIXORA_LOGO } from "@/lib/brand-logo";
 
 function ResetForm() {
   const token = useSearchParams().get("token") || "";
@@ -44,7 +44,7 @@ function ResetForm() {
       <div className="w-full max-w-sm">
         <h1 className="mb-1 flex justify-center">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={PIXORA_WORDMARK} alt="Pixora" className="h-12 w-auto" />
+          <img src={PIXORA_LOGO.wordmark} alt="Pixora" className="h-12 w-auto" />
         </h1>
         <p className="text-center text-sm text-neutral-500 mb-8">Choose a new password</p>
         {done ? (
