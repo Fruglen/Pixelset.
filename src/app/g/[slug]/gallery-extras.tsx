@@ -13,9 +13,29 @@ type CastVideo = HTMLVideoElement & {
   remote?: { prompt: () => Promise<void>; watchAvailability?: (cb: (available: boolean) => void) => Promise<number> };
 };
 
-/** Speed buttons and a cast button for the film player. */
-export function PlayerControls({ videoRef, mediaKey }: { videoRef: React.RefObject<HTMLVideoElement | null>; mediaKey: string }) {
+type FilmQualitySource = { q: string; label: string; url: string };
+const QUALITY_KEY = "pixora.film.quality";
+
+/** G12: which quality a film starts in. A saved choice wins; phones on Data Saver start small. */
+export function startingQuality(sources: FilmQualitySource[], remembered: string | null, saveData: boolean): string {
+  if (sources.length === 0) return "";
+  if (remembered && sources.some((s) => s.q === remembered)) return remembered;
+  if (saveData) return sources[sources.length - 1].q;
+  return sources[0].q;
+}
+
+/** Speed buttons, quality, full screen and a cast button for the film player. */
+export function PlayerControls({
+  videoRef,
+  mediaKey,
+  sources = [],
+}: {
+  videoRef: React.RefObject<HTMLVideoElement | null>;
+  mediaKey: string;
+  sources?: FilmQualitySource[];
+}) {
   const [speed, setSpeed] = useState(1);
+  const [quality, setQuality] = useState("");
   const [castKind, setCastKind] = useState<"" | "airplay" | "remote">("");
   const [castMsg, setCastMsg] = useState("");
 
@@ -28,7 +48,46 @@ export function PlayerControls({ videoRef, mediaKey }: { videoRef: React.RefObje
     if (typeof v.webkitShowPlaybackTargetPicker === "function") setCastKind("airplay");
     else if (v.remote && typeof v.remote.prompt === "function") setCastKind("remote");
     else setCastKind("");
+    // G12: start in the remembered quality (or the data saver on a metered phone)
+    let remembered: string | null = null;
+    try {
+      remembered = localStorage.getItem(QUALITY_KEY);
+    } catch {}
+    const nav = typeof navigator !== "undefined" ? (navigator as Navigator & { connection?: { saveData?: boolean } }) : null;
+    const start = startingQuality(sources, remembered, !!nav?.connection?.saveData);
+    setQuality(start);
+    const src = sources.find((x) => x.q === start);
+    if (src && sources[0] && src.q !== sources[0].q) v.src = src.url;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoRef, mediaKey]);
+
+  function chooseQuality(q: string) {
+    const v = videoRef.current;
+    const src = sources.find((x) => x.q === q);
+    if (!v || !src) return;
+    const at = v.currentTime;
+    const wasPlaying = !v.paused;
+    const rate = v.playbackRate;
+    v.src = src.url;
+    const resume = () => {
+      v.currentTime = at;
+      v.playbackRate = rate;
+      if (wasPlaying) v.play().catch(() => {});
+    };
+    v.addEventListener("loadedmetadata", resume, { once: true });
+    v.load();
+    setQuality(q);
+    try {
+      localStorage.setItem(QUALITY_KEY, q);
+    } catch {}
+  }
+
+  function fullscreen() {
+    const v = videoRef.current as (HTMLVideoElement & { webkitEnterFullscreen?: () => void }) | null;
+    if (!v) return;
+    if (typeof v.requestFullscreen === "function") v.requestFullscreen().catch(() => v.webkitEnterFullscreen?.());
+    else v.webkitEnterFullscreen?.();
+  }
 
   function pick(s: number) {
     setSpeed(s);
@@ -61,6 +120,24 @@ export function PlayerControls({ videoRef, mediaKey }: { videoRef: React.RefObje
           {s}×
         </button>
       ))}
+      {sources.length > 1 && (
+        <select
+          value={quality}
+          onChange={(e) => chooseQuality(e.target.value)}
+          className="min-h-[36px] rounded-full border border-neutral-300 bg-transparent px-2"
+          aria-label="Quality"
+          data-testid="film-quality"
+        >
+          {sources.map((s) => (
+            <option key={s.q} value={s.q}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+      )}
+      <button type="button" onClick={fullscreen} className="min-h-[36px] min-w-[44px] rounded-full border border-neutral-300 px-3 hover:bg-neutral-100" title="Full screen" data-testid="film-fullscreen">
+        ⛶
+      </button>
       {castKind && (
         <button type="button" onClick={cast} className="min-h-[36px] rounded-full border border-neutral-300 px-3 hover:bg-neutral-100 inline-flex items-center gap-1.5" title="Play on a TV">
           <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

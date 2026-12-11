@@ -325,6 +325,8 @@ model Photo {
   hiddenAt         DateTime?
   replacedAt       DateTime? // API republish
   storageKb Int @default(0) // storage metering: kilobytes this item uses (original + playback copy)
+  // G12: smaller film copies that are ready for the quality switch, csv of short-edge heights ("1080,720")
+  renditions String @default("")
   comments     Comment[]
   chapters     Chapter[]
 }

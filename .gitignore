@@ -20,3 +20,4 @@ next-env.d.ts
 .env.*
 prisma/fixbatch.db
 prisma/fixbatch.db-journal
+.media-private/

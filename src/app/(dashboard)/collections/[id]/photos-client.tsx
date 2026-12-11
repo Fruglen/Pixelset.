@@ -536,6 +536,20 @@ export default function PhotosClient({
     if (res.ok) router.refresh();
   }
 
+  // G13: upload any still as the film's thumbnail
+  async function uploadPoster(file: File) {
+    if (!detail) return;
+    setPosterBusy(true);
+    setPosterMsg("");
+    const fd = new FormData();
+    fd.append("image", file);
+    const res = await fetch(`/api/photos/${detail.id}/poster`, { method: "POST", body: fd });
+    const d = await res.json().catch(() => ({}));
+    setPosterBusy(false);
+    setPosterMsg(res.ok ? "Thumbnail updated." : d.error || "Could not set the thumbnail");
+    if (res.ok) router.refresh();
+  }
+
   // G91: keyboard shortcuts for the photo grid.
   const keyState = useRef({ selected, clipboard, targetSet, allPhotoIds, detailId });
   keyState.current = { selected, clipboard, targetSet, allPhotoIds, detailId };
@@ -1558,6 +1572,20 @@ export default function PhotosClient({
                 <button type="button" className="btn-secondary text-xs min-h-[44px]" onClick={usePosterFrame} disabled={posterBusy} data-testid="poster-frame">
                   {posterBusy ? "Saving…" : "Use this frame as the thumbnail"}
                 </button>
+                <label className="btn-secondary text-xs min-h-[44px] cursor-pointer" data-testid="poster-upload">
+                  Upload a thumbnail
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    disabled={posterBusy}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (f) uploadPoster(f);
+                    }}
+                  />
+                </label>
                 <span className="text-xs text-neutral-500">{posterMsg || "Pause the film on the moment you like, then press the button."}</span>
               </div>
             )}

@@ -33,6 +33,7 @@ export type GalleryPhoto = {
   qs?: string; // GLE-116: Quick Share token, required on rendition URLs
   capturedAt?: string | null; // G69: EXIF capture time
   embedUrl?: string; // G15: YouTube/Vimeo player URL (mediaType EMBED)
+  sources?: { q: string; label: string; url: string }[]; // G12: film qualities, best first
   hidden?: boolean; // G32: hidden from guests by the client
 };
 
@@ -1274,7 +1275,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
                     data-testid="lightbox-video"
                   />
                 </div>
-                <PlayerControls videoRef={videoRef} mediaKey={current.id} />
+                <PlayerControls videoRef={videoRef} mediaKey={current.id} sources={current.sources} />
                 {currentChapters.length > 0 && chapterDuration > 0 && (
                   <ChapterNav chapters={currentChapters} duration={chapterDuration} time={videoTime} onSeek={seekTo} />
                 )}
