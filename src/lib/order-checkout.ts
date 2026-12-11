@@ -50,6 +50,7 @@ export async function startOrderCardCheckout(orderId: string, origin: string): P
     cancelUrl: `${origin}/pay/order/${order.id}?cancelled=1`,
     customerEmail: order.customerEmail || undefined,
     stripeAccount: setup.stripeAccount,
+    payMethodsOff: setup.payMethodsOff,
     // Free plan commission: Stripe moves it to Pixora as part of this same
     // payment, so the photographer never has to send it separately.
     applicationFeeCents: platformFee,

@@ -33,6 +33,9 @@ export function processorFeeCents(amountCents: number, method: string): number {
   return 0; // manual / offline: no processor fee
 }
 
+import { OPTIONAL_PAY_METHODS, parsePayMethodsOff, excludedPayMethods } from "./pay-methods";
+export { OPTIONAL_PAY_METHODS, BANK_DEBIT_MIN_CENTS, parsePayMethodsOff, excludedPayMethods } from "./pay-methods";
+
 /** Payment methods a client can be offered, given settings + server keys. */
 export function clientPaymentMethods(profile: {
   pixoraPaymentsConnected: boolean;
@@ -40,17 +43,19 @@ export function clientPaymentMethods(profile: {
   stripeAccount: string;
   paypalConnected: boolean;
   manualEnabled: boolean;
+  payMethodsOff?: string;
 }) {
   const st = processorStatus();
+  const off = parsePayMethodsOff(profile.payMethodsOff ?? "");
   const stripeLive = st.stripe && (profile.pixoraPaymentsConnected || (profile.stripeConnected && !!profile.stripeAccount));
   const paypalLive = st.paypal && profile.paypalConnected;
   return {
     stripeLive,
     paypalLive,
     // Stripe Checkout carries the wallets and BNPL rails when live.
-    wallets: stripeLive ? ["Apple Pay", "Google Pay", "Link"] : [],
+    wallets: stripeLive ? ["Apple Pay", "Google Pay", ...(off.includes("link") ? [] : ["Link"])] : [],
     mode: stripeLive ? stripeMode() : null,
-    bnpl: stripeLive ? ["Affirm", "Klarna"] : [],
+    bnpl: stripeLive ? (["affirm", "klarna", "afterpay_clearpay"] as const).filter((m) => !off.includes(m)).map((m) => OPTIONAL_PAY_METHODS.find((x) => x.id === m)!.label.split(" (")[0]) : [],
     tapToPay: stripeLive, // Stripe Terminal Tap to Pay on the photographer's phone
   };
 }
@@ -200,7 +205,8 @@ export interface CheckoutLine {
 /**
  * Start a Stripe Checkout payment. No payment_method_types are sent, so
  * Stripe offers every method switched on in the Stripe dashboard: cards,
- * Apple Pay, Google Pay, Link and pay-later options where they apply.
+ * Apple Pay, Google Pay, Link and pay-later options where they apply,
+ * minus the ones the studio switched off (excluded_payment_method_types).
  * The same metadata is copied onto the payment intent so payment_intent
  * and charge webhooks can be matched back to the order, booking or invoice.
  */
@@ -217,6 +223,8 @@ export async function createStripeCheckout(opts: {
   // Store commission kept by the platform. Only possible on a direct charge
   // to a connected account, so it is ignored without stripeAccount.
   applicationFeeCents?: number;
+  // M83: Stripe method ids the studio switched off.
+  payMethodsOff?: string[];
 }): Promise<{ url: string; id: string } | { error: string }> {
   const currency = (opts.currency || "usd").toLowerCase();
   const lines = (opts.lines && opts.lines.length ? opts.lines : [{ name: opts.description, amountCents: opts.amountCents ?? 0 }]).filter(
@@ -225,6 +233,7 @@ export async function createStripeCheckout(opts: {
   if (!lines.length) return { error: "There is nothing to pay." };
   const total = lines.reduce((s, l) => s + l.amountCents * (l.quantity ?? 1), 0);
   if (total < 50) return { error: "Card payments need to be at least $0.50." };
+  const excluded = excludedPayMethods(opts.payMethodsOff ?? [], total);
   return stripeTry(async () => {
     const out = await stripeRequest(
       "checkout/sessions",
@@ -243,6 +252,7 @@ export async function createStripeCheckout(opts: {
           ...(opts.stripeAccount && opts.applicationFeeCents && opts.applicationFeeCents > 0 ? { application_fee_amount: Math.min(Math.round(opts.applicationFeeCents), total - 1) } : {}),
         },
         customer_email: opts.customerEmail || undefined,
+        excluded_payment_method_types: excluded.length ? excluded : undefined,
       },
       { stripeAccount: opts.stripeAccount }
     );

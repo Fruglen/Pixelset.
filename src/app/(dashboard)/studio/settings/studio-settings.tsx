@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { OPTIONAL_PAY_METHODS } from "@/lib/pay-methods";
 import { PaymentsStatusPanel, type PaymentsStatusLite } from "@/components/payments-badge";
 
 interface Profile {
@@ -23,6 +24,7 @@ interface Profile {
   showStripe: boolean;
   showPaypal: boolean;
   showManual: boolean;
+  payMethodsOff?: string;
   tipsEnabled?: boolean;
   terminalLocationId?: string;
   googleCalendarSync: boolean;
@@ -421,6 +423,27 @@ export function StudioSettings({
             Clients are only charged when payments are connected (see the badge above). Until then pay pages say &ldquo;Payments not
             connected yet&rdquo; and nothing is charged. You can always record a payment you took in person from an invoice.
           </p>
+        </div>
+
+        <div>
+          <p className="label">Card checkout options</p>
+          <p className="text-xs text-neutral-500 mb-2">
+            Cards, Apple Pay and Google Pay are always on. Untick anything you don&rsquo;t want clients to see. Each one also has
+            to be switched on in your Stripe account to appear.
+          </p>
+          <div className="flex flex-wrap gap-5" data-testid="pay-methods">
+            {OPTIONAL_PAY_METHODS.map((m) => {
+              const off = (profile.payMethodsOff ?? "").split(",").filter(Boolean);
+              return (
+                <Toggle
+                  key={m.id}
+                  on={!off.includes(m.id)}
+                  label={m.label}
+                  onChange={(v) => patch({ payMethodsOff: v ? off.filter((x) => x !== m.id) : [...off, m.id] })}
+                />
+              );
+            })}
+          </div>
         </div>
       </section>
     </div>
