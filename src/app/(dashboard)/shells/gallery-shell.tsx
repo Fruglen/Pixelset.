@@ -53,6 +53,7 @@ const GALLERY_TOOLS = [
 const MARKETING_SUBNAV = [
   { href: "/collections/marketing", label: "Email Campaigns", exact: true },
   { href: "/collections/marketing/contacts", label: "Contacts" },
+  { href: "/collections/marketing/signup", label: "Sign-up page" },
   { href: "/collections/marketing/settings", label: "Settings" },
 ];
 

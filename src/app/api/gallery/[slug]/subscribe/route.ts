@@ -15,7 +15,7 @@ export async function POST(req: NextRequest, { params }: { params: { slug: strin
   const wait = retryAfterSeconds(key);
   if (wait > 0) return tooManyAttempts(wait);
   const body = await req.json().catch(() => ({}));
-  const source = body.source === "POPUP" ? "POPUP" : "REGISTRATION";
+  const source = (["POPUP", "CHECKOUT", "DOWNLOAD", "FAVORITES"] as const).find((x) => x === body.source) ?? "REGISTRATION";
   const out = await addSubscriber({
     userId: collection.userId,
     email: typeof body.email === "string" ? body.email : "",

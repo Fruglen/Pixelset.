@@ -1,36 +1,47 @@
 import { db } from "@/lib/db";
+import { unsubscribeEmail } from "@/lib/subscribers";
 
 export const dynamic = "force-dynamic";
 
-// GLE-225: public unsubscribe link carried in every campaign email
-// (/unsubscribe?c=<campaignId>&e=<email>). Records the unsubscribe on the
-// owner's Contact record so Marketing > Contacts > Unsubscribed shows it,
-// and shows the owner's configured unsubscribe message.
-export default async function UnsubscribePage({ searchParams }: { searchParams: { c?: string; e?: string } }) {
-  const email = (searchParams.e || "").trim().toLowerCase();
+// Public unsubscribe link carried in every campaign email. New emails use
+// /unsubscribe?t=<token> (one per recipient); older ones used
+// ?c=<campaignId>&e=<email>. Either way the address is taken off the
+// photographer's marketing list and marked on their contact record.
+export default async function UnsubscribePage({ searchParams }: { searchParams: { c?: string; e?: string; t?: string } }) {
   let message = "You have been unsubscribed and will no longer receive these emails.";
+  let userId = "";
+  let email = "";
 
-  const campaign = searchParams.c
-    ? await db.campaign.findUnique({ where: { id: searchParams.c }, select: { userId: true } })
-    : null;
+  if (searchParams.t && /^[\w-]{10,60}$/.test(searchParams.t)) {
+    const send = await db.campaignSend.findUnique({ where: { token: searchParams.t }, select: { id: true, email: true, campaign: { select: { userId: true } } } });
+    if (send) {
+      userId = send.campaign.userId;
+      email = send.email;
+      await db.campaignSend.update({ where: { id: send.id }, data: { unsubscribedAt: new Date() } });
+    }
+  } else if (searchParams.c && searchParams.e) {
+    const campaign = await db.campaign.findUnique({ where: { id: searchParams.c }, select: { userId: true } });
+    const e = searchParams.e.trim().toLowerCase();
+    // Only an address this campaign was really sent to can be unsubscribed this way.
+    const sent = campaign ? await db.campaignSend.findFirst({ where: { campaignId: searchParams.c, email: e }, select: { id: true } }) : null;
+    if (campaign && sent) {
+      userId = campaign.userId;
+      email = e;
+      await db.campaignSend.update({ where: { id: sent.id }, data: { unsubscribedAt: new Date() } });
+    }
+  }
 
-  if (campaign && email) {
-    await db.contact.updateMany({
-      where: { userId: campaign.userId, email, unsubscribedAt: null },
-      data: { unsubscribedAt: new Date() },
-    });
-    const owner = await db.user.findUnique({
-      where: { id: campaign.userId },
-      select: { marketingUnsubscribeMsg: true },
-    });
+  if (userId && email) {
+    await unsubscribeEmail(userId, email);
+    const owner = await db.user.findUnique({ where: { id: userId }, select: { marketingUnsubscribeMsg: true } });
     if (owner?.marketingUnsubscribeMsg) message = owner.marketingUnsubscribeMsg;
   }
 
   return (
     <main className="min-h-screen flex items-center justify-center bg-neutral-50 px-4">
       <div className="max-w-md text-center">
-        <h1 className="text-2xl font-semibold text-neutral-900 mb-3">Unsubscribed</h1>
-        <p className="text-sm text-neutral-600">{campaign && email ? message : "This unsubscribe link is incomplete, so nothing was changed."}</p>
+        <h1 className="text-2xl font-semibold text-neutral-900 mb-3">{userId ? "Unsubscribed" : "Link not recognised"}</h1>
+        <p className="text-sm text-neutral-600">{userId ? message : "This unsubscribe link is incomplete or out of date, so nothing was changed."}</p>
       </div>
     </main>
   );

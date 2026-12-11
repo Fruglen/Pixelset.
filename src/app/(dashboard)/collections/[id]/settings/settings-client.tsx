@@ -73,7 +73,7 @@ type CollectionSettings = {
   tvCode: string; // GLE-145: Watch on TV pairing code ("" = off)
 };
 
-type SettingsView = "general" | "design" | "privacy" | "download" | "favorite" | "store";
+type SettingsView = "general" | "design" | "privacy" | "download" | "favorite" | "store" | "more";
 
 export default function SettingsClient({
   collection,
@@ -82,8 +82,10 @@ export default function SettingsClient({
   timezone,
   mailConnected,
   extraDownload,
+  extraMore,
   initialView,
 }: {
+  extraMore?: React.ReactNode; // Gallery build: the More options view
   extraDownload?: React.ReactNode; // Phase 5B platform: access groups section
   collection: CollectionSettings;
   photos: { id: string; url: string; mediaType: string; posterUrl: string }[];
@@ -308,18 +310,19 @@ export default function SettingsClient({
     { id: "download", label: "Download PIN", state: onOff(c.pinEnabled) },
     { id: "favorite", label: "Favorite", state: onOff(c.favoritesEnabled) },
     { id: "store", label: "Store", state: onOff(c.storeEnabled) },
+    { id: "more", label: "More options" },
   ];
 
   return (
-    <div className="flex gap-8 pb-24">
-      <nav className="w-48 shrink-0">
-        <ul className="space-y-0.5 sticky top-4">
+    <div className="flex flex-col md:flex-row gap-4 md:gap-8 pb-24">
+      <nav className="md:w-48 shrink-0 overflow-x-auto">
+        <ul className="flex md:block gap-1 md:space-y-0.5 md:sticky md:top-4 whitespace-nowrap">
           {views.map((v) => (
             <li key={v.id}>
               <button
                 type="button"
                 onClick={() => setView(v.id)}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded text-sm text-left ${
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 md:py-2 rounded text-sm text-left ${
                   view === v.id ? "bg-neutral-100 text-neutral-900 font-medium" : "text-neutral-600 hover:bg-neutral-50"
                 }`}
               >
@@ -736,6 +739,7 @@ export default function SettingsClient({
       )}
 
       {view === "download" && extraDownload}
+      {view === "more" && extraMore}
 
       {/* Expiry */}
       {view === "favorite" && (
@@ -977,7 +981,7 @@ export default function SettingsClient({
       )}
 
       {/* Sticky save bar */}
-      <div className="fixed bottom-0 left-60 right-0 bg-white border-t border-neutral-200 px-8 py-3 flex items-center gap-3 z-30">
+      <div className={`fixed bottom-0 left-0 md:left-60 right-0 bg-white border-t border-neutral-200 px-4 md:px-8 py-3 items-center gap-2 md:gap-3 z-30 flex-wrap ${view === "more" ? "hidden" : "flex"}`}>
         <button className="btn-primary" onClick={save} disabled={saving}>
           {saving ? "Saving…" : "Save Settings"}
         </button>
