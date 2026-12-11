@@ -91,7 +91,18 @@ credit is shown as waiting.
 it reviewed by someone qualified before launch. Set `PRIVACY_CONTACT_EMAIL` to
 the address privacy questions should go to.
 
-## Buying a domain
+## One-click domains and buying a domain (Entri)
 
-Not available. Connecting a domain you already own works, with tailored steps
-in Settings, Integrations.
+Connecting a domain by copy and paste always works, with tailored steps in
+Settings, Integrations. With Entri switched on, the website and gallery domain
+screens also show "Connect automatically" (Entri signs in to the domain company
+with the photographer and adds the records) and "Buy a new domain" (the
+photographer buys and pays the registrar inside the Entri window; the records
+are set in the same step).
+
+1. Make an account at entri.com and create an application.
+2. Allow the live Pixora address as a domain in the Entri dashboard.
+3. Set `ENTRI_APPLICATION_ID` and `ENTRI_SECRET` on the server.
+
+Pixora's own DNS check still decides when a domain shows as Connected.
+`ENTRI_API_URL` is only for tests.

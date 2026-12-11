@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { DomainConnect } from "@/components/domain-connect";
 
 interface SiteSettings {
   slug: string;
@@ -74,6 +75,7 @@ function DomainCard({ initialDomain, info }: { initialDomain: string; info: Doma
         </button>
       </div>
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      <DomainConnect target="SITE" domain={domain} onFinished={(r) => { if (r.domain) void call({ action: "verify" }); }} />
       {connected ? (
         <div className="border border-neutral-200 rounded-md p-4 space-y-3 text-sm">
           <div className="flex items-center gap-2">

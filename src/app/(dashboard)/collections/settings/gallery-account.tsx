@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { DomainConnect } from "@/components/domain-connect";
 
 type Initial = {
   homeSlug: string;
@@ -244,6 +245,16 @@ export function GalleryAccountSettings({
           </span>
         </div>
         {v.domainNote ? <p className="text-xs text-neutral-500">{v.domainNote}</p> : null}
+        {domainAllowed ? (
+          <DomainConnect
+            target="GALLERY"
+            domain={v.domain}
+            onFinished={(r) => {
+              if (r.domain) setV((cur) => ({ ...cur, domain: r.domain, domainStatus: r.status, domainNote: r.note }));
+              router.refresh();
+            }}
+          />
+        ) : null}
         <Msg k="domain" />
       </section>
       )}
