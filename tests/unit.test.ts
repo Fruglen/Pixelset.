@@ -77,3 +77,12 @@ test("passwords are salted and checked correctly", () => {
   assert.equal(verifyPassword("wrong", a), false);
   assert.equal(verifyPassword("anything", "garbage"), false);
 });
+
+test("Pixora has one paid plan at $10 a month", async () => {
+  const { planSetPriceCents, PAID_TIERS } = await import("../src/lib/plans");
+  const free = { gallery: "free", website: "free", studio: "free" } as const;
+  assert.equal(planSetPriceCents(free, "monthly"), 0);
+  assert.equal(planSetPriceCents(PAID_TIERS, "monthly"), 1000);
+  assert.equal(planSetPriceCents(PAID_TIERS, "annual"), 12000);
+  assert.equal(planSetPriceCents({ ...free, website: "plus" }, "monthly"), 1000, "any paid tier is the one plan");
+});

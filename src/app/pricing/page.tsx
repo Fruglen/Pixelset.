@@ -1,14 +1,13 @@
 import Link from "next/link";
-import { ADD_ONS, PRICING } from "@/lib/pricing";
+import { PUBLIC_PLANS } from "@/lib/pricing";
 import { PIXORA_WORDMARK } from "@/lib/brand-assets";
 
 export const metadata = {
   title: "Pricing, Pixora",
-  description: "Simple pricing for Client Gallery, Website, Studio Manager and the full Pixora Suite.",
+  description: "One plan, $10 a month, with galleries, your website, bookings and your store included.",
 };
 
-// Public pricing pages, display only; in this build every
-// feature is unlocked regardless of plan.
+// Public pricing page: the capped free start and the one paid plan.
 export default function PricingPage() {
   return (
     <div className="min-h-screen bg-white text-ink">
@@ -30,92 +29,56 @@ export default function PricingPage() {
         </div>
       </header>
 
-      <div className="max-w-6xl mx-auto px-6 py-14">
-        <div className="text-center max-w-2xl mx-auto mb-4">
-          <h1 className="font-display text-4xl mb-3">Simple pricing that grows with you</h1>
-          <p className="text-neutral-500">
-            Start free on every product. Upgrade a single product, or get everything with the Suite. Prices shown per
-            month, billed yearly (monthly billing in parentheses).
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
+        <div className="text-center max-w-2xl mx-auto">
+          <h1 className="font-display text-3xl sm:text-4xl mb-3">One plan. Everything included.</h1>
+          <p className="text-neutral-600">
+            Galleries, your website, bookings and your store, for $10 a month. Start free and upgrade when you are
+            ready.
           </p>
         </div>
 
-        {PRICING.map((product) => (
-          <section key={product.id} className="mt-14" id={product.id}>
-            <div className="text-center mb-7">
-              <h2 className="font-display text-2xl">{product.name}</h2>
-              <p className="text-sm text-neutral-500 mt-1">{product.tagline}</p>
-            </div>
-            <div
-              className={`grid gap-4 ${
-                product.plans.length >= 5 ? "md:grid-cols-5" : product.plans.length === 4 ? "md:grid-cols-4" : "md:grid-cols-3"
+        <div className="mt-10 grid gap-4 md:grid-cols-2">
+          {PUBLIC_PLANS.map((plan) => (
+            <section
+              key={plan.id}
+              aria-labelledby={`plan-${plan.id}`}
+              className={`rounded-2xl border p-6 flex flex-col ${
+                plan.highlight ? "border-neutral-900 shadow-lg" : "border-neutral-200"
               }`}
             >
-              {product.plans.map((plan) => (
-                <div
-                  key={plan.name}
-                  className={`rounded-xl border p-5 flex flex-col ${
-                    plan.highlight ? "border-neutral-900 shadow-lg relative" : "border-neutral-200"
-                  }`}
-                >
-                  {plan.highlight && (
-                    <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 text-[10px] uppercase tracking-widest bg-neutral-900 text-white rounded-full px-3 py-0.5">
-                      Most popular
+              <h2 id={`plan-${plan.id}`} className="text-base font-semibold">
+                {plan.name}
+              </h2>
+              <p className="mt-2">
+                <span className="font-display text-4xl">{plan.price}</span>
+                <span className="text-neutral-600"> {plan.per}</span>
+              </p>
+              <p className="text-sm text-neutral-600 mt-2">{plan.blurb}</p>
+              <ul className="mt-5 space-y-2 text-sm text-neutral-700 flex-1">
+                {plan.features.map((f) => (
+                  <li key={f} className="flex gap-2">
+                    <span aria-hidden="true" className="text-neutral-900">
+                      ✓
                     </span>
-                  )}
-                  <p className="text-sm font-medium">{plan.name}</p>
-                  <p className="mt-2">
-                    <span className="font-display text-3xl">{plan.annual}</span>
-                    <span className="text-sm text-neutral-400">/mo</span>
-                  </p>
-                  <p className="text-xs text-neutral-400 mb-4">billed yearly ({plan.monthly} monthly)</p>
-                  <ul className="space-y-1.5 text-sm text-neutral-600 flex-1">
-                    {plan.features.map((f) => (
-                      <li key={f} className="flex gap-2">
-                        <span className="text-neutral-900">✓</span>
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    href="/signup"
-                    className={`mt-5 text-center text-sm rounded-md py-2 ${
-                      plan.highlight ? "bg-neutral-900 text-white hover:bg-neutral-700" : "border border-neutral-300 hover:bg-neutral-50"
-                    }`}
-                  >
-                    {plan.annual === "$0" ? "Start free" : `Choose ${plan.name}`}
-                  </Link>
-                </div>
-              ))}
-            </div>
-            {product.footnote && <p className="text-center text-xs text-neutral-400 mt-4">{product.footnote}</p>}
-          </section>
-        ))}
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+              <Link
+                href="/signup"
+                className={`mt-6 text-center rounded-lg py-3 font-medium ${
+                  plan.highlight ? "bg-neutral-900 text-white hover:bg-neutral-700" : "border border-neutral-300 hover:bg-neutral-50"
+                }`}
+              >
+                {plan.cta}
+              </Link>
+            </section>
+          ))}
+        </div>
 
-        <section className="mt-14" id="add-ons">
-          <div className="text-center mb-7">
-            <h2 className="font-display text-2xl">Add-ons</h2>
-            <p className="text-sm text-neutral-500 mt-1">Bolt-ons that ride on top of any plan, managed in Settings, Plan.</p>
-          </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            {ADD_ONS.map((addon) => (
-              <div key={addon.id} className="rounded-xl border border-neutral-200 p-5 flex flex-col">
-                <p className="text-sm font-medium">{addon.name}</p>
-                <p className="mt-2">
-                  <span className="font-display text-3xl">{addon.price}</span>
-                  <span className="text-sm text-neutral-400"> {addon.unit}</span>
-                </p>
-                <p className="text-sm text-neutral-600 flex-1 mt-2">{addon.blurb}</p>
-                <Link href="/signup" className="mt-5 text-center text-sm rounded-md py-2 border border-neutral-300 hover:bg-neutral-50">
-                  Add in Settings, Plan
-                </Link>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <p className="text-center text-xs text-neutral-400 mt-16">
-          All prices USD. Subscriptions auto renew; plan changes are prorated; cancellations are not refunded and
-          paid access runs to the end of the period. Photo storage tiers are deliberately not part of this product.
+        <p className="text-center text-sm text-neutral-600 mt-10">
+          All prices in US dollars. Cancel any time; your plan stays active until the end of the month you paid for.
         </p>
       </div>
     </div>

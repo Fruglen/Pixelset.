@@ -1,167 +1,57 @@
-// Plan ladders (display only, every feature is unlocked in this build
-// regardless of plan). These prices are placeholders until Pixora's own
-// prices are set: annual per-month / monthly.
+// Pixora's own pricing (draft, Dec 11 2026): one paid plan at $10 a month
+// with everything in it, plus the capped free start that every new account
+// already gets (its limits live in the *_LIMITS tables in plans.ts).
+// The storage amount and the add-ons are not decided yet; change them here.
 
-export interface Plan {
+/** The one paid plan, in cents per month. */
+export const PLAN_PRICE_CENTS = 1000;
+/** Storage the paid plan includes, as shown on the pricing page. */
+export const PLAN_STORAGE_LABEL = "1 TB";
+
+export interface PublicPlan {
+  id: "free" | "pixora";
   name: string;
-  annual: string; // per month, billed yearly
-  monthly: string;
-  highlight?: boolean;
+  price: string;
+  per: string;
+  blurb: string;
   features: string[];
+  cta: string;
+  highlight?: boolean;
 }
 
-export interface ProductPricing {
-  id: string;
-  name: string;
-  tagline: string;
-  plans: Plan[];
-  footnote?: string;
-}
-
-export const PRICING: ProductPricing[] = [
+export const PUBLIC_PLANS: PublicPlan[] = [
   {
-    id: "gallery",
-    name: "Client Gallery",
-    tagline: "Store and Mobile Gallery App included in every tier.",
-    plans: [
-      {
-        name: "Free",
-        annual: "$0",
-        monthly: "$0",
-        features: ["Unlimited galleries", "Store with 15% commission", "3 mobile apps", "High-res downloads to 3600px"],
-      },
-      {
-        name: "Basic",
-        annual: "$8",
-        monthly: "$10",
-        features: ["0% store commission", "Custom domain & logo", "Remove Pixora branding", "Full-resolution downloads", "Unlimited mobile apps", "100 email campaigns/mo"],
-      },
-      {
-        name: "Plus",
-        annual: "$16",
-        monthly: "$20",
-        highlight: true,
-        features: ["Everything in Basic", "500 email campaigns/mo", "1 hr HD video"],
-      },
-      {
-        name: "Pro",
-        annual: "$24",
-        monthly: "$30",
-        features: ["RAW uploads", "4K video (2 hrs) & 4K downloads", "Bulk sharing"],
-      },
-      {
-        name: "Ultimate",
-        annual: "$40",
-        monthly: "$50",
-        features: ["5 hrs 4K video", "10,000 email campaigns/mo", "Unlimited photos"],
-      },
+    id: "free",
+    name: "Free",
+    price: "$0",
+    per: "to start",
+    blurb: "Try Pixora with a real client before you pay anything.",
+    features: [
+      "Client galleries with favorites",
+      "Downloads up to 3600px",
+      "Website with up to 15 pages",
+      "3 contracts, quotes and questionnaires",
+      "Print store with a 15% Pixora fee",
     ],
+    cta: "Start free",
   },
   {
-    id: "website",
-    name: "Website",
-    tagline: "Templates, Flex-style blocks, blog and SEO manager.",
-    plans: [
-      {
-        name: "Free",
-        annual: "$0",
-        monthly: "$0",
-        features: ["15 pages, 100 photos", "5 blog posts", "Free subdomain + SSL", "Unlimited bandwidth"],
-      },
-      {
-        name: "Plus",
-        annual: "$12",
-        monthly: "$15",
-        highlight: true,
-        features: ["Unlimited pages, photos & posts", "Custom domain", "Remove Pixora banner", "Analytics integrations"],
-      },
-      {
-        name: "Pro",
-        annual: "$18",
-        monthly: "$24",
-        features: ["Custom code & fonts", "Advanced colors", "URL redirects", "AI alt text & copywriting"],
-      },
+    id: "pixora",
+    name: "Pixora",
+    price: "$10",
+    per: "a month",
+    blurb: "Everything Pixora does, for one simple price.",
+    features: [
+      `${PLAN_STORAGE_LABEL} of storage for photos and video`,
+      "Client galleries, full-size and RAW downloads",
+      "Your website on your own domain, 54 templates",
+      "Bookings, contracts, invoices and questionnaires",
+      "Print and download store, no Pixora fee",
+      "A phone app for every client gallery",
+      "Your brand only, Pixora branding removed",
     ],
-  },
-  {
-    id: "studio",
-    name: "Studio Manager",
-    tagline: "Bookings, contracts, invoices, questionnaires and projects.",
-    plans: [
-      {
-        name: "Free",
-        annual: "$0",
-        monthly: "$0",
-        features: ["Unlimited invoices", "3 contracts", "3 quotes & questionnaires", "1 active session type"],
-      },
-      {
-        name: "Plus",
-        annual: "$12",
-        monthly: "$15",
-        highlight: true,
-        features: ["Unlimited contracts & quotes", "3 session types", "Payment reminders", "Tips & branding"],
-      },
-      {
-        name: "Pro",
-        annual: "$18",
-        monthly: "$24",
-        features: ["Unlimited session types", "Booking reminders", "Retainer collection at booking", "Manual approval", "Branding removed"],
-      },
-    ],
-  },
-  {
-    id: "volume",
-    name: "Studio Manager Volume",
-    tagline: "Gallery plans for school, sports and volume studios. Prices per month, billed annually.",
-    plans: [
-      {
-        name: "Volume 2 TB",
-        annual: "$48",
-        monthly: "$48",
-        features: ["2 TB of gallery storage", "IP whitelisting for account access", "Unlimited login sessions", "No bandwidth restrictions"],
-      },
-      {
-        name: "Volume 5 TB",
-        annual: "$64",
-        monthly: "$64",
-        highlight: true,
-        features: ["5 TB of gallery storage", "IP whitelisting for account access", "Unlimited login sessions", "No bandwidth restrictions"],
-      },
-      {
-        name: "Volume 10 TB",
-        annual: "$96",
-        monthly: "$96",
-        features: ["10 TB of gallery storage", "IP whitelisting for account access", "Unlimited login sessions", "No bandwidth restrictions"],
-      },
-    ],
-    footnote: "Volume plans cover galleries only and are billed annually. Each tier includes the listed gallery storage, IP whitelisting for account access and unlimited login sessions.",
-  },
-  {
-    id: "suite",
-    name: "Pixora Suite",
-    tagline: "Client Gallery + Website + Studio Manager + Store + Mobile App, bundled.",
-    plans: [
-      {
-        name: "Starter",
-        annual: "$28",
-        monthly: "$35",
-        features: ["1 hr HD video", "500 emails/mo", "3 active session types", "Core Studio Manager, unlimited docs, reminders, tips, intake forms"],
-      },
-      {
-        name: "Pro",
-        annual: "$38",
-        monthly: "$50",
-        highlight: true,
-        features: ["4 hrs 4K video", "Booking reminders & retainers at booking", "Manual approval", "Website Pro + Gallery Pro equivalents", "Remove branding"],
-      },
-      {
-        name: "Ultimate",
-        annual: "$55",
-        monthly: "$65",
-        features: ["Unlimited photos", "10 hrs 4K video", "10,000 emails/mo"],
-      },
-    ],
-    footnote: "Suite Pro saves ≈37% vs buying Gallery Pro + Website Pro + Studio Pro separately.",
+    cta: "Choose Pixora",
+    highlight: true,
   },
 ];
 

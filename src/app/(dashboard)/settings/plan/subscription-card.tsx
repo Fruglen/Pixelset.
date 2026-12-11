@@ -31,21 +31,20 @@ interface Preview {
   periodEnd: string | null;
 }
 
-const LABEL: Record<string, string> = { free: "Free", basic: "Basic", plus: "Plus", pro: "Pro", ultimate: "Ultimate" };
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 const date = (s: string | null) => (s ? new Date(s).toLocaleDateString() : "");
 
 export function SubscriptionCard({
   initialTiers,
   billing,
-  options,
-  priceTable,
+  paidTiers,
+  planPrice,
   stripeConnected,
 }: {
   initialTiers: Tiers;
   billing: Billing;
-  options: { gallery: string[]; website: string[]; studio: string[] };
-  priceTable: Record<string, Record<string, { monthly: number; annual: number }>>;
+  paidTiers: Tiers;
+  planPrice: { monthly: number; annual: number };
   stripeConnected: boolean;
 }) {
   const router = useRouter();
@@ -56,10 +55,9 @@ export function SubscriptionCard({
   const [busy, setBusy] = useState(false);
 
   const active = billing.status === "ACTIVE";
-  const selectedPrice =
-    (priceTable.gallery[sel.gallery]?.[cycle] ?? 0) +
-    (priceTable.website[sel.website]?.[cycle] ?? 0) +
-    (priceTable.studio[sel.studio]?.[cycle] ?? 0);
+  const freeTiers: Tiers = { gallery: "free", website: "free", studio: "free" };
+  const isFree = (t: Tiers) => t.gallery === "free" && t.website === "free" && t.studio === "free";
+  const selectedPrice = isFree(sel) ? 0 : planPrice[cycle];
   const changed =
     sel.gallery !== initialTiers.gallery || sel.website !== initialTiers.website || sel.studio !== initialTiers.studio || cycle !== billing.cycle;
 
@@ -108,12 +106,6 @@ export function SubscriptionCard({
     router.refresh();
   }
 
-  const rows: { key: keyof Tiers; name: string }[] = [
-    { key: "gallery", name: "Client Gallery" },
-    { key: "website", name: "Website" },
-    { key: "studio", name: "Studio Manager" },
-  ];
-
   return (
     <div className="card p-5">
       <h2 className="font-medium">Subscription</h2>
@@ -139,7 +131,7 @@ export function SubscriptionCard({
                   ? `Active, cancelling on ${date(billing.periodEnd)}`
                   : "Active"
                 : billing.status === "CLOSED"
-                  ? "Closed (on Free plans)"
+                  ? "Closed (on the Free plan)"
                   : "No paid subscription"}
             </span>
           </p>
@@ -180,7 +172,7 @@ export function SubscriptionCard({
 
         <div>
           <div className="flex items-center gap-2 mb-2">
-            <span className="text-neutral-500">{active ? "Change to:" : "Choose your plans:"}</span>
+            <span className="text-neutral-500">{active ? "Change to:" : "Choose your plan:"}</span>
             <div className="ml-auto flex rounded-md border border-neutral-200 overflow-hidden">
               {(["monthly", "annual"] as Cycle[]).map((c) => (
                 <button
@@ -196,29 +188,36 @@ export function SubscriptionCard({
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            {rows.map((r) => (
-              <div key={r.key}>
-                <label className="label">{r.name}</label>
-                <select
-                  className="input"
-                  value={sel[r.key]}
-                  onChange={(e) => {
-                    setSel({ ...sel, [r.key]: e.target.value });
-                    setPreview(null);
-                  }}
+          <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <legend className="sr-only">Plan</legend>
+            {[
+              { id: "free", name: "Free", tiers: freeTiers },
+              { id: "pixora", name: "Pixora, everything included", tiers: paidTiers },
+            ].map((o) => {
+              const on = o.id === "free" ? isFree(sel) : !isFree(sel);
+              return (
+                <label
+                  key={o.id}
+                  className={`flex items-center gap-3 rounded-lg border px-3 min-h-[48px] cursor-pointer ${
+                    on ? "border-neutral-900 bg-neutral-50" : "border-neutral-200"
+                  }`}
                 >
-                  {options[r.key].map((t) => (
-                    <option key={t} value={t}>
-                      {LABEL[t] ?? t}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ))}
-          </div>
+                  <input
+                    type="radio"
+                    name="plan-choice"
+                    checked={on}
+                    onChange={() => {
+                      setSel(o.tiers);
+                      setPreview(null);
+                    }}
+                  />
+                  <span className="font-medium">{o.name}</span>
+                </label>
+              );
+            })}
+          </fieldset>
           <p className="mt-2">
-            Combined price: <span className="font-medium">{money(selectedPrice)}</span> per {cycle === "annual" ? "year" : "month"}
+            Price: <span className="font-medium">{money(selectedPrice)}</span> per {cycle === "annual" ? "year" : "month"}
           </p>
           {!preview && (
             <button className="btn-primary mt-2" disabled={busy || (active && !changed)} onClick={review}>

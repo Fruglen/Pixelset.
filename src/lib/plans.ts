@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { ADD_ON_PRICES, PRICING } from "./pricing";
+import { ADD_ON_PRICES, PLAN_PRICE_CENTS } from "./pricing";
 
 // Phase 5B: simulated plan state with enforced caps.
 //
@@ -256,30 +256,29 @@ export async function campaignSendsThisMonth(userId: string): Promise<number> {
   return db.campaignSend.count({ where: { campaign: { userId }, createdAt: { gte: start }, status: { not: "FAILED" } } });
 }
 
-/** Price of one tier for one billing period, in cents, from the pricing data. */
-export function tierPriceCents(
-  product: "gallery" | "website" | "studio",
-  tier: string,
-  cycle: "monthly" | "annual",
-): number {
-  const prod = PRICING.find((p) => p.id === product);
-  const plan = prod?.plans.find((pl) => pl.name.toLowerCase() === tier.toLowerCase());
-  if (!plan) return 0;
-  const num = (s: string) => (parseInt(s.replace(/[^0-9]/g, ""), 10) || 0) * 100;
-  // `annual` in the pricing data is the per-month price when billed yearly.
-  return cycle === "annual" ? num(plan.annual) * 12 : num(plan.monthly);
+/** True when every product is on its free tier. */
+export function isFreePlan(tiers: { gallery: string; website: string; studio: string }): boolean {
+  return tiers.gallery === "free" && tiers.website === "free" && tiers.studio === "free";
 }
 
-/** Combined price of a full tier set for one period, in cents. */
+/** The paid plan as tiers: everything unlocked. */
+export const PAID_TIERS: { gallery: GalleryTier; website: WebsiteTier; studio: StudioTier } = {
+  gallery: "ultimate",
+  website: "pro",
+  studio: "pro",
+};
+
+/**
+ * Price of a tier set for one period, in cents. Pixora has one paid plan, so
+ * any paid tier costs the plan price; all free tiers cost nothing. Yearly
+ * billing is 12 months at the monthly price until a yearly price is set.
+ */
 export function planSetPriceCents(
   tiers: { gallery: GalleryTier; website: WebsiteTier; studio: StudioTier },
   cycle: "monthly" | "annual",
 ): number {
-  return (
-    tierPriceCents("gallery", tiers.gallery, cycle) +
-    tierPriceCents("website", tiers.website, cycle) +
-    tierPriceCents("studio", tiers.studio, cycle)
-  );
+  if (isFreePlan(tiers)) return 0;
+  return cycle === "annual" ? PLAN_PRICE_CENTS * 12 : PLAN_PRICE_CENTS;
 }
 
 /** Monthly price of the account's active add-ons, in cents. */
