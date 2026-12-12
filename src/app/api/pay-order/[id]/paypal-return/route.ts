@@ -5,8 +5,7 @@ export const runtime = "nodejs";
 
 // PayPal sends the client back here after they approve the payment. The
 // capture happens server-side; only a completed capture marks the order paid.
-export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const url = new URL(req.url);
   const origin = process.env.NEXT_PUBLIC_APP_URL || url.origin;
   const token = url.searchParams.get("token") || "";

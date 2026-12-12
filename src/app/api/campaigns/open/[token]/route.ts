@@ -7,8 +7,7 @@ export const dynamic = "force-dynamic";
 // campaign email. Loading it marks that copy as opened.
 const GIF = Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64");
 
-export async function GET(_req: NextRequest, props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export async function GET(_req: NextRequest, { params }: { params: { token: string } }) {
   const token = params.token.replace(/\.gif$/, "");
   if (/^[\w-]{10,60}$/.test(token)) {
     const send = await db.campaignSend.findUnique({ where: { token }, select: { id: true, openedAt: true } }).catch(() => null);

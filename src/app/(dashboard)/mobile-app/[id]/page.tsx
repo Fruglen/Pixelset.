@@ -12,11 +12,7 @@ export const dynamic = "force-dynamic";
 
 // GLE-218: Mobile Gallery App detail (inventory §7b): Photos / Design / App Settings.
 // Studio builder: every control here is stored on MobileApp and drives /app/<slug>.
-export default async function MobileAppDetailPage(
-  props: { params: Promise<{ id: string }>; searchParams?: Promise<{ tab?: string }> }
-) {
-  const searchParams = await props.searchParams;
-  const params = await props.params;
+export default async function MobileAppDetailPage({ params, searchParams }: { params: { id: string }; searchParams?: { tab?: string } }) {
   const user = (await requirePageUser());
   const app = await db.mobileApp.findFirst({
     where: { id: params.id, userId: user.id },

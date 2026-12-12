@@ -19,8 +19,7 @@ async function safe<T>(fn: () => Promise<T>, fallback: T): Promise<T> {
 // A11: live DNS check for an app's custom domain. Passes when the domain's
 // CNAME points at the Pixora host, or (for providers that flatten CNAMEs) it
 // resolves to the same addresses as the Pixora host.
-export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const app = await db.mobileApp.findFirst({ where: { id: params.id, userId: user.id }, select: { customDomain: true } });

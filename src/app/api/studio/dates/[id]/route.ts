@@ -13,8 +13,7 @@ async function own(id: string) {
 }
 
 // Update a date's settings and regenerate its slots (blocked once bookings exist).
-export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const date = await own(params.id);
   if (!date) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const booked = date.slots.reduce((n, s) => n + s.bookings.length, 0);
@@ -45,8 +44,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
   return NextResponse.json({ ok: true, slotCount: slots.length });
 }
 
-export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const date = await own(params.id);
   if (!date) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const booked = date.slots.reduce((n, s) => n + s.bookings.length, 0);

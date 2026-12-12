@@ -7,12 +7,11 @@ import { notify } from "@/lib/notify";
 
 // Gallery build 2026-12-11 (G32): a client the photographer named can hide a
 // photo from guests. The photographer reviews these under Activities.
-export async function POST(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { slug: string } }) {
   const collection = await db.collection.findUnique({ where: { slug: params.slug } });
   if (!collection) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (!collection.clientCanHide) return NextResponse.json({ error: "Hiding photos is turned off for this gallery" }, { status: 403 });
-  const access = await readGalleryAccess(collection.id);
+  const access = readGalleryAccess(collection.id);
   if (galleryGate(collection, access)) return NextResponse.json({ error: "Open the gallery first" }, { status: 403 });
   if (!access.email) return NextResponse.json({ error: "Enter your email first" }, { status: 401 });
   const named = await namedClientEmails(collection.id);

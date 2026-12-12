@@ -47,7 +47,7 @@ export function wants3D(): boolean {
  * "static" when the page should show the no-3D version) and the scene.
  */
 export function useStage<S extends StageScene>(
-  hostRef: RefObject<HTMLElement | null>,
+  hostRef: RefObject<HTMLElement>,
   setup: (ctx: StageContext) => S | Promise<S>,
 ): { mode: StageMode; scene: RefObject<S | null> } {
   const [mode, setMode] = useState<StageMode>("pending");

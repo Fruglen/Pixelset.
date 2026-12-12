@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     if (!ROLES.includes(body.workAs as Role)) {
       return NextResponse.json({ error: "Unknown role" }, { status: 400 });
     }
-    await setActiveRole(body.workAs as Role);
+    setActiveRole(body.workAs as Role);
     return NextResponse.json({ ok: true });
   }
 

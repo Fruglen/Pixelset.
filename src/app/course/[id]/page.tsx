@@ -8,8 +8,7 @@ export const dynamic = "force-dynamic";
 // the link the photographer shares and unlock lessons with the access
 // code (checked server side by the lessons API when the tables land).
 // Until the Course tables exist this page reports the honest state.
-export default async function CourseViewerPage(props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export default async function CourseViewerPage({ params }: { params: { id: string } }) {
   if (!coursesAvailable()) {
     return (
       <div className="min-h-screen bg-white text-ink flex items-center justify-center px-4">

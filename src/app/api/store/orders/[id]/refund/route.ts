@@ -8,8 +8,7 @@ export const runtime = "nodejs";
 // Refund a store order, in full or in part. POST { amountCents?, reason? }.
 // Card and wallet payments are sent back through Stripe; nothing is recorded
 // unless Stripe accepts the refund.
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const denied = await permissionError("manage_store");

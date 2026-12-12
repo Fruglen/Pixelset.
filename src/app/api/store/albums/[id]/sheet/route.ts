@@ -5,8 +5,7 @@ import { permissionError } from "@/lib/team";
 import { albumOrderSheet } from "@/lib/album-sheet";
 
 // S15: download the album's print-ready order sheet, for any album lab.
-export async function GET(_req: Request, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const denied = await permissionError("manage_store");

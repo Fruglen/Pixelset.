@@ -16,8 +16,7 @@ import { logActivity } from "@/lib/activity";
 import { upsertContact } from "@/lib/contact-sync";
 import { clearFailures, rateLimitKey, recordFailure, retryAfterSeconds, tooManyAttempts } from "@/lib/rate-limit";
 
-export async function POST(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { slug: string } }) {
   const collection = await db.collection.findUnique({
     where: { slug: params.slug },
     include: { sets: true },
@@ -26,7 +25,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ slug: st
 
   const body = await req.json();
   const mode = body.mode as string;
-  const access = await readGalleryAccess(collection.id);
+  const access = readGalleryAccess(collection.id);
 
   // GLE-118: password, access code, and exclusive-set attempts share one key
   // per IP + gallery. Check and record run with no await between them.
@@ -54,11 +53,11 @@ export async function POST(req: NextRequest, props: { params: Promise<{ slug: st
         return NextResponse.json({ error: "Incorrect password" }, { status: 401 });
       }
       const sets = Array.from(new Set([...access.sets, ...group.setIds.split(",").filter(Boolean)]));
-      await writeGalleryAccess(collection.id, { ...access, pw: true, sets, group: group.id });
+      writeGalleryAccess(collection.id, { ...access, pw: true, sets, group: group.id });
       await logActivity(collection.id, "ACCESS_GROUP", `Entered as ${group.name}`, access.email);
       return NextResponse.json({ ok: true, group: group.name });
     }
-    await writeGalleryAccess(collection.id, { ...access, pw: true });
+    writeGalleryAccess(collection.id, { ...access, pw: true });
     return NextResponse.json({ ok: true });
   }
 
@@ -100,7 +99,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ slug: st
     // GLE-122: changing the typed email drops any ownership held under the old one.
     const sameEmail = email === access.email;
     const next = { ...access, email, name, lists: sameEmail ? access.lists : [], verified: sameEmail ? access.verified : "" };
-    await writeGalleryAccess(collection.id, next);
+    writeGalleryAccess(collection.id, next);
     return NextResponse.json({ ok: true, needsVerification: await needsEmailVerification(collection.id, next) });
   }
 
@@ -119,7 +118,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ slug: st
     if (retryAfter > 0) return tooManyAttempts(retryAfter);
     recordFailure(senderKey);
     recordFailure(inboxKey);
-    const code = await createEmailChallenge(collection.id, access.email);
+    const code = createEmailChallenge(collection.id, access.email);
     const mail = await sendMail({
       userId: collection.userId,
       to: access.email,
@@ -127,7 +126,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ slug: st
       text: `Your confirmation code is ${code}\n\nEnter it in the gallery "${collection.name}" to open your favorites and downloads. It expires in 10 minutes and only works in the browser where you asked for it.\n\nIf you did not ask for this, you can ignore this email.`,
     });
     if (!mail.sent) {
-      await clearEmailChallenge(collection.id);
+      clearEmailChallenge(collection.id);
       return NextResponse.json({ error: "We could not send the code. Please contact your photographer." }, { status: 503 });
     }
     return NextResponse.json({ ok: true, required: true });
@@ -139,13 +138,13 @@ export async function POST(req: NextRequest, props: { params: Promise<{ slug: st
     // No await between check, verify, and record.
     const retryAfter = retryAfterSeconds(confirmKey);
     if (retryAfter > 0) return tooManyAttempts(retryAfter);
-    if (!await confirmEmailChallenge(collection.id, access.email, code)) {
+    if (!confirmEmailChallenge(collection.id, access.email, code)) {
       recordFailure(confirmKey);
       return NextResponse.json({ error: "That code is not valid or has expired" }, { status: 401 });
     }
     clearFailures(confirmKey);
-    await clearEmailChallenge(collection.id);
-    await writeGalleryAccess(collection.id, withEmailVerified(collection.id, access));
+    clearEmailChallenge(collection.id);
+    writeGalleryAccess(collection.id, withEmailVerified(collection.id, access));
     await logActivity(collection.id, "EMAIL_VERIFIED", "Confirmed their email with a code", access.email);
     return NextResponse.json({ ok: true });
   }
@@ -164,7 +163,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ slug: st
       return NextResponse.json({ error: "No exclusive sets match that email and password" }, { status: 401 });
     }
     const sets = Array.from(new Set([...access.sets, ...matching.map((s) => s.id)]));
-    await writeGalleryAccess(collection.id, { ...access, email: access.email || email, sets });
+    writeGalleryAccess(collection.id, { ...access, email: access.email || email, sets });
     return NextResponse.json({ ok: true, unlocked: matching.length });
   }
 
@@ -182,7 +181,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ slug: st
     }
     const groupSets = group.setIds.split(",").filter(Boolean);
     const sets = Array.from(new Set([...access.sets, ...groupSets]));
-    await writeGalleryAccess(collection.id, { ...access, pw: true, sets, group: group.id });
+    writeGalleryAccess(collection.id, { ...access, pw: true, sets, group: group.id });
     await logActivity(collection.id, "ACCESS_GROUP", `Entered as ${group.name}`, access.email);
     return NextResponse.json({ ok: true, group: group.name });
   }

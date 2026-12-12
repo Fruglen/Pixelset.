@@ -18,8 +18,7 @@ async function own(id: string) {
   return invoice ? { user, invoice } : null;
 }
 
-export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const ctx = await own(params.id);
   if (!ctx) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const { invoice } = ctx;
@@ -244,8 +243,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
   return NextResponse.json({ ok: true });
 }
 
-export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const ctx = await own(params.id);
   if (!ctx) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const denied = await permissionError("delete");
@@ -255,8 +253,7 @@ export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: s
 }
 
 // GET returns computed totals, used by the editor for live validation.
-export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const ctx = await own(params.id);
   if (!ctx) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const { invoice } = ctx;

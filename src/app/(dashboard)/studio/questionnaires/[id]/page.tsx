@@ -6,8 +6,7 @@ import { QuestionnaireBuilder } from "./questionnaire-builder";
 
 export const dynamic = "force-dynamic";
 
-export default async function QuestionnaireEditPage(props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export default async function QuestionnaireEditPage({ params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 

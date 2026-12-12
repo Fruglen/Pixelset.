@@ -24,8 +24,7 @@ export const dynamic = "force-dynamic";
 
 const FORBIDDEN = { error: "Forbidden" };
 
-export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const sp = req.nextUrl.searchParams;
   const qRaw = sp.get("q") ?? "orig";
   const q: FilmQuality = isFilmQuality(qRaw) ? qRaw : "orig";

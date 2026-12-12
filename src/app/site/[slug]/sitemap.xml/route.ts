@@ -6,8 +6,7 @@ import { forwardedPrefix } from "@/lib/site-data";
 import { childHref, parsePageOptions, parseSiteOptions } from "@/lib/site-options";
 
 // Per-site sitemap: /site/<slug>/sitemap.xml
-export async function GET(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export async function GET(req: NextRequest, { params }: { params: { slug: string } }) {
   const website = await db.website.findUnique({
     where: { slug: params.slug },
     include: {

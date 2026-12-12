@@ -18,16 +18,14 @@ async function owned(id: string) {
   return collection ? { user, collection } : null;
 }
 
-export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const ctx = await owned(params.id);
   if (!ctx) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const uploadId = req.nextUrl.searchParams.get("uploadId") || "";
   return NextResponse.json({ received: uploadId ? await receivedChunkIndexes(uploadId, ctx.user.id) : [] });
 }
 
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const ctx = await owned(params.id);
   if (!ctx) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const form = await req.formData();

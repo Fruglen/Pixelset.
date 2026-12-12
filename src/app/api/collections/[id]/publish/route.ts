@@ -7,8 +7,7 @@ import { deliverInvite, DEFAULT_INVITE_SUBJECT } from "@/lib/invites";
 // chosen (by default: everyone who registered during pre-release plus anyone
 // typed in), each through the branded invite email.
 
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const collection = await db.collection.findFirst({ where: { id: params.id, userId: user.id } });

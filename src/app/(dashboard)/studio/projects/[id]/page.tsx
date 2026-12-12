@@ -13,8 +13,7 @@ export const dynamic = "force-dynamic";
 
 // Phase 5B: project card detail, aggregating the client, documents, sessions,
 // payments, galleries and emails for this project in one view.
-export default async function ProjectDetailPage(props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export default async function ProjectDetailPage({ params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const project = await db.project.findFirst({

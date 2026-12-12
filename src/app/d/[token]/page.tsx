@@ -6,8 +6,7 @@ import AutoRefresh from "./auto-refresh";
 export const dynamic = "force-dynamic";
 
 // Phase 5B: landing page for an emailed Download All link (lists the ZIP parts).
-export default async function DownloadJobPage(props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export default async function DownloadJobPage({ params }: { params: { token: string } }) {
   const job = await db.downloadJob.findUnique({ where: { token: params.token }, include: { collection: { include: { user: true } } } });
   if (!job) notFound();
   const c = job.collection;

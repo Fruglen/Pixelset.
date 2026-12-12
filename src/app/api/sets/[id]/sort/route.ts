@@ -5,8 +5,7 @@ import { sortPhotoIds, SORT_MODES, type SortMode } from "@/lib/photo-sort";
 
 // Gallery build 2026-12-11 (G85): sort the photos of one set. The new order is
 // saved, so clients see the gallery in the same order.
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const set = await db.photoSet.findFirst({ where: { id: params.id, collection: { userId: user.id } } });

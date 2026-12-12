@@ -7,8 +7,7 @@ export const runtime = "nodejs";
 // Public: pay for a store order that is still awaiting payment. The order id
 // is the unguessable link from the client's confirmation email.
 // POST { method: "card" | "paypal" } returns { url } to Stripe Checkout or PayPal.
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const order = await db.order.findUnique({ where: { id: params.id } });
   if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 });
   if (order.status === "CANCELLED") return NextResponse.json({ error: "This order was cancelled." }, { status: 409 });
@@ -29,8 +28,7 @@ export async function POST(req: NextRequest, props: { params: Promise<{ id: stri
 }
 
 // GET: current payment state (the receipt page polls this after paying).
-export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const sessionId = new URL(req.url).searchParams.get("session_id") || undefined;
   if (sessionId) await confirmOrderCheckout(params.id, sessionId).catch(() => false);
   const order = await db.order.findUnique({ where: { id: params.id }, select: { paymentStatus: true, status: true } });

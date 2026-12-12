@@ -11,8 +11,7 @@ export const runtime = "nodejs";
 // and creates photos in a chosen set as EXTERNAL references. No image file is
 // ever downloaded or copied into Pixora storage.
 
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const collection = await db.collection.findFirst({ where: { id: params.id, userId: user.id } });

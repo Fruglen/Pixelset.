@@ -10,8 +10,7 @@ import { logStudioMessage } from "@/lib/studio";
 // Phase 5B: resend purchased digital downloads. Every digital item on the order
 // gets a fresh link valid for 7 days (the old link stops working) and the
 // buyer is emailed the new links through the mailer.
-export async function POST(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(_req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const denied = await permissionError("manage_store");

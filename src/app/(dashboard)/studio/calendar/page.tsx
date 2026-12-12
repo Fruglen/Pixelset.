@@ -6,12 +6,11 @@ import { CalendarClient } from "./calendar-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function CalendarPage(
-  props: {
-    searchParams: Promise<{ month?: string; add?: string }>;
-  }
-) {
-  const searchParams = await props.searchParams;
+export default async function CalendarPage({
+  searchParams,
+}: {
+  searchParams: { month?: string; add?: string };
+}) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const profile = await getStudioProfile(user.id);

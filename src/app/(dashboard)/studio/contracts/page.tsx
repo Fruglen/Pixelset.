@@ -7,8 +7,7 @@ import { ContractsClient } from "./contracts-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function ContractsPage(props: { searchParams: Promise<{ new?: string; newTemplate?: string }> }) {
-  const searchParams = await props.searchParams;
+export default async function ContractsPage({ searchParams }: { searchParams: { new?: string; newTemplate?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   await applyScheduledSends(user.id);

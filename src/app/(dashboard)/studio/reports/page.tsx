@@ -8,8 +8,7 @@ export const dynamic = "force-dynamic";
 
 // GLE-216: Payments > Reports ("Payment Summary"). Payment links moved to
 // /studio/reports/links; transactions and payouts have their own views.
-export default async function StudioPaymentsReportsPage(props: { searchParams: Promise<{ from?: string; to?: string }> }) {
-  const searchParams = await props.searchParams;
+export default async function StudioPaymentsReportsPage({ searchParams }: { searchParams: { from?: string; to?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const [rows, outstanding] = await Promise.all([paymentRows(user.id), outstandingCents(user.id)]);

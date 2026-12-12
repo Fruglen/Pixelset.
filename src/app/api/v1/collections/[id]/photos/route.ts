@@ -23,8 +23,7 @@ const MAX_FILES = 20;
 // Gallery build 2026-12-11 (D01): list the photos of a collection, optionally
 // one set, in gallery order. ?setId= &limit= (1 to 500) &cursor= (the
 // nextCursor of the page before).
-export async function GET(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await userFromBearer(req);
   if (!user) return tokenUnauthorized();
   const collection = await db.collection.findFirst({ where: { id: params.id, userId: user.id, deletedAt: null }, select: { id: true } });
@@ -51,8 +50,7 @@ export async function GET(req: NextRequest, props: { params: Promise<{ id: strin
   return NextResponse.json({ photos: page.map(ownerPhoto), nextCursor: rows.length > limit ? page[page.length - 1].id : null });
 }
 
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await userFromBearer(req);
   if (!user) return tokenUnauthorized();
   const collection = await db.collection.findFirst({ where: { id: params.id, userId: user.id }, include: { sets: { orderBy: { order: "asc" } } } });

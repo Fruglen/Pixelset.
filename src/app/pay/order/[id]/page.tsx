@@ -16,14 +16,13 @@ export const metadata: Metadata = { title: "Your order", robots: { index: false 
 // The client's order page: pay for an order that is still waiting, or see
 // the receipt and download links once it is paid. Reached from the checkout
 // and from the confirmation and receipt emails.
-export default async function OrderReceiptPage(
-  props: {
-    params: Promise<{ id: string }>;
-    searchParams?: Promise<{ session_id?: string; cancelled?: string; failed?: string }>;
-  }
-) {
-  const searchParams = await props.searchParams;
-  const params = await props.params;
+export default async function OrderReceiptPage({
+  params,
+  searchParams,
+}: {
+  params: { id: string };
+  searchParams?: { session_id?: string; cancelled?: string; failed?: string };
+}) {
   let order = await db.order.findUnique({ where: { id: params.id }, include: { items: true } });
   if (!order) notFound();
   // Back from Stripe: ask Stripe whether the payment went through, so the page

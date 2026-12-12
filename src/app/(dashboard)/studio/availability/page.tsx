@@ -23,8 +23,7 @@ function storedTimes(json: string): { date: string; time: string }[] {
 // Studio builder: one place for shared schedules (M12), days off (M11), time
 // requests (M09), the calendar feed (M28), video call links (M29, M30) and the
 // booking form's marketing opt-in wording (M18).
-export default async function AvailabilityPage(props: { searchParams: Promise<{ zoom?: string }> }) {
-  const searchParams = await props.searchParams;
+export default async function AvailabilityPage({ searchParams }: { searchParams: { zoom?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const profile = await getStudioProfile(user.id);

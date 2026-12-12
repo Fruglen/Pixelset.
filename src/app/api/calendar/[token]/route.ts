@@ -5,8 +5,7 @@ import { whereLabel } from "@/lib/availability";
 
 // M28: the subscribed calendar feed. The token in the link is the only key,
 // so it is long and random, and it can be reset from Availability settings.
-export async function GET(_req: NextRequest, props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export async function GET(_req: NextRequest, { params }: { params: { token: string } }) {
   const raw = params.token.replace(/\.ics$/, "");
   if (raw.length < 16) return new Response("Not found", { status: 404 });
   const profile = await db.studioProfile.findFirst({ where: { calendarFeedToken: raw } });

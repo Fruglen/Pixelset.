@@ -7,8 +7,7 @@ import { upsertContact } from "@/lib/studio";
 
 // Phase 5B: send a questionnaire to a client as its own link (tracked as a
 // request, so incomplete ones can be reminded by the automation).
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const denied = await permissionError("send_documents");

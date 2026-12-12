@@ -11,18 +11,13 @@ import { processSalesEmails } from "@/lib/sales-emails";
 
 export const dynamic = "force-dynamic";
 
-export default async function CollectionLayout(
-  props: {
-    children: React.ReactNode;
-    params: Promise<{ id: string }>;
-  }
-) {
-  const params = await props.params;
-
-  const {
-    children
-  } = props;
-
+export default async function CollectionLayout({
+  children,
+  params,
+}: {
+  children: React.ReactNode;
+  params: { id: string };
+}) {
   const user = (await requirePageUser());
   await processExpiryReminders(user.id).catch(() => []);
   await processSalesEmails(user.id).catch(() => []);

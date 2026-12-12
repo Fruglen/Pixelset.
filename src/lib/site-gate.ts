@@ -21,9 +21,9 @@ export function gateCookieName(websiteId: string) {
   return `sg_${websiteId}`;
 }
 
-export async function readSiteGate(websiteId: string): Promise<SiteGateState> {
+export function readSiteGate(websiteId: string): SiteGateState {
   const empty: SiteGateState = { site: false, pages: [] };
-  const raw = (await cookies()).get(gateCookieName(websiteId))?.value;
+  const raw = cookies().get(gateCookieName(websiteId))?.value;
   if (!raw) return empty;
   try {
     const [payload, sig] = raw.split(".");
@@ -38,9 +38,9 @@ export async function readSiteGate(websiteId: string): Promise<SiteGateState> {
   }
 }
 
-export async function writeSiteGate(websiteId: string, state: SiteGateState) {
+export function writeSiteGate(websiteId: string, state: SiteGateState) {
   const payload = Buffer.from(JSON.stringify(state), "utf8").toString("base64url");
-  (await cookies()).set(gateCookieName(websiteId), `${payload}.${sign(payload)}`, {
+  cookies().set(gateCookieName(websiteId), `${payload}.${sign(payload)}`, {
     httpOnly: true, secure: SECURE_COOKIES,
     sameSite: "lax",
     path: "/",

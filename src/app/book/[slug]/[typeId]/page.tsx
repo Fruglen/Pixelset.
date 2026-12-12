@@ -37,25 +37,23 @@ async function load(slug: string, typeId: string) {
   return { profile, user, sessionType };
 }
 
-export async function generateMetadata(
-  props: {
-    params: Promise<{ slug: string; typeId: string }>;
-  }
-): Promise<Metadata> {
-  const params = await props.params;
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string; typeId: string };
+}): Promise<Metadata> {
   const data = await load(params.slug, params.typeId);
   if (!data) return { title: "Booking" };
   return { title: `Book ${data.sessionType.name}, ${data.user.businessName || data.user.name}` };
 }
 
-export default async function BookSessionPage(
-  props: {
-    params: Promise<{ slug: string; typeId: string }>;
-    searchParams?: Promise<{ slot?: string }>;
-  }
-) {
-  const searchParams = await props.searchParams;
-  const params = await props.params;
+export default async function BookSessionPage({
+  params,
+  searchParams,
+}: {
+  params: { slug: string; typeId: string };
+  searchParams?: { slot?: string };
+}) {
   const data = await load(params.slug, params.typeId);
   if (!data) notFound();
   const { profile, user, sessionType } = data;

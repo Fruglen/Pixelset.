@@ -14,15 +14,13 @@ async function load(slug: string) {
   });
 }
 
-export async function generateMetadata(props: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const params = await props.params;
+export async function generateMetadata({ params }: { params: { slug: string } }): Promise<Metadata> {
   const u = await load(params.slug);
   const who = u?.businessName || u?.name || "Sign up";
   return { title: u?.signupTitle || `Join the ${who} email list`, robots: { index: false } };
 }
 
-export default async function JoinPage(props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export default async function JoinPage({ params }: { params: { slug: string } }) {
   const u = await load(params.slug);
   if (!u) notFound();
   const who = u.businessName || u.name;

@@ -7,8 +7,7 @@ import { PageEditor } from "./editor-client";
 
 export const dynamic = "force-dynamic";
 
-export default async function PageEditorPage(props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export default async function PageEditorPage({ params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const website = await db.website.findUnique({ where: { userId: user.id } });

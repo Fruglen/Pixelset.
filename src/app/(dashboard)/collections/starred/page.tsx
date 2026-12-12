@@ -5,8 +5,7 @@ import StarredClient from "./starred-client";
 export const dynamic = "force-dynamic";
 
 // GLE-203 / GLE-213: Starred — tabs Collections / Photos (?tab=photos).
-export default async function StarredPage(props: { searchParams: Promise<{ tab?: string }> }) {
-  const searchParams = await props.searchParams;
+export default async function StarredPage({ searchParams }: { searchParams: { tab?: string } }) {
   const user = (await requirePageUser());
   const tab = searchParams.tab === "photos" ? "photos" : "collections";
 

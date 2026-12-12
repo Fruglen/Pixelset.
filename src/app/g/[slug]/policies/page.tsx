@@ -13,8 +13,7 @@ export const metadata: Metadata = { robots: { index: false } };
 // policy for a gallery. Open without the gallery password, so a client can
 // read them before signing in or paying. Shows nothing about the gallery
 // itself beyond the studio's name.
-export default async function GalleryPoliciesPage(props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export default async function GalleryPoliciesPage({ params }: { params: { slug: string } }) {
   const collection = await db.collection.findUnique({
     where: { slug: params.slug },
     select: { language: true, user: { select: { businessName: true, name: true, galleryPolicies: true } } },

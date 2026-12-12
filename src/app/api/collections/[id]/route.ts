@@ -17,8 +17,7 @@ async function ownedCollection(id: string) {
   return collection;
 }
 
-export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const collection = await ownedCollection(params.id);
   if (!collection) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
@@ -199,8 +198,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
   });
 }
 
-export async function DELETE(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function DELETE(_req: NextRequest, { params }: { params: { id: string } }) {
   const collection = await ownedCollection(params.id);
   if (!collection) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const denied = await permissionError("delete");

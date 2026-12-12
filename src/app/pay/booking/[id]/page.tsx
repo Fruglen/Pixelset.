@@ -15,11 +15,7 @@ export const metadata: Metadata = { title: "Booking payment", robots: { index: f
 
 // The client's payment page for a booking: pay the retainer (deposit) or the
 // full amount, add a tip or a gift card, and see what has been paid.
-export default async function BookingPayPage(
-  props: { params: Promise<{ id: string }>; searchParams?: Promise<{ paid?: string; cancelled?: string; failed?: string }> }
-) {
-  const searchParams = await props.searchParams;
-  const params = await props.params;
+export default async function BookingPayPage({ params, searchParams }: { params: { id: string }; searchParams?: { paid?: string; cancelled?: string; failed?: string } }) {
   const b = await db.booking.findUnique({ where: { id: params.id }, include: { contact: true } });
   if (!b) notFound();
   const [brand, setup] = await Promise.all([brandFor(b.userId), chargeSetup(b.userId)]);

@@ -14,8 +14,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = { title: "Quote" };
 
-export default async function QuotePage(props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export default async function QuotePage({ params }: { params: { token: string } }) {
   const quote = await db.quote.findUnique({
     where: { token: params.token },
     include: { contact: true, user: true },

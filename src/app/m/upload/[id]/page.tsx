@@ -8,8 +8,7 @@ export const dynamic = "force-dynamic";
 // Phase 5B: mobile first upload screen. Opened from the QR code on the Photos
 // tab, it lets the photographer take photos with the phone camera or pick them
 // from the camera roll, straight into a set of this collection.
-export default async function MobileUploadPage(props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export default async function MobileUploadPage({ params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect(`/login?next=/m/upload/${params.id}`);
   const collection = await db.collection.findFirst({

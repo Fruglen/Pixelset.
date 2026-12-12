@@ -11,8 +11,7 @@ async function ownedPhoto(id: string) {
   return db.photo.findFirst({ where: { id, collection: { userId: user.id } } });
 }
 
-export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const photo = await ownedPhoto(params.id);
   if (!photo) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const body = await req.json();
@@ -61,8 +60,7 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
 
 // GLE-213: DELETE moves the photo to Trash; ?forever=1 removes it for good
 // (used by Trash > Photos > Delete forever, also works on trashed photos).
-export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const photo = await db.photo.findFirst({ where: { id: params.id, collection: { userId: user.id }, deletedAt: undefined } });

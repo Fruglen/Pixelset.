@@ -11,8 +11,7 @@ import { notify } from "@/lib/notify";
 // lab order with the reprint flag through the existing lab flow, so the lab
 // side is one click from being sent. The published policy lives on the
 // order page (REPRINT_POLICY in support-actions).
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const denied = await permissionError("manage_store");

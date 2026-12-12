@@ -90,8 +90,7 @@ async function loadOrder(token: string) {
   return { order: item.order, parts, misses };
 }
 
-export async function GET(req: NextRequest, props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export async function GET(req: NextRequest, { params }: { params: { token: string } }) {
   const out = await loadOrder(params.token);
   if ("error" in out) return NextResponse.json({ error: out.error }, { status: out.status });
   const url = new URL(req.url);

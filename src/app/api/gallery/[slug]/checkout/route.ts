@@ -35,8 +35,7 @@ import { parsePolicies } from "@/lib/gallery-policies";
 // confirmed: by Stripe (card, Apple Pay, Google Pay), by a PayPal capture, or
 // by the photographer marking an offline payment received. When payments are
 // not connected the client is told so and only the offline route is offered.
-export async function POST(req: NextRequest, props: { params: Promise<{ slug: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { slug: string } }) {
   const collection = await db.collection.findUnique({
     where: { slug: params.slug },
     include: {

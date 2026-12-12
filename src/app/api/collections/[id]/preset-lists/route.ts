@@ -12,8 +12,7 @@ async function owned(id: string) {
   return db.collection.findFirst({ where: { id, userId: user.id }, select: { id: true } });
 }
 
-export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const c = await owned(params.id);
   if (!c) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const lists = await db.favoriteList.findMany({
@@ -24,8 +23,7 @@ export async function GET(_req: NextRequest, props: { params: Promise<{ id: stri
   return NextResponse.json({ lists });
 }
 
-export async function POST(req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const c = await owned(params.id);
   if (!c) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const body = await req.json().catch(() => ({}));

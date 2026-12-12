@@ -29,11 +29,9 @@ const nextConfig = {
   eslint: { ignoreDuringBuilds: true },
   images: { unoptimized: true },
   poweredByHeader: false,
-  serverExternalPackages: ["sharp"],
-  // Next 15 loads every page's code when the server starts, which more than
-  // doubled memory on the 512 MB Render instance. Load each page when it is
-  // first asked for instead, as Next 14 did.
-  experimental: { preloadEntriesOnStart: false },
+  experimental: {
+    serverComponentsExternalPackages: ["sharp"],
+  },
   async headers() {
     return [
       { source: "/:path*", headers: baseHeaders },

@@ -5,8 +5,7 @@ import { notify } from "@/lib/notify";
 import { applyQuantities, parseQuoteItemsWithQty, validateQuoteQuantities } from "@/lib/quote-qty";
 
 // Public quote response: accept (converts to a draft invoice) or decline.
-export async function POST(req: NextRequest, props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export async function POST(req: NextRequest, { params }: { params: { token: string } }) {
   const quote = await db.quote.findUnique({
     where: { token: params.token },
     include: { contact: true },

@@ -67,8 +67,8 @@ export async function POST(req: NextRequest) {
   }
 
   // Pair this browser: the same cookie the gallery writes after its own gates.
-  const access = await readGalleryAccess(collection.id);
-  await writeGalleryAccess(collection.id, { ...access, pw: true, tv: true });
+  const access = readGalleryAccess(collection.id);
+  writeGalleryAccess(collection.id, { ...access, pw: true, tv: true });
 
   const pv = `${collection.user.previewSize}-${collection.user.previewQuality}`;
   // Films a visitor may play: public photos in non-exclusive sets, gallery order.

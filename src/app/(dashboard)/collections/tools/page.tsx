@@ -6,8 +6,8 @@ import { ApiTokenCard } from "./api-token-card";
 
 export const dynamic = "force-dynamic";
 
-async function siteOrigin() {
-  const h = (await headers());
+function siteOrigin() {
+  const h = headers();
   const host = h.get("x-forwarded-host") || h.get("host") || "";
   if (!host) return "";
   const proto = h.get("x-forwarded-proto") || (/^(localhost|127\.)/.test(host) ? "http" : "https");
@@ -43,7 +43,7 @@ export default async function GalleryToolsPage() {
           </div>
         ))}
       </div>
-      <ApiTokenCard hasToken={!!user.apiToken} siteOrigin={await siteOrigin()} />
+      <ApiTokenCard hasToken={!!user.apiToken} siteOrigin={siteOrigin()} />
     </div>
   );
 }

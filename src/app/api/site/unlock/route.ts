@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
 
   const website = await db.website.findUnique({ where: { slug } });
   if (!website) return NextResponse.json({ error: "Site not found" }, { status: 404 });
-  const state = await readSiteGate(website.id);
+  const state = readSiteGate(website.id);
 
   if (pageId) {
     const page = await db.sitePage.findFirst({ where: { id: pageId, websiteId: website.id } });
@@ -25,7 +25,7 @@ export async function POST(req: NextRequest) {
     if (!page || !pagePassword) return NextResponse.json({ error: "This page is not password protected" }, { status: 400 });
     if (password !== pagePassword) return NextResponse.json({ error: "That password is not right" }, { status: 403 });
     if (!state.pages.includes(pageId)) state.pages.push(pageId);
-    await writeSiteGate(website.id, state);
+    writeSiteGate(website.id, state);
     return NextResponse.json({ ok: true });
   }
 
@@ -33,6 +33,6 @@ export async function POST(req: NextRequest) {
   if (!ext.sitePassword) return NextResponse.json({ error: "This site is not password protected" }, { status: 400 });
   if (password !== ext.sitePassword) return NextResponse.json({ error: "That password is not right" }, { status: 403 });
   state.site = true;
-  await writeSiteGate(website.id, state);
+  writeSiteGate(website.id, state);
   return NextResponse.json({ ok: true });
 }

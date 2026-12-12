@@ -31,8 +31,7 @@ const TABS = [
 ] as const;
 type TabId = (typeof TABS)[number]["id"];
 
-export default async function ClientGallerySettingsPage(props: { searchParams: Promise<{ tab?: string }> }) {
-  const searchParams = await props.searchParams;
+export default async function ClientGallerySettingsPage({ searchParams }: { searchParams: { tab?: string } }) {
   const user = (await requirePageUser());
   const tab: TabId = (TABS.find((t) => t.id === searchParams.tab)?.id ?? "branding") as TabId;
   const limits = GALLERY_LIMITS[parsePlan(user.plan).gallery];

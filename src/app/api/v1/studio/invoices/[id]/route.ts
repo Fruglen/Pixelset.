@@ -6,8 +6,7 @@ import { apiUnauthorized, invoiceOut, OFFLINE_METHOD_LABELS, studioApiContext } 
 
 // Studio build 2026-12-11 (D08): one invoice with its lines, totals and payments.
 // GET /api/v1/studio/invoices/{id}
-export async function GET(_req: NextRequest, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function GET(_req: NextRequest, { params }: { params: { id: string } }) {
   const ctx = await studioApiContext();
   if (!ctx) return apiUnauthorized();
   const inv = await db.invoice.findFirst({

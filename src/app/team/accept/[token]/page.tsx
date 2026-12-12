@@ -7,8 +7,7 @@ export const dynamic = "force-dynamic";
 
 // Team invite landing: the member sets their password and is signed straight
 // in with their role. Expired or used links say so plainly.
-export default async function TeamAcceptPage(props: { params: Promise<{ token: string }> }) {
-  const params = await props.params;
+export default async function TeamAcceptPage({ params }: { params: { token: string } }) {
   const member = await db.teamMember.findUnique({
     where: { inviteToken: params.token },
     include: { user: true },

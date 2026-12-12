@@ -7,8 +7,7 @@ import { sendMail, deliveryNote } from "@/lib/mailer";
 
 // S15: email an approved album's order sheet to the studio's lab (the lab
 // email in Store settings). The design is then marked as sent to the lab.
-export async function POST(_req: Request, props: { params: Promise<{ id: string }> }) {
-  const params = await props.params;
+export async function POST(_req: Request, { params }: { params: { id: string } }) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const denied = await permissionError("manage_store");

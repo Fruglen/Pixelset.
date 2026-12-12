@@ -8,8 +8,7 @@ import { getProjectTypes, getStages } from "@/lib/project-stages-server";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProjectsPage(props: { searchParams: Promise<{ view?: string }> }) {
-  const searchParams = await props.searchParams;
+export default async function ProjectsPage({ searchParams }: { searchParams: { view?: string } }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
