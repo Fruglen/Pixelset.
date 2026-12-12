@@ -36,29 +36,50 @@ import { contentTypeFor } from "./media";
 // mirrors the legacy public path (uploads/<collectionId>/<file>). Legacy
 // /uploads/... URLs keep working: reads try local disk first, then B2.
 
+// The four settings, read under the names this app documents first and then
+// under the names Backblaze's own pages and other tools use, so a key pasted
+// into Render under a common name still works.
+const B2_NAMES = {
+  bucket: ["B2_BUCKET", "B2_BUCKET_NAME", "BACKBLAZE_BUCKET", "BACKBLAZE_BUCKET_NAME"],
+  endpoint: ["B2_ENDPOINT", "B2_S3_ENDPOINT", "B2_ENDPOINT_URL", "BACKBLAZE_ENDPOINT"],
+  keyId: ["B2_KEY_ID", "B2_APPLICATION_KEY_ID", "B2_ACCOUNT_ID", "BACKBLAZE_KEY_ID", "BACKBLAZE_APPLICATION_KEY_ID"],
+  appKey: ["B2_APP_KEY", "B2_APPLICATION_KEY", "BACKBLAZE_APP_KEY", "BACKBLAZE_APPLICATION_KEY"],
+} as const;
+
+export function b2Setting(which: keyof typeof B2_NAMES, env: Record<string, string | undefined> = process.env): string {
+  for (const name of B2_NAMES[which]) {
+    const v = (env[name] || "").trim();
+    if (v) return v;
+  }
+  return "";
+}
+
+/** Which of the four storage settings are missing, by the main name (never the values). */
+export function b2Missing(env: Record<string, string | undefined> = process.env): string[] {
+  return (Object.keys(B2_NAMES) as (keyof typeof B2_NAMES)[]).filter((k) => !b2Setting(k, env)).map((k) => B2_NAMES[k][0]);
+}
+
 export function b2Enabled(): boolean {
-  return Boolean(
-    process.env.B2_BUCKET && process.env.B2_ENDPOINT && process.env.B2_KEY_ID && process.env.B2_APP_KEY
-  );
+  return b2Missing().length === 0;
 }
 
 export function b2Bucket(): string {
-  return process.env.B2_BUCKET || "";
+  return b2Setting("bucket");
 }
 
 let client: S3Client | null = null;
 
 export function s3(): S3Client {
   if (!client) {
-    const endpointHost = (process.env.B2_ENDPOINT || "").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
+    const endpointHost = b2Setting("endpoint").replace(/^https?:\/\//, "").replace(/\/.*$/, "");
     // s3.us-east-005.backblazeb2.com -> region us-east-005
     const region = endpointHost.replace(/^s3\./, "").replace(/\.backblazeb2\.com$/, "") || "us-east-005";
     client = new S3Client({
       endpoint: `https://${endpointHost}`,
       region,
       credentials: {
-        accessKeyId: process.env.B2_KEY_ID || "",
-        secretAccessKey: process.env.B2_APP_KEY || "",
+        accessKeyId: b2Setting("keyId"),
+        secretAccessKey: b2Setting("appKey"),
       },
     });
   }
