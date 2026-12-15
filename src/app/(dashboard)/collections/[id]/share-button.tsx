@@ -59,8 +59,17 @@ export default function ShareButton({ slug, status = "PUBLISHED" }: { slug: stri
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {qr ? <img src={qr} alt="QR code for this gallery" className="h-44 w-44 mx-auto border border-neutral-200 rounded" data-testid="share-qr" /> : <div className="h-44 w-44 mx-auto bg-neutral-100 rounded" />}
             <div className="flex gap-2 mt-4">
-              <button className="btn-primary flex-1 min-h-[44px]" onClick={copy}>
-                {copied ? "Link copied" : "Copy link"}
+              <button className="btn-primary flex-1 min-h-[44px]" onClick={copy} aria-live="polite">
+                {copied ? (
+                  <>
+                    <svg className="copied-check h-4 w-4" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M3 8.5l3.2 3.2L13 4.8" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    Copied
+                  </>
+                ) : (
+                  "Copy link"
+                )}
               </button>
               {qr && (
                 <a className="btn-secondary flex-1 min-h-[44px] inline-flex items-center justify-center" href={qr} download={`${slug}-qr.png`}>
