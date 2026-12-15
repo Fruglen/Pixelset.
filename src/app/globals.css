@@ -180,7 +180,39 @@ input[type="range"] {
   @apply w-full rounded border border-neutral-300 px-3 py-2 text-sm outline-none transition-colors hover:border-neutral-400 focus:border-ink focus:ring-1 focus:ring-ink bg-white text-ink;
 }
 .btn {
-  @apply inline-flex items-center justify-center gap-2 rounded px-4 py-2 text-sm font-bold transition-colors duration-150 disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply inline-flex items-center justify-center gap-2 rounded px-4 py-2 text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed;
+  /* Design playbook B11: a small spring press. It sinks to 97% while held and
+     springs back with a slight overshoot on release. Colours keep their
+     150ms fade. */
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease,
+    transform 320ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+/* Listed out rather than relying on @apply to carry :active over. */
+.btn:active:not(:disabled),
+.btn-primary:active:not(:disabled),
+.btn-secondary:active:not(:disabled),
+.btn-accent:active:not(:disabled),
+.btn-danger:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: 150ms, 150ms, 150ms, 90ms;
+}
+/* Copy buttons (B10): the check slides in when the link is copied. */
+.copied-check {
+  display: inline-block;
+  animation: copiedIn 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes copiedIn {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn, .btn-primary, .btn-secondary, .btn-accent, .btn-danger,
+  .btn:active:not(:disabled), .btn-primary:active:not(:disabled), .btn-secondary:active:not(:disabled),
+  .btn-accent:active:not(:disabled), .btn-danger:active:not(:disabled) {
+    transform: none;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .copied-check { animation: none; }
 }
 /* Primary = ink black (the designs' "Download all", "New gallery"). */
 .btn-primary {

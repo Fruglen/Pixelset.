@@ -24,7 +24,10 @@ export function PxToggle({
         disabled ? "opacity-60 cursor-not-allowed" : ""
       }`}
     >
-      <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all ${checked ? "left-[22px]" : "left-0.5"}`} />
+      {/* Design playbook B9: the knob springs across with a slight overshoot. */}
+      <span
+        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] motion-reduce:transition-none ${checked ? "left-[22px]" : "left-0.5"}`}
+      />
     </button>
   );
 }
