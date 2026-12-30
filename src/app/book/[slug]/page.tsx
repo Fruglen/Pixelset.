@@ -4,9 +4,10 @@ import { BrandMark } from "@/components/brand-mark";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { db } from "@/lib/db";
-import { fmtMoney, retainerLabel } from "@/lib/studio";
+import { fmtDuration, fmtPriceOrFree as fmtPrice, retainerLabel } from "@/lib/studio";
 
 export const dynamic = "force-dynamic";
+
 
 async function load(slug: string) {
   const profile = await db.studioProfile.findUnique({ where: { bookingSlug: slug } });
@@ -78,10 +79,10 @@ export default async function BookingSitePage({ params }: { params: { slug: stri
                     <div className="flex-1 min-w-0">
                       <div className="flex items-baseline justify-between gap-3">
                         <h3 className="font-display text-lg">{t.name}</h3>
-                        <span className="text-sm font-medium whitespace-nowrap">{fmtMoney(t.priceCents)}</span>
+                        <span className="text-sm font-medium whitespace-nowrap">{fmtPrice(t.priceCents)}</span>
                       </div>
                       <p className="text-xs text-neutral-500 mt-1">
-                        {t.durationMin} min · {t.dates.length} date{t.dates.length === 1 ? "" : "s"} · {totalSpots} spots
+                        {fmtDuration(t.durationMin)} · {t.dates.length} date{t.dates.length === 1 ? "" : "s"} · {totalSpots} spots
                         {t.locationType === "ZOOM" ? " · Zoom" : t.location ? ` · ${t.location}` : ""}
                       </p>
                       {t.description ? (
@@ -113,10 +114,10 @@ export default async function BookingSitePage({ params }: { params: { slug: stri
                   <div className="flex-1 min-w-0">
                     <div className="flex items-baseline justify-between gap-3">
                       <h3 className="font-display text-lg">{t.name}</h3>
-                      <span className="text-sm font-medium whitespace-nowrap">{fmtMoney(t.priceCents)}</span>
+                      <span className="text-sm font-medium whitespace-nowrap">{fmtPrice(t.priceCents)}</span>
                     </div>
                     <p className="text-xs text-neutral-500 mt-1">
-                      {t.durationMin} min
+                      {fmtDuration(t.durationMin)}
                       {t.locationType === "ZOOM" ? " · Zoom" : t.location ? ` · ${t.location}` : ""}
                       {t.addOns.length ? ` · ${t.addOns.length} add-on${t.addOns.length === 1 ? "" : "s"}` : ""}
                     </p>

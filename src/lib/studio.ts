@@ -164,6 +164,16 @@ export function retainerAmount(type: string, value: number, totalCents: number):
   return 0;
 }
 
+// Launch polish (Dec 30): clients read "8 hours" and "Free", not "480 min" and "$0.00".
+export function fmtDuration(min: number): string {
+  if (min < 60 || min % 30 !== 0) return `${min} min`;
+  const h = min / 60;
+  return `${Number.isInteger(h) ? h : h.toFixed(1)} hour${h === 1 ? "" : "s"}`;
+}
+export function fmtPriceOrFree(cents: number): string {
+  return cents > 0 ? fmtMoney(cents) : "Free";
+}
+
 export function retainerLabel(type: string, value: number): string {
   if (type === "PERCENT") return `${value}% retainer at booking`;
   if (type === "FIXED") return `${fmtMoney(value)} retainer at booking`;

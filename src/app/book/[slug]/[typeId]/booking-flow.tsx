@@ -333,7 +333,10 @@ export function BookingFlow({
       <div className="mb-8">
         <h1 className="font-display text-2xl">{sessionType.name}</h1>
         <p className="text-sm text-neutral-500 mt-1">
-          {sessionType.durationMin} min · {money(sessionType.priceCents)}
+          {sessionType.durationMin >= 60 && sessionType.durationMin % 30 === 0
+            ? `${sessionType.durationMin / 60} hour${sessionType.durationMin === 60 ? "" : "s"}`
+            : `${sessionType.durationMin} min`}{" "}
+          · {sessionType.priceCents > 0 ? money(sessionType.priceCents) : "Free"}
           {sessionType.locationType === "ZOOM"
             ? " · Zoom call"
             : sessionType.locationType === "VIDEO"
