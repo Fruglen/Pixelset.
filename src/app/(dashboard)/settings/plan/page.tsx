@@ -4,7 +4,7 @@ import { requirePageUser } from "@/lib/auth";
 import { GALLERY_TIERS, PAID_TIERS, STUDIO_TIERS, WEBSITE_TIERS, STUDIO_LIMITS, campaignAllowance, effectiveGalleryLimits, fmtLimit, isFreePlan, parsePlan, videoHoursUsed } from "@/lib/plans";
 import { formatStorage, storageUsage } from "@/lib/storage-meter";
 import { db } from "@/lib/db";
-import { getBillingState, stripeBillingConnected } from "@/lib/billing";
+import { getBillingState, planSwitchAllowed, stripeBillingConnected } from "@/lib/billing";
 import { PlanSwitcher } from "./plan-switcher";
 import { approxInCurrency, usdRates } from "@/lib/fx";
 import { SubscriptionCard } from "./subscription-card";
@@ -50,11 +50,16 @@ export default async function PlanSettingsPage() {
           ))}
         </div>
       </div>
-      <PlanSwitcher
-        initial={plan}
-        options={{ gallery: GALLERY_TIERS, website: WEBSITE_TIERS, studio: STUDIO_TIERS }}
-        unlocks={{ studioPro: ["retainers collected at booking", "manual approval of booking requests"] }}
-      />
+      {/* Launch (Dec 30): the per-product tier switcher is a test-server tool.
+          On the live site it only refused every change, so photographers now
+          see the one Pixora plan and nothing else. */}
+      {planSwitchAllowed() && (
+        <PlanSwitcher
+          initial={plan}
+          options={{ gallery: GALLERY_TIERS, website: WEBSITE_TIERS, studio: STUDIO_TIERS }}
+          unlocks={{ studioPro: ["retainers collected at booking", "manual approval of booking requests"] }}
+        />
+      )}
       <SubscriptionCard
         initialTiers={{ gallery: plan.gallery, website: plan.website, studio: plan.studio }}
         billing={plan.billing}
@@ -68,19 +73,6 @@ export default async function PlanSettingsPage() {
         galleryTier={plan.gallery}
         storage={{ used: formatStorage(usage.usedBytes), limit: formatStorage(usage.limitBytes), planLabel: isFreePlan(plan) ? "3 GB" : PLAN_STORAGE_LABEL, percent: usage.percent }}
       />
-      <div className="card p-5 flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h2 className="font-medium">Studio Manager Volume plans and account security</h2>
-          <p className="text-sm text-neutral-500 mt-1">
-            Volume plans ($48, $64 and $96 a month, billed annually) add IP whitelisting and unlimited login
-            sessions. Manage the allowlist and your signed in sessions on the security page. Bandwidth is not
-            metered for any account in Pixora, so volume plans carry no bandwidth restriction to lift.
-          </p>
-        </div>
-        <Link href="/settings/security" className="btn-secondary shrink-0">
-          Open security settings
-        </Link>
-      </div>
       <div className="card p-5 flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h2 className="font-medium">

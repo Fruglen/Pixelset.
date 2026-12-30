@@ -129,7 +129,7 @@ export default function SignupPage() {
               autoComplete="organization"
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
-              placeholder="Light & Shadow Studio"
+              placeholder="Shadow Studio"
             />
           </div>
         </div>

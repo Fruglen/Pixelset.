@@ -49,7 +49,10 @@ export function SubscriptionCard({
 }) {
   const router = useRouter();
   const [sel, setSel] = useState<Tiers>(initialTiers);
-  const [cycle, setCycle] = useState<Cycle>(billing.cycle);
+  // Launch (Dec 30): Pixora is sold as $10 a month. A new subscriber starts
+  // monthly; the yearly switch only shows for an account already billed yearly.
+  const [cycle, setCycle] = useState<Cycle>(billing.status === "ACTIVE" ? billing.cycle : "monthly");
+  const showCycle = billing.status === "ACTIVE" && billing.cycle === "annual";
   const [preview, setPreview] = useState<Preview | null>(null);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -188,7 +191,7 @@ export function SubscriptionCard({
         <div>
           <div className="flex items-center gap-2 mb-2">
             <span className="text-neutral-500">{active ? "Change to:" : "Choose your plan:"}</span>
-            <div className="ml-auto flex rounded-md border border-neutral-200 overflow-hidden">
+            {showCycle && <div className="ml-auto flex rounded-md border border-neutral-200 overflow-hidden">
               {(["monthly", "annual"] as Cycle[]).map((c) => (
                 <button
                   key={c}
@@ -201,7 +204,7 @@ export function SubscriptionCard({
                   {c === "monthly" ? "Monthly" : "Yearly"}
                 </button>
               ))}
-            </div>
+            </div>}
           </div>
           <fieldset className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <legend className="sr-only">Plan</legend>

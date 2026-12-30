@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { getCurrentSession, requirePageUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { planFor } from "@/lib/plans";
+import { planSwitchAllowed } from "@/lib/billing";
 import { clientIp } from "@/lib/ip-guard";
 import { VOLUME_TIERS } from "@/lib/pricing";
 import { AppleCard, IpAllowlistCard, SessionsCard, TwoStepCard, VolumeCard } from "./security-client";
@@ -30,12 +31,19 @@ export default async function SecuritySettingsPage({ searchParams }: { searchPar
     <div className="space-y-6">
       <TwoStepCard enabled={!!login?.totpEnabledAt} since={login?.totpEnabledAt?.toISOString() ?? null} recoveryLeft={login?.totpEnabledAt ? recoveryCodesLeft(login.totpRecovery) : 0} />
       <AppleCard ready={appleReady()} linked={!!login?.appleSub} notice={searchParams?.apple ?? ""} />
-      <VolumeCard initial={plan.billing.volume} options={VOLUME_TIERS} />
-      <IpAllowlistCard
-        initialEntries={plan.security.ipAllowlist}
-        enforced={!!plan.billing.volume}
-        currentIp={clientIp(headers())}
-      />
+      {/* Launch (Dec 30): Volume plans cannot be bought on the live site, so
+          the picker and the allowlist it unlocks only show on test servers or
+          for an account that already has one. */}
+      {(planSwitchAllowed() || !!plan.billing.volume) && (
+        <>
+          <VolumeCard initial={plan.billing.volume} options={VOLUME_TIERS} />
+          <IpAllowlistCard
+            initialEntries={plan.security.ipAllowlist}
+            enforced={!!plan.billing.volume}
+            currentIp={clientIp(headers())}
+          />
+        </>
+      )}
       <SessionsCard
         sessions={sessions.map((s) => ({
           id: s.id,

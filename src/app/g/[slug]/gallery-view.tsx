@@ -902,7 +902,17 @@ export default function GalleryView({ data }: { data: GalleryData }) {
   // screens, ~4px gutters at Regular spacing.
   // G116: tablets get their own steps. Portrait tablets show 3 columns (2 for
   // large thumbnails), landscape tablets 4 (3), and only wide screens go denser.
-  const colClass = data.thumbSize === "large" ? "columns-2 lg:columns-3 xl:columns-4" : "columns-2 md:columns-3 lg:columns-4 xl:columns-5";
+  // Launch polish (Dec 30): a small set never leaves empty columns on the
+  // right. The column count stops at the number of tiles, so a 4-photo
+  // gallery fills the width instead of sitting left with a blank fifth column.
+  const colClassFor = (n: number) => {
+    if (n <= 1) return "columns-1 max-w-3xl mx-auto";
+    if (n === 2) return "columns-2";
+    if (data.thumbSize === "large") return n === 3 ? "columns-2 lg:columns-3" : "columns-2 lg:columns-3 xl:columns-4";
+    if (n === 3) return "columns-2 md:columns-3";
+    if (n === 4) return "columns-2 md:columns-3 lg:columns-4";
+    return "columns-2 md:columns-3 lg:columns-4 xl:columns-5";
+  };
   // G116: swipe left or right in the photo viewer on touch screens.
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
   const onSwipeStart = (e: React.TouchEvent) => {
@@ -983,8 +993,12 @@ export default function GalleryView({ data }: { data: GalleryData }) {
       ))}
 
       {/* ---------- COVER ---------- */}
-      <div className={data.coverAnimation ? "gallery-cover-anim" : undefined}>
-        <Cover data={data} embedUrl={embedUrl} />
+      {/* overflow-hidden: the entrance zoom (scale 1.015) no longer pushes the
+          page sideways and flashes a horizontal scrollbar while it plays. */}
+      <div className="overflow-hidden">
+        <div className={data.coverAnimation ? "gallery-cover-anim" : undefined}>
+          <Cover data={data} embedUrl={embedUrl} />
+        </div>
       </div>
 
       {/* ---------- NAV ---------- */}
@@ -1192,7 +1206,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
               </div>
             </section>
             <p className="text-[11px] tracking-[0.3em] uppercase opacity-60 mb-4">{t("photos")}</p>
-            <div className={`${colClass} ${gapClass} [column-fill:_balance]`} data-grid-style={data.gridStyle}>
+            <div className={`${colClassFor(gridStills.length)} ${gapClass} [column-fill:_balance]`} data-grid-style={data.gridStyle}>
               {gridStills.map((p) => (
                 <GridItem
                   key={p.id}
@@ -1213,7 +1227,7 @@ export default function GalleryView({ data }: { data: GalleryData }) {
             </div>
           </>
         ) : (
-          <div className={`${colClass} ${gapClass} [column-fill:_balance]`} data-grid-style={data.gridStyle}>
+          <div className={`${colClassFor(photos.length)} ${gapClass} [column-fill:_balance]`} data-grid-style={data.gridStyle}>
             {photos.map((p, i) => (
               <GridItem
                 key={p.id}
